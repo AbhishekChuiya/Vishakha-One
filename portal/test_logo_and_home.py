@@ -86,5 +86,5 @@ class LogoAndHomeTests(TestCase):
         html = self.client.get(reverse("portal:home")).content.decode()
         self.assertIn("What&#x27;s Cooking?", html.replace("'", "&#x27;"))
         self.assertIn("Paneer Test Curry", html)
-        self.assertIn("Employee resources", html)
+        self.assertNotIn("Employee resources", html)          # removed: too many ways to reach the same pages
         self.assertGreaterEqual(html.count('role="tabpanel"'), 6)

@@ -1,17 +1,20 @@
 from django.db.models import Q, Case, When, Value, IntegerField
-from django.http import Http404
+from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
+from django.urls import reverse
 from django.utils import timezone
 from .models import CompanyApplication
 from contenthub.models import Announcement, Resource, JobOpening, NewJoiner, Event, AnnouncementReceipt, CanteenDay, DailyThought, ResourceBookmark
 from employees.models import EmployeeProfile
+from . import events as event_helpers
+from . import birthdays as birthday_helpers
 
 NAV = [
     ('home', 'Home', '⌂'), ('apps', 'My Apps', '▦'),
-    ('news', 'News & Events', '▤'), ('policies', 'Policies', '▧'),
-    ('documents', 'Documents', '▣'), ('videos', 'Video Library', '▶'), ('collateral', 'Brochures & Brand', '▤'), ('careers', 'Careers', '▥'),
-    ('joiners', 'New Joiners', '♧'), ('services', 'Employee Services', '⚙'),
+    ('news', 'News & Announcements', '▤'), ('policies', 'Policies', '▧'),
+    ('events', 'Events & Activities', '▦'), ('documents', 'Documents', '▣'), ('videos', 'Video Library', '▶'), ('collateral', 'Brochures & Brand', '▤'), ('careers', 'Careers', '▥'),
+    ('joiners', 'New Joiners', '♧'), ('benefits', 'Benefits & Offers', '♥'), ('services', 'Employee Services', '⚙'),
     ('help', 'Help', '?'),
 ]
 
@@ -27,6 +30,13 @@ def context():
         'nav': [{'slug': s, 'label': label, 'icon': icon} for s, label, icon in NAV],
         'apps': CompanyApplication.objects.filter(is_active=True),
     }
+
+
+def _engage_open(user):
+    if not user.is_authenticated:
+        return []
+    from .engage_views import open_for
+    return open_for(user, limit=3)
 
 
 def _thought_for_today():
@@ -48,7 +58,7 @@ def home(request):
         {'date': day, 'menu': menus.get(day), 'is_today': day == now}
         for day in week_dates
     ]
-    notices = list(Announcement.objects.visible().filter(category='announcement').order_by('-published_at', '-pk')[:30])
+    notices = list(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES).order_by('-published_at', '-pk')[:30])
     if request.user.is_authenticated:
         read = dict(AnnouncementReceipt.objects.filter(
             recipient=request.user, announcement__in=notices
@@ -60,14 +70,14 @@ def home(request):
         notices = [notice for notice in notices if f'{notice.pk}:{notice.updated_at.isoformat()}' not in dismissed]
     data.update(
         section='home', heading='Home',
-        announcements=by_priority(Announcement.objects.visible().exclude(category='gallery'))[:4],
+        announcements=by_priority(Announcement.objects.visible().exclude(category='gallery'))[:12],
         thought=_thought_for_today(),
+        engage_open=_engage_open(request.user),
+        bday=birthday_helpers.window(request.user, days=7),
         recognitions=Announcement.objects.visible().filter(category='recognition')[:6],
-        portal_notices=notices,
+        portal_notices=notices, ticker_seconds=max(18, 14 * len(notices[:8])), has_urgent=any(n.priority == 'urgent' for n in notices),
         featured_policies=Resource.objects.visible().filter(kind='policy')[:3],
-        gallery_photos=(list(Announcement.objects.visible().filter(category='gallery').exclude(image='').order_by('-published_at')[:8]) or
-                        (list(Event.objects.visible().exclude(image='').order_by('-published_at')[:8]) +
-                         list(Announcement.objects.visible().exclude(image='').order_by('-published_at')[:8]))[:8]),
+        gallery_photos=list(Announcement.objects.visible().filter(category='gallery').exclude(image='').order_by('-published_at')[:8]),
         homepage_brochures=Resource.objects.visible().filter(kind='brochure')[:6],
         homepage_insiders=Resource.objects.visible().filter(kind='insider')[:20],
         homepage_bank_benefits=Resource.objects.visible().filter(kind='bank_benefit')[:20],
@@ -75,9 +85,9 @@ def home(request):
         homepage_videos=Resource.objects.visible().filter(kind__in=Resource.VIDEO_KINDS)[:12],
         csr_cover=Resource.objects.visible().filter(kind='csr_cover').exclude(cover_image='').first(),
         new_joiners=NewJoiner.objects.visible()[:12],
-        upcoming_events=Event.objects.visible().filter(starts_at__gte=timezone.now()).order_by('starts_at')[:3],
+        upcoming_events=event_helpers.upcoming(days=45, limit=3, user=request.user),
         today_menu=menus.get(now),
-        upcoming_count=Event.objects.visible().filter(starts_at__gte=timezone.now()).count(),
+        upcoming_count=len(event_helpers.upcoming(days=30)),
         joiners_count=NewJoiner.objects.visible().count(),
         jobs=JobOpening.objects.visible().filter(Q(deadline__isnull=True) | Q(deadline__gte=timezone.localdate()))[:3],
     )
@@ -104,7 +114,7 @@ def section(request, slug):
             data['apps'] = data['apps'].filter(Q(name__icontains=q) | Q(category__icontains=q))
     elif slug == 'news':
         data['items'] = by_priority(Announcement.objects.visible())
-        data['events'] = Event.objects.visible().filter(starts_at__gte=timezone.now()).order_by('starts_at')
+        data['events'] = event_helpers.upcoming(days=45, limit=6, user=request.user)
         if category in ('news', 'announcement', 'leadership', 'circular', 'recognition', 'gallery'):
             data['items'] = data['items'].filter(category=category)
         if q:
@@ -117,6 +127,14 @@ def section(request, slug):
             data['items'] = data['items'].filter(kind=category)
         if q:
             data['items'] = data['items'].filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(department__icontains=q))
+    elif slug == 'events':
+        data['event_items'] = event_helpers.upcoming(days=75, user=request.user)
+    elif slug == 'benefits':
+        base = Resource.objects.visible()
+        if q:
+            base = base.filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(department__icontains=q))
+        data.update(benefit_items=base.filter(kind='benefit'), guide_items=base.filter(kind='benefit_guide'),
+                    bank_items=base.filter(kind='bank_benefit'))
     elif slug == 'videos':
         data['video_kinds'] = [(k, l) for k, l in Resource.KIND_CHOICES if k in Resource.VIDEO_KINDS]
         data['items'] = Resource.objects.visible().filter(kind__in=Resource.VIDEO_KINDS)
@@ -289,7 +307,7 @@ def search_suggest(request):
         return JsonResponse({'groups': []})
     pages = [
         ('Home', '/', 'home', 'Your dashboard'), ('My Apps', '/apps/', 'grid', 'Application directory'),
-        ('News & Events', '/news/', 'news', 'Company news, announcements and events'),
+        ('News & Announcements', '/news/', 'news', 'Company news, announcements, circulars and leadership messages'),
         ('Policies', '/policies/', 'file', 'Company policies'), ('Documents', '/documents/', 'folder', 'Documents, brochures and videos'),
         ('Careers', '/careers/', 'briefcase', 'Internal job openings'), ('New Joiners', '/joiners/', 'users', 'Meet new colleagues'),
         ('Canteen Menu', '/canteen-menu/', 'utensils', 'Weekly lunch and snacks'), ('Employee Services', '/services/', 'sliders', 'Employee services'),
@@ -321,7 +339,7 @@ def search_suggest(request):
 def notifications(request):
     """Employee-facing published announcements with optional unread filter."""
     data = context()
-    notices = list(Announcement.objects.visible().filter(category='announcement')
+    notices = list(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES)
                    .order_by('-published_at', '-pk')[:100])
     if request.user.is_authenticated:
         seen = dict(AnnouncementReceipt.objects.filter(
@@ -354,7 +372,7 @@ from contenthub.models import AnnouncementReceipt
 @require_GET
 def announcement_notification_feed(request):
     """Unread published announcements, scoped to the logged-in employee."""
-    notices = list(Announcement.objects.visible().filter(category='announcement').order_by('-published_at')[:30])
+    notices = list(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES).order_by('-published_at')[:30])
     if request.user.is_authenticated:
         read = dict(AnnouncementReceipt.objects.filter(
             recipient=request.user, announcement__in=notices
@@ -364,11 +382,11 @@ def announcement_notification_feed(request):
         read = {n.pk: n.updated_at for n in notices
                 if f'{n.pk}:{n.updated_at.isoformat()}' in dismissed}
     unread = [n for n in notices if read.get(n.pk) != n.updated_at]
-    return JsonResponse({'unread_count':len(unread), 'items':[{'id':n.pk, 'title':n.title, 'summary':n.summary or '', 'event_at':timezone.localtime(n.event_at).strftime('%d %b %Y, %I:%M %p') if n.event_at else '', 'location':n.event_location or '', 'published_at':timezone.localtime(n.published_at).strftime('%d %b %Y') if n.published_at else ''} for n in unread[:8]]})
+    return JsonResponse({'unread_count':len(unread), 'items':[{'id':n.pk, 'url':reverse('portal:news_detail', args=[n.pk]), 'kind':n.get_category_display(), 'title':n.title, 'summary':n.summary or '', 'event_at':timezone.localtime(n.event_at).strftime('%d %b %Y, %I:%M %p') if n.event_at else '', 'location':n.event_location or '', 'published_at':timezone.localtime(n.published_at).strftime('%d %b %Y') if n.published_at else ''} for n in unread[:8]]})
 
 @require_POST
 def mark_announcement_read(request, pk):
-    notice = get_object_or_404(Announcement.objects.visible().filter(category='announcement'), pk=pk)
+    notice = get_object_or_404(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES), pk=pk)
     if request.user.is_authenticated:
         AnnouncementReceipt.objects.update_or_create(
             recipient=request.user, announcement=notice,
@@ -389,7 +407,7 @@ def mark_announcement_read(request, pk):
 @require_POST
 def mark_all_announcements_read(request):
     """Mark the latest 100 visible announcements as read for this employee."""
-    notices = list(Announcement.objects.visible().filter(category='announcement')
+    notices = list(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES)
                    .order_by('-published_at', '-pk')[:100])
     from django.db import transaction
     with transaction.atomic():
@@ -418,3 +436,65 @@ def bookmark_toggle(request, pk):
     if not created:
         obj.delete()
     return JsonResponse({'ok': True, 'bookmarked': created})
+
+
+def news_detail(request, pk):
+    """Full page for one news item, announcement, leadership message or circular."""
+    item = get_object_or_404(Announcement.objects.visible(), pk=pk)
+    if request.user.is_authenticated and item.category in Announcement.NOTICE_CATEGORIES:
+        AnnouncementReceipt.objects.update_or_create(recipient=request.user, announcement=item, defaults={'seen_revision': item.updated_at})
+    data = context()
+    data.update(section='news', heading=item.title, item=item)
+    return render(request, 'portal/news_detail.html', data)
+
+
+@require_POST
+def event_rsvp(request, pk):
+    """Register for, decline or change the answer for one occurrence of an event."""
+    from datetime import date as _date, timedelta as _td
+    from django.contrib import messages
+    from django.shortcuts import redirect
+    from contenthub.models import EventRSVP
+    event = get_object_or_404(Event.objects.visible(), pk=pk)
+    try:
+        day = _date.fromisoformat(request.POST.get('occurrence', ''))
+    except ValueError:
+        return HttpResponseBadRequest('Bad date')
+    status = request.POST.get('status', '')
+    now = timezone.now()
+    if day not in {s.date() for s in event.occurrences(start=now, end=now + _td(days=120), limit=60)}:
+        messages.error(request, 'That date is not available any more.')
+    elif status == 'clear':
+        EventRSVP.objects.filter(user=request.user, event=event, occurrence=day).delete()
+        messages.success(request, 'Your answer was removed.')
+    elif status in ('going', 'declined'):
+        EventRSVP.objects.update_or_create(user=request.user, event=event, occurrence=day, defaults={'status': status})
+        messages.success(request, ("You are registered for " if status == 'going' else "You will not attend ") + event.title + '.')
+    else:
+        return HttpResponseBadRequest('Bad status')
+    nxt = request.POST.get('next', '')
+    return redirect(nxt if nxt in ('/', '/events/', '/news/') else '/events/')
+
+
+def birthdays_page(request):
+    """Birthdays today, this week, this month and next month."""
+    data = context()
+    data.update(section='birthdays', heading='Birthdays', groups=birthday_helpers.month_groups(request.user))
+    return render(request, 'portal/birthdays.html', data)
+
+
+@require_POST
+def birthday_like(request, pk):
+    """Like (or un-like) a colleague's birthday. Open only on the birthday itself."""
+    from contenthub.models import Birthday, BirthdayLike
+    person = get_object_or_404(Birthday, pk=pk, is_active=True)
+    today = timezone.localdate()
+    if person.next_date(today) != today:
+        return JsonResponse({'ok': False, 'error': 'Likes open on the birthday.'}, status=400)
+    mine = (getattr(getattr(request.user, 'employee_profile', None), 'employee_id', '') or '').upper()
+    if mine and person.employee_id and person.employee_id.upper() == mine:
+        return JsonResponse({'ok': False, 'error': 'You cannot like your own birthday.'}, status=400)
+    obj, created = BirthdayLike.objects.get_or_create(user=request.user, birthday=person, year=today.year)
+    if not created:
+        obj.delete()
+    return JsonResponse({'ok': True, 'liked': created, 'count': BirthdayLike.objects.filter(birthday=person, year=today.year).count()})

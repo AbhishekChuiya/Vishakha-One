@@ -39,13 +39,14 @@ class SnackTests(TestCase):
     def test_saving_snack_types_and_skipping_untouched_days(self):
         wed, thu = self.monday + timedelta(days=2), self.monday + timedelta(days=3)
         nxt = self.monday + timedelta(days=8)
-        self._post({f"{wed}-snack_type": "regular", f"{wed}-snacks": "Maggie",
+        self._post({f"{wed}-lunch_roti": "Phulka", f"{wed}-snack_type": "regular", f"{wed}-snacks": "Maggie (should be dropped)",
                     f"{thu}-snack_type": "special", f"{thu}-snacks": "Pasta",
-                    f"{nxt}-snack_type": "regular", f"{nxt}-snacks": "Bhel"})
+                    f"{nxt}-lunch_roti": "Phulka", f"{nxt}-snack_type": "regular"})
         self.assertEqual(CanteenDay.objects.count(), 3)                    # blank days were not created
         self.assertEqual(CanteenDay.objects.get(date=thu).snack_type, "special")
         self.assertEqual(CanteenDay.objects.get(date=wed).snack_type, "regular")
-        self.assertTrue(CanteenDay.objects.get(date=nxt).snacks == "Bhel")
+        self.assertEqual(CanteenDay.objects.get(date=wed).snacks, "")             # regular snacks keep no name
+        self.assertEqual(CanteenDay.objects.get(date=thu).snacks, "Pasta")        # the chef's special keeps its dish
 
     def test_holiday_clears_everything_including_snack(self):
         d = self.monday
@@ -55,11 +56,11 @@ class SnackTests(TestCase):
 
     def test_employees_see_special_highlighted_and_regular_plain(self):
         CanteenDay.objects.create(date=self.monday, lunch_veg_dal="Dal", snack_type="special", snacks="Wood-fired pizza")
-        CanteenDay.objects.create(date=self.monday + timedelta(days=1), lunch_veg_dal="Dal", snack_type="regular", snacks="Maggie")
+        CanteenDay.objects.create(date=self.monday + timedelta(days=1), lunch_veg_dal="Dal", snack_type="regular")
         c = Client(); c.force_login(self.emp)
         page = c.get("/canteen-menu/").content.decode()
         self.assertIn("Wood-fired pizza", page); self.assertIn("badge-special", page)
-        self.assertIn("Maggie", page); self.assertIn("Regular snacks", page)
+        self.assertIn("Regular snacks", page); self.assertIn("Maggie, Bhel, Sandwich", page)   # the standing list, nobody typed it
         self.assertEqual(page.count("badge-special"), 1)
 
     def test_employees_never_see_next_weeks_menu(self):

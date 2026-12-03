@@ -1,0 +1,17 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:list' 'activities' %}">← Polls, Quizzes &amp; Surveys</a>
+  <h1>📊 {{ act.title }}</h1><p>{{ act.get_kind_display }}{% if act.anonymous %} &middot; answers are anonymous{% endif %}{% if act.closes_at %} &middot; closes {{ act.closes_at|date:'d M Y, h:i A' }}{% endif %}</p></div>
+  <a class="cm-btn cm-btn-secondary" href="?format=csv">Download results (CSV)</a></div>
+<div class="cm-overview-grid" style="margin-bottom:18px">
+  <div class="cm-overview-stat"><span>Participants</span><strong>{{ agg.total }}</strong></div>
+  <div class="cm-overview-stat"><span>Of active employees</span><strong>{{ rate }}%</strong></div>
+  {% if act.kind == 'quiz' %}<div class="cm-overview-stat"><span>Average score</span><strong>{% if average is not None %}{{ average|floatformat:1 }}{% else %}&mdash;{% endif %}</strong></div>{% endif %}
+  <div class="cm-overview-stat"><span>Questions</span><strong>{{ agg.questions|length }}</strong></div>
+</div>
+{% for r in agg.questions %}<section class="cm-card" style="margin-bottom:14px"><h2 style="font-size:1.05rem">{{ forloop.counter }}. {{ r.question.text }} <small style="color:var(--muted)">&middot; {{ r.answered }} answer{{ r.answered|pluralize }}</small></h2>
+  {% if r.type == 'choice' %}{% for o in r.options %}<div class="bar"><span class="lbl">{{ o.text }}{% if o.correct %} <span class="cm-status cm-live">right answer</span>{% endif %}</span><span class="track"><i style="width:{{ o.percent }}%"></i></span><span class="pc">{{ o.percent }}% <small>({{ o.count }})</small></span></div>{% endfor %}
+  {% else %}{% for t in r.texts %}<p style="padding:8px 12px;border-radius:12px;background:var(--card-2);margin:6px 0">{{ t }}</p>{% empty %}<p class="cm-muted">No written answers yet.</p>{% endfor %}{% endif %}</section>{% empty %}<div class="cm-empty-notifications">No questions.</div>{% endfor %}
+{% if people %}<section class="cm-card"><h2 style="font-size:1.05rem">Who took part ({{ people|length }})</h2><table><thead><tr><th>Name</th><th>Employee ID</th>{% if act.kind == 'quiz' %}<th>Score</th>{% endif %}<th>When</th></tr></thead><tbody>
+  {% for p in people %}<tr><td>{{ p.name }}</td><td>{{ p.emp }}</td>{% if act.kind == 'quiz' %}<td>{{ p.score }} / {{ p.max }}</td>{% endif %}<td>{{ p.at|date:'d M Y, h:i A' }}</td></tr>{% endfor %}</tbody></table></section>
+{% elif act.anonymous %}<p class="cm-muted">This {{ act.get_kind_display|lower }} is anonymous, so names are not shown.</p>{% endif %}
+{% endblock %}

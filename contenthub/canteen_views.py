@@ -28,12 +28,18 @@ class CanteenDayForm(forms.ModelForm):
     def clean_snack_type(self):
         return self.cleaned_data.get('snack_type') or CanteenDay.SNACK_REGULAR
 
+    def clean(self):
+        data = super().clean()
+        if data.get('snack_type') != CanteenDay.SNACK_SPECIAL:
+            data['snacks'] = ''          # regular snacks are the standing list: nothing to type
+        return data
+
     class Meta:
         model = CanteenDay
         fields = FIELDS
         widgets = {key: forms.TextInput(attrs={'class': 'cm-input', 'placeholder': 'Leave blank if not served'}) for key in FIELDS if key not in ('is_holiday', 'snack_type')}
         widgets['snack_type'] = forms.Select(attrs={'class': 'cm-input'})
-        widgets['snacks'] = forms.TextInput(attrs={'class': 'cm-input', 'placeholder': 'e.g. Maggie, Bhel, Sandwich - or the chef\'s special dish'})
+        widgets['snacks'] = forms.TextInput(attrs={'class': 'cm-input', 'placeholder': "Chef's special dish, e.g. Pasta in white sauce"})
 
 
 def week_start(raw):

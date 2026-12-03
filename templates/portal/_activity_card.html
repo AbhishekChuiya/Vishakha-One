@@ -1,0 +1,5 @@
+{% load vone_ui %}<a class="evcard actcard {{ state }}" href="{% url 'portal:engage_detail' a.pk %}">
+  <span class="date act-{{ a.kind }}">{% if a.kind == 'quiz' %}{% icon 'award' %}{% elif a.kind == 'survey' %}{% icon 'file' %}{% else %}{% icon 'chart' %}{% endif %}</span>
+  <div class="ev-main"><h3>{{ a.title }}</h3><p class="ev-when">{{ a.get_kind_display }}{% if a.closes_at and state == 'open' %} &middot; closes {{ a.closes_at|date:'d M, h:i A' }}{% endif %}{% if a.anonymous %} &middot; anonymous{% endif %}</p>{% if a.summary %}<p class="ev-sum">{{ a.summary|truncatechars:140 }}</p>{% endif %}</div>
+  <span class="btn sm {% if state != 'open' %}secondary{% endif %}">{% if state == 'open' %}{% if a.kind == 'quiz' %}Start{% else %}Take part{% endif %}{% elif state == 'done' %}View{% else %}View results{% endif %}</span>
+</a>

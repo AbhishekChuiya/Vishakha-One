@@ -6,10 +6,9 @@ itself. Excel support needs the `openpyxl` package; if it is missing, CSV still 
 offered as CSV.
 
 Evening snacks come in two kinds:
-  * Regular snacks   - the usual items (Maggie, Bhel, Sandwich ...)
-  * Chef's special   - anything special; on those days there are no regular snacks.
-Use the "Snack Type" column (Regular / Chef's Special) and put the dish in "Snack Name". A single cell such as
-"Chef's Special - Pasta" or "Regular snack - Maggie" is understood too.
+  * Regular snacks   - the usual items (Maggie, Bhel, Sandwich ...). Nothing to type: leave "Snack Name" empty.
+  * Chef's special   - anything special; type the dish in "Snack Name". On those days there are no regular snacks.
+Use the "Snack Type" column (Regular / Chef's Special). A single cell such as "Chef's Special - Pasta" is understood too.
 """
 import csv
 import io
@@ -41,11 +40,11 @@ SAMPLE_COLUMNS = [
 ]
 # veg/dal, roti, rice, curd, snack type, snack name - one example week, reused for the second week
 SAMPLE_MENU = [
-    ("Aloo Gobi, Dal Tadka", "Phulka", "Jeera Rice, Salad, Papad", "Curd", "Regular", "Maggie"),
-    ("Paneer Butter Masala, Dal Fry", "Phulka", "Steamed Rice, Salad, Papad", "Gulab Jamun", "Regular", "Bhel"),
-    ("Mix Veg, Rajma", "Phulka", "Jeera Rice, Salad, Papad", "Curd", "Regular", "Sandwich"),
+    ("Aloo Gobi, Dal Tadka", "Phulka", "Jeera Rice, Salad, Papad", "Curd", "Regular", ""),
+    ("Paneer Butter Masala, Dal Fry", "Phulka", "Steamed Rice, Salad, Papad", "Gulab Jamun", "Regular", ""),
+    ("Mix Veg, Rajma", "Phulka", "Jeera Rice, Salad, Papad", "Curd", "Regular", ""),
     ("Bhindi Masala, Dal Tadka", "Phulka", "Pulao, Salad, Papad", "Boondi Raita", "Chef's Special", "Pasta in white sauce"),
-    ("Chole, Aloo Jeera", "Bhatura", "Steamed Rice, Salad", "Kheer", "Regular", "Maggie"),
+    ("Chole, Aloo Jeera", "Bhatura", "Steamed Rice, Salad", "Kheer", "Regular", ""),
     ("", "", "", "", "", ""),  # Saturday: example of a closed day, see the Holiday column
 ]
 
@@ -221,7 +220,7 @@ def parse_upload(filename, data):
         if len(snack) > MAX_LENGTH["snacks"]:
             warnings.append(f"Row {offset}: the snack name was longer than {MAX_LENGTH['snacks']} characters and was shortened.")
             snack = snack[:MAX_LENGTH["snacks"]]
-        entry["snack_type"], entry["snacks"] = kind, snack
+        entry["snack_type"], entry["snacks"] = kind, (snack if kind == "special" else "")   # regular snacks need no name
         if entry["is_holiday"]:
             entry.update({name_: "" for name_ in MENU_FIELDS})  # same rule as the editor: holiday clears the menu
             entry["snack_type"] = "regular"
@@ -306,9 +305,9 @@ def build_sample(start_monday):
         "3. Holiday (Yes/No): type Yes if the canteen is closed. The menu of that day is then ignored.",
         "4. Veg / Dal, Roti, Salad / Papad / Rice, Curd / Sweet: type the dishes, separated by commas.",
         "5. Snack Type: choose Regular or Chef's Special.",
-        "     Regular - the usual snacks, for example Maggie, Bhel, Sandwich.",
+        "     Regular - the usual snacks (Maggie, Bhel, Sandwich). Nothing to write: leave Snack Name empty.",
         "     Chef's Special - something special. On those days there are no regular snacks.",
-        "6. Snack Name: the dish. Example: Regular + Maggie, or Chef's Special + Pasta in white sauce.",
+        "6. Snack Name: only for Chef's Special. Example: Chef's Special + Pasta in white sauce.",
         "   (Writing  Chef's Special - Pasta  in the Snack Name cell also works.)",
         "7. Leave a cell empty if nothing is served for it. Do not rename or reorder the headings in row 1.",
         "8. Save the file (.xlsx or .csv), then in Content Manager open Canteen Menu and use 'Upload menu file'.",

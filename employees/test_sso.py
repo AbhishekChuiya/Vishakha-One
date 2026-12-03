@@ -275,7 +275,7 @@ class SsoSignInTests(SsoBase):
 
     def test_existing_employee_signs_in_by_email_without_changes(self):
         user = self.make_employee()
-        group = Group.objects.create(name="Administration")
+        group, _ = Group.objects.get_or_create(name="Administration")
         user.groups.add(group)
         state, response, _ = self.full_login(self.claims("Asha.Rao@vishakha.com", "e1001"))
         self.assertRedirects(response, f"{reverse('accounts:sso_complete')}?state={state}", fetch_redirect_response=False)

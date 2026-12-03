@@ -49,8 +49,10 @@ class Announcement(ContentBase):
 
     CATEGORY_CHOICES = [('news', 'Company News'), ('announcement', 'Announcement'), ('leadership', 'Leadership Message'), ('circular', 'Circular'), ('recognition', 'Recognition'), ('gallery', 'Life at Vishakha Gallery')]
     PUSH_CATEGORIES = ('news', 'announcement', 'leadership', 'circular')   # these notify employees when published
+    NOTICE_CATEGORIES = ('announcement', 'leadership', 'circular')           # shown as company notices / in the bell
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='news')
     image = models.ImageField(upload_to='content/announcements/', blank=True)
+    attachment = models.FileField(upload_to='content/announcement_files/', blank=True, help_text='Optional document to attach, for example the circular itself (PDF or Office file, up to 10 MB).')
     body = models.TextField(blank=True)
     event_at = models.DateTimeField(null=True, blank=True, help_text='Optional event date and time (local timezone).')
     event_location = models.CharField(max_length=180, blank=True, help_text='Optional venue or location.')
@@ -64,7 +66,7 @@ class Resource(ContentBase):
     class Meta(ContentBase.Meta):
         permissions = [('approve_resource', 'Can approve Resource content'), ('manage_policy_only', 'Can manage policy resources only')]
 
-    KIND_CHOICES = [('policy', 'Policy'), ('document', 'Document'), ('brochure', 'Brochure'), ('insider', 'Vishakha Insider'), ('bank_benefit', 'Bank Benefits'), ('canteen_menu', 'Canteen Menu'), ('video', 'Policy Videos'), ('training', 'Training Content'), ('corporate_film', 'Corporate Films'), ('event_video', 'Event Videos'), ('presentation', 'Presentations'), ('brand_material', 'Approved Brand Material'), ('csr_cover', 'CSR Homepage Banner')]
+    KIND_CHOICES = [('policy', 'Policy'), ('document', 'Document'), ('brochure', 'Brochure'), ('insider', 'Vishakha Insider'), ('bank_benefit', 'Bank Benefits'), ('canteen_menu', 'Canteen Menu'), ('video', 'Policy Videos'), ('training', 'Training Content'), ('corporate_film', 'Corporate Films'), ('event_video', 'Event Videos'), ('presentation', 'Presentations'), ('brand_material', 'Approved Brand Material'), ('benefit', 'Employee Benefit'), ('benefit_guide', 'Benefits Guidance & FAQs'), ('csr_cover', 'CSR Homepage Banner')]
     VIDEO_KINDS = ('video', 'training', 'corporate_film', 'event_video')
     COLLATERAL_KINDS = ('brochure', 'presentation', 'brand_material')
     kind = models.CharField(max_length=20, choices=KIND_CHOICES, default='policy')
@@ -107,13 +109,82 @@ class NewJoiner(ContentBase):
     joining_date = models.DateField(default=timezone.localdate)
 
 
+def _add_months(dt, months):
+    import calendar
+    month_index = dt.month - 1 + months
+    year, month = dt.year + month_index // 12, month_index % 12 + 1
+    day = min(dt.day, calendar.monthrange(year, month)[1])
+    return dt.replace(year=year, month=month, day=day)
+
+
 class Event(ContentBase):
     class Meta(ContentBase.Meta):
         permissions = [('approve_event', 'Can approve Event content')]
 
+    RECURRENCE_CHOICES = [('none', 'Does not repeat'), ('daily', 'Every working day (Mon-Sat)'), ('weekly', 'Every week'),
+                          ('biweekly', 'Every 2 weeks'), ('monthly', 'Every month')]
+    REMINDER_CHOICES = [(0, 'No reminder'), (15, '15 minutes before'), (30, '30 minutes before'), (60, '1 hour before'),
+                        (180, '3 hours before'), (1440, '1 day before')]
+    AUDIENCE_CHOICES = [('registered', 'Only people who registered'), ('everyone', 'Everyone')]
     starts_at = models.DateTimeField()
     location = models.CharField(max_length=150, blank=True)
     image = models.ImageField(upload_to='content/events/', blank=True)
+    meeting_link = models.URLField(blank=True, help_text='Optional online meeting link (Teams, Meet ...).')
+    recurrence = models.CharField(max_length=10, choices=RECURRENCE_CHOICES, default='none')
+    recurrence_until = models.DateField(null=True, blank=True, help_text='Optional last day for a repeating event. Leave empty to repeat until you stop it.')
+    remind_before_minutes = models.PositiveIntegerField(choices=REMINDER_CHOICES, default=60)
+    remind_audience = models.CharField(max_length=12, choices=AUDIENCE_CHOICES, default='registered')
+
+    def occurrences(self, start=None, end=None, limit=200):
+        """Start times (timezone-aware) of this event between `start` and `end`, oldest first."""
+        from datetime import timedelta
+        start = start or timezone.now()
+        base = timezone.localtime(self.starts_at)
+        last_day = self.recurrence_until
+        out, n, current = [], 0, base
+        while len(out) < limit and n < 2000:
+            if end is not None and current > end:
+                break
+            if last_day and current.date() > last_day:
+                break
+            if current >= start and not (self.recurrence == 'daily' and current.weekday() == 6):
+                out.append(current)
+            n += 1
+            if self.recurrence == 'none':
+                break
+            if self.recurrence == 'daily':
+                current = base + timedelta(days=n)
+            elif self.recurrence == 'weekly':
+                current = base + timedelta(days=7 * n)
+            elif self.recurrence == 'biweekly':
+                current = base + timedelta(days=14 * n)
+            else:
+                current = _add_months(base, n)
+        return out
+
+
+class EventRSVP(models.Model):
+    """An employee's answer for one occurrence of an event."""
+    STATUS_CHOICES = [('going', 'Going'), ('declined', 'Not going')]
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='event_rsvps')
+    event = models.ForeignKey('contenthub.Event', on_delete=models.CASCADE, related_name='rsvps')
+    occurrence = models.DateField(help_text='The day of the occurrence this answer is for.')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ('occurrence', 'user_id')
+        constraints = [models.UniqueConstraint(fields=['user', 'event', 'occurrence'], name='unique_rsvp_per_occurrence')]
+
+
+class EventReminderDelivery(models.Model):
+    """Remembers which occurrence reminders were already sent, so nobody is reminded twice."""
+    event = models.ForeignKey('contenthub.Event', on_delete=models.CASCADE, related_name='reminder_deliveries')
+    occurrence_start = models.DateTimeField()
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['event', 'occurrence_start'], name='unique_event_reminder')]
 
 
 class DailyThought(ContentBase):
@@ -135,6 +206,133 @@ class ResourceBookmark(models.Model):
     class Meta:
         ordering = ('-created_at',)
         constraints = [models.UniqueConstraint(fields=['user', 'resource'], name='unique_user_resource_bookmark')]
+
+
+class Activity(ContentBase):
+    """A quiz, poll or survey. Questions live in ActivityQuestion."""
+    class Meta(ContentBase.Meta):
+        ordering = ('-published_at',)
+        verbose_name_plural = 'activities'
+        permissions = [('approve_activity', 'Can approve Activity content')]
+
+    KIND_CHOICES = [('poll', 'Poll'), ('survey', 'Survey'), ('quiz', 'Quiz')]
+    RESULTS_CHOICES = [('after_vote', 'Show results after a person has taken part'),
+                       ('after_close', 'Show results after it closes'),
+                       ('hidden', 'Only administrators see results')]
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES, default='poll')
+    anonymous = models.BooleanField(default=False, help_text='Answers are not linked to names. (Not available for quizzes.)')
+    results_visibility = models.CharField(max_length=12, choices=RESULTS_CHOICES, default='after_vote')
+    show_correct_answers = models.BooleanField(default=True, help_text='Quizzes: show employees the right answers after they submit.')
+    closes_at = models.DateTimeField(null=True, blank=True, help_text='Optional. Nobody can take part after this date and time.')
+
+    @property
+    def is_closed(self):
+        return bool(self.closes_at and self.closes_at <= timezone.now())
+
+    def can_see_results(self, participated):
+        if self.results_visibility == 'hidden':
+            return False
+        if self.results_visibility == 'after_close':
+            return self.is_closed
+        return participated or self.is_closed
+
+
+class ActivityQuestion(models.Model):
+    TYPE_CHOICES = [('choice', 'Pick one answer'), ('text', 'Free-text answer')]
+    activity = models.ForeignKey(Activity, on_delete=models.CASCADE, related_name='questions')
+    text = models.CharField(max_length=300)
+    qtype = models.CharField(max_length=10, choices=TYPE_CHOICES, default='choice')
+    required = models.BooleanField(default=True)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ('order', 'pk')
+
+    def __str__(self):
+        return self.text
+
+
+class ActivityOption(models.Model):
+    question = models.ForeignKey(ActivityQuestion, on_delete=models.CASCADE, related_name='options')
+    text = models.CharField(max_length=200)
+    is_correct = models.BooleanField(default=False)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ('order', 'pk')
+
+    def __str__(self):
+        return self.text
+
+
+class ActivityParticipation(models.Model):
+    """Who has taken part (one row each). Kept apart from answers so anonymous surveys stay anonymous."""
+    activity = models.ForeignKey(Activity, on_delete=models.CASCADE, related_name='participations')
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='activity_participations')
+    submitted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['activity', 'user'], name='unique_activity_participation')]
+
+
+class ActivityResponse(models.Model):
+    activity = models.ForeignKey(Activity, on_delete=models.CASCADE, related_name='responses')
+    user = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')   # empty when anonymous
+    submitted_at = models.DateTimeField(auto_now_add=True)
+    score = models.PositiveIntegerField(null=True, blank=True)
+    max_score = models.PositiveIntegerField(null=True, blank=True)
+
+
+class ActivityAnswer(models.Model):
+    response = models.ForeignKey(ActivityResponse, on_delete=models.CASCADE, related_name='answers')
+    question = models.ForeignKey(ActivityQuestion, on_delete=models.CASCADE, related_name='answers')
+    option = models.ForeignKey(ActivityOption, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    text = models.TextField(blank=True)
+
+
+class Birthday(models.Model):
+    """A colleague's birthday (day and month only - the year of birth is never stored). Loaded from a spreadsheet."""
+    person_name = models.CharField(max_length=150)
+    employee_id = models.CharField(max_length=32, blank=True, db_index=True)
+    department = models.CharField(max_length=100, blank=True)
+    month = models.PositiveSmallIntegerField()
+    day = models.PositiveSmallIntegerField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ('month', 'day', 'person_name')
+        constraints = [
+            models.UniqueConstraint(fields=['employee_id'], condition=~Q(employee_id=''), name='unique_birthday_employee_id'),
+            models.UniqueConstraint(fields=['person_name', 'month', 'day'], condition=Q(employee_id=''), name='unique_birthday_name_day'),
+        ]
+
+    def __str__(self):
+        return f'{self.person_name} ({self.day}/{self.month})'
+
+    def date_in(self, year):
+        import calendar
+        from datetime import date
+        day = self.day
+        if self.month == 2 and day == 29 and not calendar.isleap(year):
+            day = 28                                    # leap-day birthdays are celebrated on 28 Feb in other years
+        return date(year, self.month, day)
+
+    def next_date(self, today):
+        d = self.date_in(today.year)
+        return d if d >= today else self.date_in(today.year + 1)
+
+
+class BirthdayLike(models.Model):
+    """A like (birthday wish) from one employee for one person's birthday in one year."""
+    user = models.ForeignKey('auth.User', on_delete=models.CASCADE, related_name='birthday_likes')
+    birthday = models.ForeignKey(Birthday, on_delete=models.CASCADE, related_name='likes')
+    year = models.PositiveSmallIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'birthday', 'year'], name='unique_birthday_like')]
 
 
 class ContentNotification(models.Model):
@@ -210,7 +408,7 @@ class CanteenDay(models.Model):
     SNACK_REGULAR, SNACK_SPECIAL = 'regular', 'special'
     SNACK_CHOICES = [(SNACK_REGULAR, 'Regular snacks'), (SNACK_SPECIAL, "Chef's special")]
     snack_type = models.CharField(max_length=10, choices=SNACK_CHOICES, default=SNACK_REGULAR, verbose_name='Snack type')
-    snacks = models.CharField(max_length=300, blank=True, verbose_name='Snack name(s)')
+    snacks = models.CharField(max_length=300, blank=True, verbose_name="Chef's special dish")
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
 

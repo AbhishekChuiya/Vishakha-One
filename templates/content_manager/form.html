@@ -14,6 +14,7 @@
 {% if field.name == 'file' %}<p class="cm-upload-name" data-preview-for="{{ field.auto_id }}" aria-live="polite"></p>{% endif %}
 {% for error in field.errors %}<div class="cm-error">{{ error }}</div>{% endfor %}
 </div>{% endif %}{% endfor %}</div>
+{% if formset %}{% include 'content_manager/_questions.html' %}{% elif questions_locked %}<div class="cm-editor-note" style="margin-top:18px">People have already taken part, so the questions are locked to keep the results meaningful. To change the questions, archive this one and create a new one.</div>{% endif %}
 <details class="cm-advanced"><summary>Advanced options (schedule and display order)</summary><p>Use these only when you need to schedule content or change its order.</p><div id="cm-advanced-fields"></div></details>
 <div class="cm-form-footer"><a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:list' slug %}">Cancel</a><button class="cm-btn cm-btn-secondary" type="submit" name="save_action" value="draft">💾 Save draft</button>{% if can_submit %}<button class="cm-btn cm-btn-primary" type="submit" name="save_action" value="submit">📨 Submit for approval</button>{% endif %}{% if can_publish %}<button class="cm-btn cm-btn-secondary" type="submit" name="save_action" value="schedule">🗓 Schedule (IST)</button><button class="cm-btn cm-btn-primary" type="submit" name="save_action" value="publish" data-confirm-publish="true">🚀 Publish now</button>{% endif %}</div>
 </form>{% endblock %}

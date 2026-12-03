@@ -18,10 +18,10 @@
       <a class="vx-link {% if page == 'dashboard' %}on{% endif %}" href="{% url 'content_manager:dashboard' %}"><span class="ico">{% icon 'home' %}</span><span class="lbl">Overview</span></a>
       <div class="vx-group">Content</div>
       {% for item in sections %}{% if item.can_view %}<a class="vx-link {% if slug == item.slug %}on{% endif %}" href="{% url 'content_manager:list' item.slug %}"><span class="ico" aria-hidden="true">{{ item.icon }}</span><span class="lbl">{{ item.title }}</span></a>{% endif %}{% endfor %}
+      {% if perms.contenthub.view_birthday %}<a class="vx-link {% if page == 'birthdays' %}on{% endif %}" href="{% url 'content_manager:birthdays' %}"><span class="ico">{% icon 'gift' %}</span><span class="lbl">Birthdays</span></a>{% endif %}
       <div class="vx-group">Services</div>
       {% if perms.contenthub.manage_canteen_menu %}<a class="vx-link {% if page == 'canteen_menu' %}on{% endif %}" href="{% url 'content_manager:canteen_menu' %}"><span class="ico">{% icon 'utensils' %}</span><span class="lbl">Canteen Menu</span></a>{% endif %}
       {% if perms.portal.change_companyapplication %}<a class="vx-link {% if page == 'applications' %}on{% endif %}" href="{% url 'content_manager:applications' %}"><span class="ico">{% icon 'grid' %}</span><span class="lbl">Applications</span></a>{% endif %}
-      {% if perms.portal.change_helpfullink %}<a class="vx-link {% if page == 'helpful_links' %}on{% endif %}" href="{% url 'content_manager:helpful_links' %}"><span class="ico">{% icon 'link' %}</span><span class="lbl">Helpful links</span></a>{% endif %}
       <div class="vx-group">Monitor</div>
       <a class="vx-link {% if page == 'announcement_overview' %}on{% endif %}" href="{% url 'content_manager:announcement_overview' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Announcement Status</span></a>
       <a class="vx-link {% if page == 'notification_center' %}on{% endif %}" href="{% url 'content_manager:notification_center' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</span></a>

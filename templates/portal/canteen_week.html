@@ -12,7 +12,7 @@
       <div class="dish"><span class="ico c2">{% icon 'utensils' %}</span><div><small>Roti</small><b>{{ day.menu.lunch_roti|default:'Not scheduled' }}</b></div></div>
       <div class="dish"><span class="ico c3">{% icon 'utensils' %}</span><div><small>Salad / Papad / Rice</small><b>{{ day.menu.lunch_rice|default:'Not scheduled' }}</b></div></div>
       <div class="dish"><span class="ico c6">{% icon 'utensils' %}</span><div><small>Curd / Sweet</small><b>{{ day.menu.lunch_curd|default:'Not scheduled' }}</b></div></div>
-      <div style="grid-column:1/-1" class="dish snack {% if day.menu.is_special_snack %}special{% endif %}"><span class="ico {% if day.menu.is_special_snack %}c4{% else %}c5{% endif %}">{% icon 'clock' %}</span><div>{% if day.menu.is_special_snack %}<small><span class="badge-special">{% icon 'star' 'sm' %} Chef's special</span></small><b>{{ day.menu.snacks|default:'Special snack' }}</b>{% else %}<small>Regular snacks</small><b>{{ day.menu.snacks|default:'Regular snacks' }}</b>{% endif %}</div></div>
+      <div style="grid-column:1/-1" class="dish snack {% if day.menu.is_special_snack %}special{% endif %}"><span class="ico {% if day.menu.is_special_snack %}c4{% else %}c5{% endif %}">{% icon 'clock' %}</span><div>{% if day.menu.is_special_snack %}<small><span class="badge-special">{% icon 'star' 'sm' %} Chef's special</span></small><b>{{ day.menu.snacks|default:'Special snack' }}</b>{% else %}<small>Evening snacks</small><b>Regular snacks</b>{% if regular_snack_list %}<em class="snack-list">{{ regular_snack_list }}</em>{% endif %}{% endif %}</div></div>
     {% else %}<div class="empty">{% icon 'utensils' %}<p>The menu for this day has not been published yet.</p></div>{% endif %}
   </article>{% endfor %}
 </div>

@@ -116,13 +116,15 @@ class PushTests(TestCase):
         self.assertEqual(wp.call_count, 2)
 
     @mock.patch("pywebpush.webpush")
-    def test_drafts_and_news_do_not_push(self, wp):
+    def test_drafts_unapproved_albums_and_recognition_do_not_push(self, wp):
         self._subscribe(self.u, GOOD + "/u")
         Announcement.objects.create(title="Draft", category="announcement", is_published=False, approval_status="approved")
         Announcement.objects.create(title="Pending", category="announcement", is_published=True, approval_status="pending")
-        Announcement.objects.create(title="Normal notice", category="announcement", priority="normal", is_published=True, approval_status="approved")
         Announcement.objects.create(title="Photos", category="gallery", is_published=True, approval_status="approved")
-        self.assertEqual(wp.call_count, 0)
+        Announcement.objects.create(title="Award", category="recognition", is_published=True, approval_status="approved")
+        self.assertEqual(wp.call_count, 0)                  # drafts, unapproved items, albums and recognition stay quiet
+        Announcement.objects.create(title="Normal notice", category="announcement", priority="normal", is_published=True, approval_status="approved")
+        self.assertEqual(wp.call_count, 1)                  # every announcement type notifies
 
     @mock.patch("pywebpush.webpush")
     def test_news_leadership_circular_and_important_announcements_push(self, wp):

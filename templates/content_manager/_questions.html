@@ -1,0 +1,16 @@
+<section class="cm-questions" aria-labelledby="q-head" data-questions>
+  <h2 id="q-head">Questions</h2>
+  <p class="cm-muted" style="margin:0 0 12px">Pick-one questions need at least two options (one per line). For a quiz, also enter the number of the right option. Leave unused boxes empty.</p>
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="cm-error-box">{{ formset.non_form_errors }}</div>{% endif %}
+  {% for f in formset.forms %}<div class="cm-q" data-q>
+    <div class="cm-qhead"><b>Question {{ forloop.counter }}</b>{% if f.instance.pk %}<label class="cm-check"><input type="checkbox" name="{{ f.prefix }}-DELETE" {% if f.DELETE.value %}checked{% endif %}> Delete</label>{% endif %}</div>
+    {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+    <div class="cm-field cm-wide"><label for="{{ f.text.id_for_label }}">{{ f.text.label }}</label>{{ f.text }}{% for e in f.text.errors %}<div class="cm-error">{{ e }}</div>{% endfor %}</div>
+    <div class="cm-form-grid">
+      <div class="cm-field"><label for="{{ f.qtype.id_for_label }}">{{ f.qtype.label }}</label>{{ f.qtype }}</div>
+      <div class="cm-field" data-correct><label for="{{ f.correct.id_for_label }}">{{ f.correct.label }}</label>{{ f.correct }}{% for e in f.correct.errors %}<div class="cm-error">{{ e }}</div>{% endfor %}</div>
+      <div class="cm-field cm-wide" data-options><label for="{{ f.options_text.id_for_label }}">{{ f.options_text.label }}</label>{{ f.options_text }}{% for e in f.options_text.errors %}<div class="cm-error">{{ e }}</div>{% endfor %}</div>
+    </div></div>{% endfor %}
+  <button type="button" class="cm-btn cm-btn-secondary" data-add-question>+ Add another question</button>
+</section>

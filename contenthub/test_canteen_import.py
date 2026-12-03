@@ -42,7 +42,7 @@ class ParserTests(SimpleTestCase):
         self.assertEqual(result.monday, MONDAY)
         self.assertEqual(len(result.rows), 12)                                  # this week + next week
         self.assertEqual(result.rows[date(2026, 11, 23)]["lunch_veg_dal"], "Aloo Gobi, Dal Tadka")
-        self.assertEqual((result.rows[date(2026, 11, 23)]["snack_type"], result.rows[date(2026, 11, 23)]["snacks"]), ("regular", "Maggie"))
+        self.assertEqual((result.rows[date(2026, 11, 23)]["snack_type"], result.rows[date(2026, 11, 23)]["snacks"]), ("regular", ""))   # regular: nothing to type
         self.assertEqual(result.rows[date(2026, 11, 26)]["snack_type"], "special")
         self.assertTrue(result.rows[date(2026, 11, 28)]["is_holiday"])
         self.assertTrue(result.rows[date(2026, 12, 5)]["is_holiday"])
@@ -98,8 +98,8 @@ class ParserTests(SimpleTestCase):
                 "2026-11-27,,Sandwich\n")
         rows = ci.parse_upload("w.csv", csv_bytes(text)).rows
         got = {d.day: (v["snack_type"], v["snacks"]) for d, v in rows.items()}
-        self.assertEqual(got, {23: ("regular", "Maggie"), 24: ("special", "Pasta"), 25: ("special", "Pizza"),
-                               26: ("regular", "Bhel"), 27: ("regular", "Sandwich")})
+        self.assertEqual(got, {23: ("regular", ""), 24: ("special", "Pasta"), 25: ("special", "Pizza"),
+                               26: ("regular", ""), 27: ("regular", "")})     # regular snacks never keep a name
 
     def test_unusable_files_give_clear_messages(self):
         bad = {

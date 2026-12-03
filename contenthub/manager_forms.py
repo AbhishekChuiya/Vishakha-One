@@ -46,7 +46,7 @@ class FriendlyForm(forms.ModelForm):
                 field.input_formats = ['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M:%S']
                 if self.instance and self.instance.pk and self.instance.starts_at:
                     field.initial = timezone.localtime(self.instance.starts_at).strftime('%Y-%m-%dT%H:%M')
-            if name in ('deadline', 'joining_date', 'show_on'):
+            if name in ('deadline', 'joining_date', 'show_on', 'recurrence_until'):
                 field.widget = forms.DateInput(attrs={'type': 'date', 'class': 'cm-input'}, format='%Y-%m-%d')
                 field.input_formats = ['%Y-%m-%d']
                 val = getattr(self.instance, name, None)
@@ -61,22 +61,28 @@ class FriendlyForm(forms.ModelForm):
             self.fields['published_at'].label = 'Effective from / scheduled publishing date and time'
             self.fields['published_at'].required = False
             self.fields['published_at'].help_text = 'Only needed if you click Schedule. Publish now uses the current time.'
-        for key in ('image', 'photo', 'file', 'cover_image'):
+        for key in ('image', 'photo', 'file', 'cover_image', 'attachment'):
             if key in self.fields:
                 self.fields[key].widget.attrs['data-upload-preview'] = '1'
                 self.fields[key].help_text = 'Maximum 10 MB. Images: JPG/PNG/WebP. Documents: PDF, Word, Excel or PowerPoint.'
+        self._attachment_hint()
+
+    def _attachment_hint(self):
+        if 'attachment' in self.fields:
+            self.fields['attachment'].label = 'Attach a document (optional)'
+            self.fields['attachment'].help_text = 'For a circular, attach the circular itself here. PDF, Word, Excel or PowerPoint, up to 10 MB. Employees can open or download it.'
 
     def clean(self):
         data = super().clean()
-        for field_name in ('image', 'photo', 'file', 'cover_image'):
+        for field_name in ('image', 'photo', 'file', 'cover_image', 'attachment'):
             uploaded = data.get(field_name)
             if uploaded and hasattr(uploaded, 'size'):
                 if uploaded.size > (MAX_VIDEO_UPLOAD if field_name == 'file' and data.get('kind') in Resource.VIDEO_KINDS else MAX_UPLOAD):
                     self.add_error(field_name, 'Video files must be 100 MB or smaller; other files must be 10 MB or smaller.')
-                if field_name == 'file':
+                if field_name in ('file', 'attachment'):
                     import os
                     ext = os.path.splitext(uploaded.name)[1].lower()
-                    if ext not in (VIDEO_EXTENSIONS if data.get('kind') in Resource.VIDEO_KINDS else ALLOWED_EXTENSIONS):
+                    if ext not in (VIDEO_EXTENSIONS if (field_name == 'file' and data.get('kind') in Resource.VIDEO_KINDS) else ALLOWED_EXTENSIONS):
                         self.add_error(field_name, 'For videos, upload MP4 or WebM. Other resources accept PDF, Office, PNG, JPG, JPEG or WebP.')
                 elif field_name in ('image', 'photo', 'cover_image'):
                     from django.core.files.images import get_image_dimensions
@@ -100,7 +106,7 @@ class AnnouncementForm(FriendlyForm):
 
     class Meta:
         model = Announcement
-        fields = ('title', 'category', 'summary', 'body', 'image', 'event_at', 'event_location', 'priority', 'expires_at', 'is_published', 'published_at', 'display_order')
+        fields = ('title', 'category', 'summary', 'body', 'image', 'attachment', 'event_at', 'event_location', 'priority', 'expires_at', 'is_published', 'published_at', 'display_order')
 
 
 class ResourceForm(FriendlyForm):
@@ -154,9 +160,27 @@ class NewJoinerForm(FriendlyForm):
 
 
 class EventForm(FriendlyForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['recurrence'].label = 'Repeats'
+        self.fields['recurrence_until'].label = 'Repeat until (optional)'
+        self.fields['remind_before_minutes'].label = 'Send a reminder'
+        self.fields['remind_audience'].label = 'Remind'
+        self.fields['starts_at'].label = 'Starts (first date and time)'
+
+    def clean(self):
+        data = super().clean()
+        start, until = data.get('starts_at'), data.get('recurrence_until')
+        if until and start and until < timezone.localtime(start).date():
+            self.add_error('recurrence_until', 'The last repeat day cannot be before the first event.')
+        if data.get('recurrence') == 'none':
+            data['recurrence_until'] = None
+        return data
+
     class Meta:
         model = Event
-        fields = ('title', 'starts_at', 'location', 'summary', 'image', 'is_published', 'published_at', 'display_order')
+        fields = ('title', 'starts_at', 'location', 'meeting_link', 'summary', 'image', 'recurrence', 'recurrence_until',
+                  'remind_before_minutes', 'remind_audience', 'is_published', 'published_at', 'display_order')
 
 
 class DailyThoughtForm(FriendlyForm):

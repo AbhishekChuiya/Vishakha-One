@@ -61,7 +61,8 @@ class ProfileTests(TestCase):
         r = self.c.post(reverse("portal:profile"), {"action": "photo", "photo": SimpleUploadedFile("me.jpg", jpg(), "image/jpeg")})
         self.assertEqual(r.status_code, 302)
         self.profile.refresh_from_db(); self.assertTrue(self.profile.photo)
-        img = Image.open(self.profile.photo.path); self.assertEqual(img.size, (512, 512))
+        with Image.open(self.profile.photo.path) as img:          # closed straight away so Windows can delete the file later
+            self.assertEqual(img.size, (512, 512))
         self.assertContains(self.c.get("/"), self.profile.photo.url)
         self.c.post(reverse("portal:profile"), {"action": "remove_photo"})
         self.profile.refresh_from_db(); self.assertFalse(self.profile.photo)
@@ -135,15 +136,14 @@ class HelpfulLinksAndApplicationsAdminTests(TestCase):
 
     def test_default_links_exist_and_show_in_the_bar(self):
         self.assertGreaterEqual(self.HelpfulLink.objects.count(), 9)
-        self.assertIn("Photo albums", self.cm(self.emp).get("/").content.decode())
+        self.assertNotIn('class="vx-links"', self.cm(self.emp).get("/").content.decode())     # the header bar was removed
 
     def test_admin_adds_edits_hides_and_deletes_links(self):
         c = self.cm(self.admin); url = reverse("content_manager:helpful_links")
         c.post(url, {"action": "add", "title": "Payslips", "url": "https://pay.example.com/", "icon": "card", "display_order": 5, "is_active": "on"})
         link = self.HelpfulLink.objects.get(title="Payslips")
-        self.assertIn("Payslips", self.cm(self.emp).get("/").content.decode())
         c.post(url, {"link_id": link.pk, "title": "Payslips", "url": "https://pay.example.com/", "icon": "card", "display_order": 5})   # not ticked => hidden
-        self.assertNotIn("Payslips", self.cm(self.emp).get("/").content.decode())
+        link.refresh_from_db(); self.assertFalse(link.is_active)
         c.post(url, {"action": "delete", "link_id": link.pk})
         self.assertFalse(self.HelpfulLink.objects.filter(title="Payslips").exists())
 
@@ -187,3 +187,36 @@ class AvailabilityTests(TestCase):
         r = c.get("/definitely-not-a-page/")
         self.assertEqual(r.status_code, 404)
         self.assertContains(r, "could not find that page", status_code=404)
+
+
+class HeaderDeclutterTests(TestCase):
+    def setUp(self):
+        self.u = User.objects.create_user("90012001", password=PW, email="d.c@vishakha.com")
+        EmployeeProfile.objects.create(user=self.u, employee_id="90012001", company_email="d.c@vishakha.com")
+        self.c = Client(); self.c.force_login(self.u)
+
+    def test_content_manager_link_only_for_people_with_rights_in_the_slim_menu(self):
+        html = self.c.get("/").content.decode()
+        menu = html[html.index('id="vx-user"'):html.index("</header>")]
+        self.assertNotIn("Content Manager", menu)
+        self.u.user_permissions.add(Permission.objects.get(codename="add_announcement"))
+        c = Client(); c.force_login(User.objects.get(pk=self.u.pk))
+        html = c.get("/").content.decode()
+        self.assertIn("Content Manager", html[html.index('id="vx-user"'):html.index("</header>")])
+
+    def test_bell_feed_links_each_notice_to_its_page(self):
+        from contenthub.models import Announcement
+        a = Announcement.objects.create(title="Bell notice", category="circular", is_published=True, approval_status="approved",
+                                        published_at=timezone.now() - timedelta(hours=1))
+        data = self.c.get(reverse("portal:notification_feed")).json()
+        self.assertEqual(data["items"][0]["url"], reverse("portal:news_detail", args=[a.pk]))
+        self.assertEqual(data["items"][0]["kind"], "Circular")
+        self.assertEqual(self.c.get(reverse("portal:notifications")).status_code, 200)     # the full page the window links to
+
+    def test_language_switch_still_works_from_the_header_form(self):
+        self.c.post("/i18n/setlang/", {"language": "hi", "next": "/"})
+        self.assertIn("हिं", self.c.get("/").content.decode())
+
+    def test_helpful_links_and_employee_resources_are_gone_from_the_home_page(self):
+        html = self.c.get("/").content.decode()
+        self.assertNotIn("Employee resources", html); self.assertNotIn("Helpful links", html)

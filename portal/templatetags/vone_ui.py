@@ -11,6 +11,7 @@ register = template.Library()
 
 # Line icons (24x24, drawn with currentColor strokes). Inline so no extra request and no web font.
 _ICONS = {
+    "gift": '<path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/>',
     "bookmark": '<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/>',
     "globe": '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
     "list": '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
@@ -137,3 +138,12 @@ def vstatic(path):
     """{% vstatic 'css/x.css' %} -> /static/css/x.css?v=<fingerprint>"""
     from django.templatetags.static import static
     return "%s?v=%s" % (static(path), _asset_hash(path))
+
+
+@register.filter
+def get_item(mapping, key):
+    """{{ posted|get_item:q.pk }} - safe dictionary lookup in templates."""
+    try:
+        return mapping.get(key, "")
+    except AttributeError:
+        return ""

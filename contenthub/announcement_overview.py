@@ -16,7 +16,7 @@ def announcement_overview(request):
     if not any(allowed(request.user, Announcement, action) for action in ('view', 'add', 'change')):
         raise PermissionDenied('You do not have access to announcements.')
     now = timezone.now()
-    qs = Announcement.objects.filter(category='announcement')
+    qs = Announcement.objects.filter(category__in=Announcement.NOTICE_CATEGORIES)
     live = Q(is_published=True, approval_status='approved', published_at__lte=now)
     active = live & (Q(expires_at__isnull=True) | Q(expires_at__gt=now))
     expired = live & Q(expires_at__lte=now)

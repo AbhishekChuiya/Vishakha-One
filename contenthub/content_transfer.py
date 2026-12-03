@@ -20,7 +20,7 @@ from django.db import models, transaction
 
 from django.utils import timezone
 
-from contenthub.models import Announcement, CanteenDay, DailyThought, Event, JobOpening, NewJoiner, Resource
+from contenthub.models import Announcement, Birthday, CanteenDay, DailyThought, Event, JobOpening, NewJoiner, Resource
 from portal.models import CompanyApplication, HelpfulLink
 
 FORMAT = "vishakha-one-content/1"
@@ -36,6 +36,7 @@ MODELS = {
     "canteen": (CanteenDay, ("date",)),
     "thoughts": (DailyThought, ("title", "show_on")),
     "links": (HelpfulLink, ("title",)),
+    "birthdays": (Birthday, ("person_name", "month", "day")),
 }
 SKIP_FIELDS = {"created_at", "updated_at", "submitted_by", "reviewed_by", "updated_by"}
 

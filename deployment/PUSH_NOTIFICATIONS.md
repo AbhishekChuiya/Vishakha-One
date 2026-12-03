@@ -7,8 +7,8 @@
 2. From then on a pop-up appears on that device (even when the tab is closed) for:
    - **Approval requested** - to approvers, when someone submits content for approval
    - **Content approved** / **Changes requested** - to the person who submitted it
-   - **Company news, Leadership messages, Circulars** - to everyone, when published
-   - **Announcements marked Important or Urgent** - to everyone, when published
+   - **Company news, Announcements, Leadership messages and Circulars** - to everyone, when published
+   - **Event / meeting reminders** - before an event starts (see SCHEDULED_JOBS.md), to people who registered or to everyone, as chosen on the event
    Tapping the pop-up opens the right page. Each item notifies once (editing it later does not notify again).
 3. Signing out stops that browser receiving that person's notifications.
 
@@ -20,8 +20,9 @@
        VONE_VAPID_PRIVATE_KEY=...        <- secret: never share or commit
        VONE_VAPID_SUBJECT=mailto:it-support@vishakha.com
    Restart the application. Without these keys push stays quietly switched off.
-3. For notices scheduled for a future time, run this every 5 minutes from cron:
+3. Scheduled notices and event reminders need two small cron jobs - see SCHEDULED_JOBS.md:
        python manage.py send_due_notice_pushes
+       python manage.py send_event_reminders
 4. Optional daily tidy-up: `python manage.py archive_expired_content`
 
 ## Requirements the browser enforces (important)

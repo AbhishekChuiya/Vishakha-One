@@ -62,19 +62,27 @@ class PortalUiTests(TestCase):
         html = self.client.get("/").content.decode()
         # Dedicated, always-visible menu: the items that used to hide in the profile menu are in the sidebar.
         sidebar = html[html.index('class="vx-side"'):html.index('</aside>')]
-        for label in ("Home", "My Apps", "News &amp; Events", "Policies", "Documents", "Careers", "New Joiners",
+        for label in ("Home", "My Apps", "News &amp; Announcements", "Policies", "Documents", "Careers", "New Joiners",
                       "Canteen Menu", "Employee Services", "Help"):
             self.assertIn(label, sidebar)
         # One search box, plus the Quick find jump list and the helpful-links bar the business asked for.
         self.assertEqual(html.count('id="vx-q"'), 1)
-        self.assertIn("Quick find", html)
-        self.assertIn('class="vx-links"', html)
+        self.assertNotIn("Quick find", html)                    # removed: one search box is enough
+        self.assertIn("News &amp; Announcements", html)         # renamed from "News & Events"
+        self.assertNotIn('class="vx-links"', html)                 # no helpful-links bar
+        self.assertNotIn("Employee resources", html)
         menu = html[html.index('id="vx-user"'):]
         menu = menu[:menu.index("</header>")]
-        for label in ("My profile", "Weekly canteen menu", "My applications", "Search all content",
-                      "Help &amp; support", "Dark mode", "Switch account", "Sign out"):
+        for label in ("My profile", "Help &amp; support", "Dark mode", "Switch account", "Sign out"):
             self.assertIn(label, menu)
+        for gone in ("Weekly canteen menu", "My applications", "Search all content", "My Bookmarks", 'name="language"'):
+            self.assertNotIn(gone, menu)                           # the profile menu is deliberately short
         self.assertNotIn("Content Manager", menu)      # ordinary employee: no Content Manager link
+        # language lives in the header now
+        header = html[:html.index("</header>")]
+        self.assertIn('id="vx-langpop"', header); self.assertIn("हिन्दी", header)
+        # the bell opens a small window with a way to the full page
+        self.assertIn('id="vx-bell"', header); self.assertIn("Open notification center", header)
 
     def test_assistant_entry_points_are_not_repeated(self):
         html = self.client.get("/").content.decode()

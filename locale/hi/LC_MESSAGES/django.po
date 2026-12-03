@@ -17,6 +17,9 @@ msgstr "मेरे ऐप्स"
 msgid "News &amp; Events"
 msgstr "समाचार और कार्यक्रम"
 
+msgid "News &amp; Announcements"
+msgstr "समाचार और घोषणाएं"
+
 msgid "Policies"
 msgstr "नीतियां"
 

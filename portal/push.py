@@ -114,16 +114,15 @@ def push_company_notice(announcement):
         prefix = {"urgent": "Urgent notice", "important": "Important notice"}.get(announcement.priority, "Company notice")
     elif announcement.priority in ("urgent", "important"):
         prefix = f"{announcement.get_priority_display()}: {prefix}"
-    url = "/notifications/" if announcement.category == "announcement" else "/news/"
+    url = f"/news/{announcement.pk}/"
     return send_to_everyone(f"{prefix}: {announcement.title}", announcement.summary or announcement.body or "Tap to read it.",
                             url=url, tag=f"notice-{announcement.pk}")
 
 
 def notice_is_due(a, now=None):
     now = now or timezone.now()
-    """Company news, leadership messages and circulars always notify; a plain announcement only when it is
-    marked Important or Urgent."""
-    wanted = a.category in ("news", "leadership", "circular") or (a.category == "announcement" and a.priority in ("important", "urgent"))
+    """Company news, announcements, leadership messages and circulars all notify employees when published."""
+    wanted = a.category in ("news", "announcement", "leadership", "circular")
     return (wanted and a.is_published and a.approval_status == "approved" and not a.is_archived
             and a.published_at <= now and (a.expires_at is None or a.expires_at > now) and a.push_sent_at is None)
 

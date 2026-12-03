@@ -12,7 +12,7 @@
 </form></div></section>
 {% if prefill %}<div class="canteen-loaded" role="status"><strong>Loaded {{ prefill_days }} day{{ prefill_days|pluralize }} from {{ prefill.filename }}.</strong> Check the menu below, then press <em>Save menu</em>. <a href="?week={{ monday|date:'Y-m-d' }}&discard=1">Discard loaded data</a>
 {% if prefill.warnings %}<ul>{% for w in prefill.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}</div>{% endif %}
-<div class="cm-snackkey"><b>Snacks:</b> <span class="sk reg">Regular</span> the usual items (Maggie, Bhel, Sandwich) &nbsp;·&nbsp; <span class="sk spl">Chef's special</span> something special &mdash; on those days there are no regular snacks.</div>
+<div class="cm-snackkey"><b>Snacks:</b> <span class="sk reg">Regular</span> the usual snacks &mdash; nothing to type &nbsp;·&nbsp; <span class="sk spl">Chef's special</span> type the dish; on those days there are no regular snacks.</div>
 <form class="vone-canteen-form" method="post">{% csrf_token %}<input type="hidden" name="week" value="{{ monday|date:'Y-m-d' }}">
 {% for week in weeks %}<h2 class="cm-weekhead">{{ week.label }} <small>{{ week.monday|date:'d M' }} – {{ week.days.5.0|date:'d M Y' }}</small></h2>
 <div class="vone-canteen-grid">{% for day, form in week.days %}
@@ -30,7 +30,8 @@ document.querySelectorAll('.vone-canteen-form .day-form').forEach(card=>{
  const box=card.querySelector('input[type=checkbox]');
  const inputs=card.querySelectorAll('.lunch-fields input, .lunch-fields select');
  const kind=card.querySelector('select[name$="snack_type"]');
- const tint=()=>card.classList.toggle('is-special', !!kind && kind.value==='special' && !(box&&box.checked));
+ const dish=card.querySelector('input[name$="-snacks"]');
+ const tint=()=>{const sp=!!kind && kind.value==='special' && !(box&&box.checked);card.classList.toggle('is-special', sp);if(dish){dish.disabled=!sp;dish.placeholder=sp?"Chef's special dish, e.g. Pasta in white sauce":'Not needed for regular snacks';}};
  if(kind) kind.addEventListener('change', tint);
  if(!box)return;
  const update=()=>{card.classList.toggle('is-holiday',box.checked);inputs.forEach(i=>{i.disabled=box.checked;});tint();};

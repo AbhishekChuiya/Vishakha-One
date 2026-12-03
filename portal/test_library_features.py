@@ -190,3 +190,13 @@ class ContentManagerLifecycleTests(TestCase):
         a = Announcement.objects.get()
         self.assertTrue(a.is_published and a.published_at > timezone.now())
         self.assertIn("Scheduled news", self.c.get(reverse("content_manager:list", args=["announcements"]) + "?status=scheduled").content.decode())
+
+
+class BookmarkScriptTests(TestCase):
+    def test_bookmark_script_explains_failures_and_has_a_csrf_fallback(self):
+        import os
+        from django.conf import settings
+        path = os.path.join(settings.BASE_DIR, "static", "js", "vone_ui.js")
+        js = open(path, encoding="utf-8").read()
+        self.assertIn('csrfmiddlewaretoken', js)                 # token can also be read from the page
+        self.assertIn("Your session expired", js); self.assertIn("run the latest database update", js)

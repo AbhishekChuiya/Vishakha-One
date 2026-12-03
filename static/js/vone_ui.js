@@ -8,7 +8,12 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
   var root = document.documentElement;
-  function csrf() { var m = document.cookie.match(/(?:^|; )(?:[a-z_]*csrftoken)=([^;]+)/i); return m ? decodeURIComponent(m[1]) : ""; }
+  function csrf() {
+    var m = document.cookie.match(/(?:^|; )(?:[a-z_]*csrftoken)=([^;]+)/i);
+    if (m) return decodeURIComponent(m[1]);
+    var f = document.querySelector('input[name="csrfmiddlewaretoken"]');   // cookie unreadable: use the token printed in the page
+    return f ? f.value : "";
+  }
   function toast(text) {
     var t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = text;
     document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600);
@@ -52,7 +57,7 @@
       .then(function (d) {
         if (!d.items || !d.items.length) { list.innerHTML = '<div class="empty">You are all caught up. No unread notices.</div>'; return; }
         list.innerHTML = d.items.map(function (n) {
-          return '<a class="bi" href="/notifications/"><b>' + esc(n.title) + '</b><small>' + esc(n.event_at || n.published_at) + (n.location ? ' &middot; ' + esc(n.location) : '') + '</small></a>';
+          return '<a class="bi" href="' + esc(n.url || "/notifications/") + '"><b>' + esc(n.title) + '</b><small>' + esc(n.kind || "") + " &middot; " + esc(n.event_at || n.published_at) + (n.location ? ' &middot; ' + esc(n.location) : '') + '</small></a>';
         }).join("");
       }).catch(function () { list.innerHTML = '<div class="empty">Could not load notifications.</div>'; });
   }
@@ -175,18 +180,6 @@
   if (fab && ai) fab.addEventListener("click", function () { ai.hidden = !ai.hidden; });
   $$("[data-open-ai]").forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); if (ai) ai.hidden = false; }); });
   $$("[data-ai-close]").forEach(function (b) { b.addEventListener("click", function () { if (ai) ai.hidden = true; }); });
-  // ---- quick find: jump-to-page list ----
-  var qf = $("[data-qf-input]");
-  if (qf) {
-    var qItems = $$("[data-qf-item]"), qEmpty = $(".qf-empty");
-    qf.addEventListener("input", function () {
-      var t = qf.value.trim().toLowerCase(), n = 0;
-      qItems.forEach(function (a) { var ok = !t || a.textContent.toLowerCase().indexOf(t) > -1; a.hidden = !ok; if (ok) n++; });
-      if (qEmpty) qEmpty.hidden = n > 0;
-    });
-    qf.addEventListener("keydown", function (e) { if (e.key === "Enter") { var f = qItems.filter(function (a) { return !a.hidden; })[0]; if (f) window.location = f.href; } });
-    var qBtn = $('[data-pop-toggle="vx-quick"]'); if (qBtn) qBtn.addEventListener("click", function () { setTimeout(function () { qf.focus(); }, 30); });
-  }
   // ---- profile photo: choose a file and it uploads straight away ----
   $$("input[data-autosubmit]").forEach(function (f) { f.addEventListener("change", function () { if (f.files && f.files.length && f.form) f.form.submit(); }); });
   // ---- grid / list layout toggle (remembered per page type) ----
@@ -208,12 +201,27 @@
   document.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-bookmark]"); if (!btn) return; e.preventDefault();
     fetch("/bookmarks/toggle/" + btn.getAttribute("data-bookmark") + "/", { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" } })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (r) { if (!r.ok) { var e = new Error("http"); e.status = r.status; throw e; } return r.json(); })
       .then(function (d) {
         btn.setAttribute("aria-pressed", d.bookmarked ? "true" : "false"); toast(d.bookmarked ? "Bookmarked" : "Bookmark removed");
         var grid = document.getElementById("bm-grid");
         if (grid && !d.bookmarked) { var card = btn.closest(".mcard"); if (card) card.remove(); }
-      }).catch(function () { toast("Could not update the bookmark. Please try again."); });
+      }).catch(function (e) {
+        var s = e && e.status;
+        toast(s === 403 ? "Your session expired. Reload the page and sign in again." : s === 404 ? "This item is no longer available." :
+              s >= 500 ? "Server error. Ask IT to run the latest database update (migrate)." : "Could not update the bookmark. Check your connection and try again.");
+      });
+  });
+  // ---- birthday likes ----
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-like]"); if (!btn) return; e.preventDefault();
+    fetch("/birthdays/" + btn.getAttribute("data-like") + "/like/", { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); })
+      .then(function (d) {
+        if (!d.ok) { toast(d.error || "Could not update the like. Please try again."); return; }
+        btn.setAttribute("aria-pressed", d.liked ? "true" : "false");
+        var n = btn.querySelector(".n"); if (n) n.textContent = d.count;
+      }).catch(function () { toast("Could not update the like. Please try again."); });
   });
   // ---- back to top ----
   var top = $("#vx-totop");

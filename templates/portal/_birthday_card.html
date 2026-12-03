@@ -1,0 +1,5 @@
+{% load vone_ui %}<article class="bdcard{% if b.is_today %} today{% endif %}">
+  <span class="bd-av {% if not b.photo %}h{{ b.person.person_name|hue }}{% endif %}">{% if b.photo %}<img src="{{ b.photo }}" alt="" loading="lazy">{% else %}{{ b.person.person_name|initials:2 }}{% endif %}</span>
+  <div class="bd-main"><b>{{ b.person.person_name }}</b><small>{% if b.person.department %}{{ b.person.department }} &middot; {% endif %}{% if b.is_today %}Today{% elif b.days == 1 %}Tomorrow{% else %}{{ b.date|date:'D, d M' }}{% endif %}</small></div>
+  {% if b.is_today %}{% if b.is_me %}<span class="pill ok">Happy birthday!</span>{% else %}<button type="button" class="like" data-like="{{ b.person.pk }}" aria-pressed="{% if b.liked %}true{% else %}false{% endif %}" aria-label="Like {{ b.person.person_name }}'s birthday">{% icon 'heart' %}<span class="n">{{ b.likes }}</span></button>{% endif %}{% if b.is_me and b.likes %}<span class="pill">{{ b.likes }} like{{ b.likes|pluralize }}</span>{% endif %}{% endif %}
+</article>

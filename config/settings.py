@@ -262,3 +262,8 @@ VONE_VAPID_PUBLIC_KEY = os.getenv("VONE_VAPID_PUBLIC_KEY", "").strip()
 VONE_VAPID_PRIVATE_KEY = os.getenv("VONE_VAPID_PRIVATE_KEY", "").strip()
 VONE_VAPID_SUBJECT = os.getenv("VONE_VAPID_SUBJECT", "mailto:itsupport@vishakha.com").strip()
 VONE_PUSH_SYNC = os.getenv("VONE_PUSH_SYNC", "false").lower() == "true"   # send inside the request (tests / debugging)
+
+
+# The usual evening snacks. Shown on days marked "Regular snacks" so admins never have to type them.
+# Set to an empty value in the environment to show only the words "Regular snacks".
+VONE_REGULAR_SNACKS = os.getenv("VONE_REGULAR_SNACKS", "Maggie, Bhel, Sandwich").strip()

@@ -7,6 +7,9 @@ from . import announcement_overview
 from . import canteen_views
 from . import app_logos
 from . import site_settings
+from . import event_participants
+from . import activity_results
+from . import birthday_admin
 from portal.auth_forms import CompanyDomainAuthenticationForm
 
 app_name = 'content_manager'
@@ -25,6 +28,10 @@ urlpatterns = [
     path('canteen-menu/sample/', canteen_views.sample_file, name='canteen_sample'),
     path('canteen-menu/upload/', canteen_views.upload_week, name='canteen_upload'),
     path('app-logos/', app_logos.app_logos, name='app_logos'),
+    path('birthdays/', birthday_admin.birthdays, name='birthdays'),
+    path('birthdays/sample/', birthday_admin.sample, name='birthdays_sample'),
+    path('activities/<int:pk>/results/', activity_results.results, name='activity_results'),
+    path('events/<int:pk>/participants/', event_participants.participants, name='event_participants'),
     path('applications/', site_settings.applications, name='applications'),
     path('helpful-links/', site_settings.helpful_links, name='helpful_links'),
     path('announcement-overview/', announcement_overview.announcement_overview, name='announcement_overview'),

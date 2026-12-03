@@ -1,0 +1,23 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
+  <h1>🎂 Birthdays</h1><p>Upload an Excel or CSV file of people and their birthdays. Birthdays then show on the employee dashboard, where colleagues can like them. Only the day and month are saved &mdash; never the year of birth.</p></div></div>
+{% if can_add %}<section class="canteen-upload" aria-label="Upload the birthday list">
+  <div><h2>Upload the list</h2><p>Columns: <b>Employee ID</b> (optional), <b>Name</b>, <b>Department</b> (optional), <b>Date of Birth</b>. Uploading again updates existing people and adds new ones.</p></div>
+  <div class="canteen-upload-actions"><a class="canteen-btn" href="{% url 'content_manager:birthdays_sample' %}">&#11015; Download sample file{% if not excel_ready %} (CSV){% endif %}</a>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="upload">
+      <input type="file" name="file" accept=".xlsx,.csv" required aria-label="Birthday file (.xlsx or .csv)">
+      {% if can_delete %}<label class="cm-check" style="font-size:.85rem"><input type="checkbox" name="replace_all" onclick="if(this.checked&&!confirm('Remove everyone who is NOT in this file?'))this.checked=false"> Remove people not in the file</label>{% endif %}
+      <button type="submit" class="canteen-btn primary">&#11014; Upload</button></form></div></section>
+<details class="cm-card cm-addbox"><summary class="cm-btn cm-btn-secondary">+ Add one person</summary>
+  <form method="post" class="cm-rowform">{% csrf_token %}<input type="hidden" name="action" value="add">
+    <label>Name<input type="text" name="person_name" required maxlength="150"></label><label>Employee ID<input type="text" name="employee_id" maxlength="32"></label>
+    <label>Department<input type="text" name="department" maxlength="100"></label><label>Day<input type="number" name="day" min="1" max="31" required></label>
+    <label>Month<input type="number" name="month" min="1" max="12" required></label><button class="cm-btn cm-btn-primary" type="submit">Add</button></form></details>{% endif %}
+<form method="get" class="cm-filters"><input type="search" name="q" value="{{ query }}" placeholder="Search name, ID or department"><button class="cm-btn cm-btn-secondary" type="submit">Search</button></form>
+<p class="cm-muted" style="margin:0 0 10px">{{ total }} people in the list.</p>
+<div class="cm-table-wrap"><table><thead><tr><th>Name</th><th>Employee ID</th><th>Department</th><th>Birthday</th><th>Actions</th></tr></thead><tbody>
+{% for p in people %}<tr><td data-label="Name"><strong>{{ p.person_name }}</strong></td><td data-label="Employee ID">{{ p.employee_id|default:"—" }}</td><td data-label="Department">{{ p.department|default:"—" }}</td><td data-label="Birthday">{{ p.day }}/{{ p.month }}</td>
+<td class="cm-actions" data-label="Actions">{% if can_delete %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="pk" value="{{ p.pk }}"><button class="cm-danger" type="submit" onclick="return confirm('Remove {{ p.person_name|escapejs }}?')">Remove</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="cm-empty">No birthdays yet. Upload a file to start.</td></tr>{% endfor %}</tbody></table></div>
+{% if people.has_other_pages %}<p style="display:flex;gap:14px;margin-top:14px">{% if people.has_previous %}<a href="?page={{ people.previous_page_number }}&q={{ query|urlencode }}">← Previous</a>{% endif %}<span>Page {{ people.number }} of {{ people.paginator.num_pages }}</span>{% if people.has_next %}<a href="?page={{ people.next_page_number }}&q={{ query|urlencode }}">Next →</a>{% endif %}</p>{% endif %}
+{% endblock %}

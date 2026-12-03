@@ -34,8 +34,25 @@
   {% for item in items %}{% if section == 'news' %}{% include 'portal/_news_card.html' %}{% else %}{% include 'portal/_resource_card.html' %}{% endif %}
   {% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'folder' %}<p>No published items match this collection. Try another filter.</p></div>{% endfor %}
 </div></section>
-{% if section == 'news' and selected_category == 'all' %}<section class="sec"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'calendar' %}</span><h2>Upcoming events</h2></div></div>
-  <div class="rows">{% for event in events %}<div class="row"><span class="date"><b>{{ event.starts_at|date:'d' }}</b><small>{{ event.starts_at|date:'M' }}</small></span><div><b>{{ event.title }}</b>{% if event.summary %}<p>{{ event.summary|truncatechars:160 }}</p>{% endif %}<small>{{ event.starts_at|date:'D, g:i A' }}{% if event.location %} &middot; {{ event.location }}{% endif %}</small></div></div>{% empty %}<div class="empty">{% icon 'calendar' %}<p>No upcoming events.</p></div>{% endfor %}</div></section>{% endif %}
+{% if section == 'news' and selected_category == 'all' %}<section class="sec"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'calendar' %}</span><h2>Upcoming events</h2></div><a class="more" href="{% url 'portal:section' 'events' %}">All events {% icon 'arrow-right' 'sm' %}</a></div>
+  <div class="ev-list">{% for i in events %}{% include 'portal/_event_card.html' with next='/news/' %}{% empty %}<div class="empty">{% icon 'calendar' %}<p>No upcoming events.</p></div>{% endfor %}</div></section>{% endif %}
+
+{% elif section == 'events' %}
+{% include 'portal/_banner.html' with title='Events & Activities' icon='calendar' eyebrow='Connect with colleagues' lead='Weekly Connect, meetings and company events. Attend, decline or clear your answer any time before it starts. You will get a reminder.' %}
+<section class="sec" style="margin-top:22px"><div class="ev-list">
+  {% for i in event_items %}{% include 'portal/_event_card.html' with next='/events/' %}
+  {% empty %}<div class="empty">{% icon 'calendar' %}<p>No upcoming events or activities are scheduled right now.</p></div>{% endfor %}
+</div></section>
+
+{% elif section == 'benefits' %}
+{% include 'portal/_banner.html' with title='Benefits & Offers' icon='card' eyebrow='Employee benefits' lead='Everything you are entitled to, how to use it, and offers from our banking partners.' search_action=request.path placeholder='Search benefits, guidance and offers…' %}
+<div class="chips hscroll" style="margin:22px 0 4px" aria-label="Jump to"><a class="chip" href="#benefits">Employee benefits</a><a class="chip" href="#guidance">Guidance &amp; FAQs</a><a class="chip" href="#bank-offers">Bank benefits &amp; offers</a></div>
+<section class="sec" id="benefits" style="margin-top:18px"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'award' %}</span><div><h2>Employee benefits</h2><p>What the company offers you and your family.</p></div></div></div>
+  <div class="grid3">{% for item in benefit_items %}{% include 'portal/_resource_card.html' %}{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'award' %}<p>Benefit details will appear here once published.</p></div>{% endfor %}</div></section>
+<section class="sec" id="guidance"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'lifebuoy' %}</span><div><h2>Guidance &amp; FAQs</h2><p>How to claim, who to contact and what to keep ready.</p></div></div></div>
+  <div class="grid3">{% for item in guide_items %}{% include 'portal/_resource_card.html' %}{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'lifebuoy' %}<p>Guidance documents will appear here once published.</p></div>{% endfor %}</div></section>
+<section class="sec" id="bank-offers"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'card' %}</span><div><h2>Bank benefits &amp; offers</h2><p>Salary-account offers and partner bank benefits. Check the validity date on each offer.</p></div></div></div>
+  <div class="grid3">{% for item in bank_items %}{% include 'portal/_resource_card.html' %}{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'card' %}<p>Bank offers will appear here once published.</p></div>{% endfor %}</div></section>
 
 {% elif section == 'videos' %}
 {% include 'portal/_banner.html' with title='Video Library' icon='play' eyebrow='Watch & learn' lead='Policy videos, training content, corporate films and event videos.' search_action=request.path placeholder='Search videos…' %}

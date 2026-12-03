@@ -17,7 +17,8 @@
       <div class="vx-group">{% trans "Workspace" %}</div>
       <a class="vx-link {% if section == 'home' %}on{% endif %}" href="{% url 'portal:home' %}"><span class="ico">{% icon 'home' %}</span><span class="lbl">{% trans "Home" %}</span></a>
       <a class="vx-link {% if section == 'apps' %}on{% endif %}" href="{% url 'portal:section' 'apps' %}"><span class="ico">{% icon 'grid' %}</span><span class="lbl">{% trans "My Apps" %}</span></a>
-      <a class="vx-link {% if section == 'news' %}on{% endif %}" href="{% url 'portal:section' 'news' %}"><span class="ico">{% icon 'news' %}</span><span class="lbl">{% trans "News &amp; Events" %}</span></a>
+      <a class="vx-link {% if section == 'news' %}on{% endif %}" href="{% url 'portal:section' 'news' %}"><span class="ico">{% icon 'news' %}</span><span class="lbl">{% trans "News &amp; Announcements" %}</span></a>
+      <a class="vx-link {% if section == 'events' %}on{% endif %}" href="{% url 'portal:section' 'events' %}"><span class="ico">{% icon 'calendar' %}</span><span class="lbl">{% trans "Events &amp; Activities" %}</span></a>
       <div class="vx-group">{% trans "Knowledge" %}</div>
       <a class="vx-link {% if section == 'policies' %}on{% endif %}" href="{% url 'portal:section' 'policies' %}"><span class="ico">{% icon 'file' %}</span><span class="lbl">{% trans "Policies" %}</span></a>
       <a class="vx-link {% if section == 'documents' %}on{% endif %}" href="{% url 'portal:section' 'documents' %}"><span class="ico">{% icon 'folder' %}</span><span class="lbl">{% trans "Documents" %}</span></a>
@@ -26,14 +27,18 @@
       <a class="vx-link {% if section == 'bookmarks' %}on{% endif %}" href="{% url 'portal:bookmarks' %}"><span class="ico">{% icon 'bookmark' %}</span><span class="lbl">{% trans "My Bookmarks" %}</span></a>
       <div class="vx-group">{% trans "People" %}</div>
       <a class="vx-link {% if section == 'careers' %}on{% endif %}" href="{% url 'portal:section' 'careers' %}"><span class="ico">{% icon 'briefcase' %}</span><span class="lbl">{% trans "Careers" %}</span></a>
+      <a class="vx-link {% if section == 'birthdays' %}on{% endif %}" href="{% url 'portal:birthdays' %}"><span class="ico">{% icon 'gift' %}</span><span class="lbl">{% trans "Birthdays" %}</span></a>
       <a class="vx-link {% if section == 'joiners' %}on{% endif %}" href="{% url 'portal:section' 'joiners' %}"><span class="ico">{% icon 'users' %}</span><span class="lbl">{% trans "New Joiners" %}</span></a>
+      <a class="vx-link {% if section == 'engage' %}on{% endif %}" href="{% url 'portal:engage' %}"><span class="ico">{% icon 'sparkles' %}</span><span class="lbl">{% trans "Polls & Quizzes" %}</span></a>
       <div class="vx-group">{% trans "Services" %}</div>
       <a class="vx-link {% if section == 'canteen' %}on{% endif %}" href="{% url 'portal:canteen_menu' %}"><span class="ico">{% icon 'utensils' %}</span><span class="lbl">{% trans "Canteen Menu" %}</span></a>
+      <a class="vx-link {% if section == 'benefits' %}on{% endif %}" href="{% url 'portal:section' 'benefits' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">{% trans "Benefits &amp; Offers" %}</span></a>
       <a class="vx-link {% if section == 'services' %}on{% endif %}" href="{% url 'portal:section' 'services' %}"><span class="ico">{% icon 'sliders' %}</span><span class="lbl">{% trans "Employee Services" %}</span></a>
       <a class="vx-link {% if section == 'help' %}on{% endif %}" href="{% url 'portal:section' 'help' %}"><span class="ico">{% icon 'lifebuoy' %}</span><span class="lbl">{% trans "Help" %}</span></a>
       {% if shell_can_manage %}<div class="vx-group">{% trans "Admin" %}</div>
       <a class="vx-link" href="{% url 'content_manager:dashboard' %}"><span class="ico">{% icon 'settings' %}</span><span class="lbl">{% trans "Content Manager" %}</span></a>{% endif %}
     </nav>
+    <form method="post" action="{% url 'set_language' %}" class="vx-lang-side">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% icon 'globe' %}<span>{% trans "Language" %}</span><div class="seg" role="group" aria-label="{% trans 'Language' %}"><button type="submit" name="language" value="en" aria-pressed="{% if LANGUAGE_CODE == 'en' or LANGUAGE_CODE == 'en-us' %}true{% else %}false{% endif %}">English</button><button type="submit" name="language" value="hi" aria-pressed="{% if LANGUAGE_CODE == 'hi' %}true{% else %}false{% endif %}">हिन्दी</button></div></form>
     <div class="vx-tip"><img src="{% static 'assets/brand/vishakha-mascot-640.webp' %}" alt="" width="44" height="50"><span>Tip: press <b>/</b> anywhere to search the whole portal.</span></div>
   </aside>
   <div class="vx-scrim"></div>
@@ -46,35 +51,36 @@
       </div>
       <div class="vx-grow"></div>
       <div class="vx-menuwrap vx-hide-sm">
-        <button type="button" class="vx-pillbtn" data-pop-toggle="vx-quick" aria-label="{% trans 'Quick find' %}" aria-expanded="false">{% icon 'search' 'sm' %}<span>{% trans "Quick find" %}</span></button>
-        <div class="vx-pop vx-quickpop" id="vx-quick" data-pop hidden>
-          <div class="qf-head"><input type="search" data-qf-input placeholder="Jump to a page…" aria-label="{% trans 'Quick find' %}" autocomplete="off"></div>
-          <div class="qf-list" data-qf-list><a href="{% url 'portal:home' %}" data-qf-item>{% icon 'home' 'sm' %}<span>{% trans "Home" %}</span></a><a href="{% url 'portal:section' 'apps' %}" data-qf-item>{% icon 'grid' 'sm' %}<span>{% trans "My Apps" %}</span></a><a href="{% url 'portal:section' 'news' %}" data-qf-item>{% icon 'news' 'sm' %}<span>{% trans "News &amp; Events" %}</span></a><a href="{% url 'portal:section' 'policies' %}" data-qf-item>{% icon 'file' 'sm' %}<span>{% trans "Policies" %}</span></a><a href="{% url 'portal:section' 'documents' %}" data-qf-item>{% icon 'folder' 'sm' %}<span>{% trans "Documents" %}</span></a><a href="{% url 'portal:section' 'careers' %}" data-qf-item>{% icon 'briefcase' 'sm' %}<span>{% trans "Careers" %}</span></a><a href="{% url 'portal:section' 'joiners' %}" data-qf-item>{% icon 'users' 'sm' %}<span>{% trans "New Joiners" %}</span></a><a href="{% url 'portal:section' 'videos' %}" data-qf-item>{% icon 'play' 'sm' %}<span>{% trans "Video Library" %}</span></a><a href="{% url 'portal:section' 'collateral' %}" data-qf-item>{% icon 'image' 'sm' %}<span>{% trans "Brochures &amp; Brand" %}</span></a><a href="{% url 'portal:bookmarks' %}" data-qf-item>{% icon 'bookmark' 'sm' %}<span>{% trans "My Bookmarks" %}</span></a><a href="{% url 'portal:canteen_menu' %}" data-qf-item>{% icon 'utensils' 'sm' %}<span>{% trans "Canteen Menu" %}</span></a><a href="{% url 'portal:section' 'services' %}" data-qf-item>{% icon 'sliders' 'sm' %}<span>{% trans "Employee Services" %}</span></a><a href="{% url 'portal:section' 'help' %}" data-qf-item>{% icon 'lifebuoy' 'sm' %}<span>Help &amp; Support</span></a><a href="{% url 'portal:notifications' %}" data-qf-item>{% icon 'bell' 'sm' %}<span>{% trans "Company notifications" %}</span></a><a href="{% url 'portal:profile' %}" data-qf-item>{% icon 'user' 'sm' %}<span>{% trans "My profile" %}</span></a><a href="{% url 'portal:section' 'news' %}?category=recognition" data-qf-item>{% icon 'award' 'sm' %}<span>{% trans "Recognition" %}</span></a><a href="{% url 'portal:section' 'news' %}?category=gallery" data-qf-item>{% icon 'image' 'sm' %}<span>{% trans "Photo albums" %}</span></a><a href="{% url 'portal:section' 'documents' %}?category=video" data-qf-item>{% icon 'play' 'sm' %}<span>{% trans "Videos" %}</span></a><a href="{% url 'portal:section' 'documents' %}?category=bank_benefit" data-qf-item>{% icon 'card' 'sm' %}<span>{% trans "Bank Benefits" %}</span></a><p class="qf-empty" hidden>Nothing matches. Try the search box.</p></div>
+        <button type="button" class="vx-pillbtn vx-lang" data-pop-toggle="vx-langpop" aria-label="{% trans 'Language' %}" aria-expanded="false">{% icon 'globe' 'sm' %}<span>{% if LANGUAGE_CODE == 'hi' %}हिं{% else %}EN{% endif %}</span></button>
+        <div class="vx-pop vx-langpop" id="vx-langpop" data-pop hidden>
+          <form method="post" action="{% url 'set_language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" name="language" value="en" {% if LANGUAGE_CODE == 'en' or LANGUAGE_CODE == 'en-us' %}class="on"{% endif %}>English</button>
+            <button type="submit" name="language" value="hi" {% if LANGUAGE_CODE == 'hi' %}class="on"{% endif %}>हिन्दी</button>
+          </form>
         </div>
       </div>
       <button type="button" class="vx-ask vx-hide-sm" data-open-ai aria-label="{% trans 'Ask Vishakha AI' %}"><img src="{% static 'assets/brand/vishakha-mascot-640.webp' %}" alt=""><span>{% trans "Ask Vishakha AI" %}</span></button>
-      <a class="vx-iconbtn" href="{% url 'portal:notifications' %}" aria-label="Company notifications{% if shell_unread %} ({{ shell_unread }} unread){% endif %}" title="Company notifications">{% icon 'bell' %}{% if shell_unread %}<span class="vx-dot">{{ shell_unread }}</span>{% endif %}</a>
+      <div class="vx-menuwrap">
+        <button type="button" class="vx-iconbtn" data-pop-toggle="vx-bell" aria-label="{% trans 'Notifications' %}{% if shell_unread %} ({{ shell_unread }}){% endif %}" aria-expanded="false">{% icon 'bell' %}{% if shell_unread %}<span class="vx-dot">{{ shell_unread }}</span>{% endif %}</button>
+        <div class="vx-pop vx-bellpop" id="vx-bell" data-pop hidden>
+          <div class="bh"><b>{% trans "Notifications" %}</b>{% if shell_unread %}<span class="pill">{{ shell_unread }} new</span>{% endif %}</div>
+          <div class="bl" id="vx-bell-list"><div class="empty">Loading…</div></div>
+          <div class="bf"><a class="btn sm" href="{% url 'portal:notifications' %}">{% trans "Open notification center" %} {% icon 'arrow-right' 'sm' %}</a></div>
+        </div>
+      </div>
       {% if user.is_authenticated %}<div class="vx-menuwrap">
         <button type="button" class="vx-profile" data-pop-toggle="vx-user" aria-label="Account menu" aria-expanded="false"><span class="vx-av{% if shell_photo %} has-photo{% endif %}">{% if shell_photo %}<img src="{{ shell_photo }}" alt="">{% else %}{{ user|dname|initials:2 }}{% endif %}</span><span class="vx-who"><b>{{ user|dname }}</b><small>{% if shell_employee_id %}ID {{ shell_employee_id }}{% else %}{{ user.email }}{% endif %}</small></span><span class="vx-caret">{% icon 'chevron-down' 'sm' %}</span></button>
         <div class="vx-pop vx-userpop" id="vx-user" data-pop hidden>
           <div class="head"><b>{{ user|dname }}</b><small>{% if shell_employee_id %}Employee ID: {{ shell_employee_id }}{% else %}{{ user.email }}{% endif %}</small></div>
           <a href="{% url 'portal:profile' %}">{% icon 'user' %}{% trans "My profile" %}</a>
-          <a href="{% url 'portal:bookmarks' %}">{% icon 'bookmark' %}{% trans "My Bookmarks" %}</a>
-          <a href="{% url 'portal:canteen_menu' %}">{% icon 'utensils' %}{% trans "Weekly canteen menu" %}</a>
-          <a href="{% url 'portal:section' 'apps' %}">{% icon 'grid' %}{% trans "My applications" %}</a>
-          <a href="{% url 'portal:search' %}">{% icon 'search' %}{% trans "Search all content" %}</a>
-          <a href="{% url 'portal:section' 'help' %}">{% icon 'lifebuoy' %}{% trans "Help &amp; support" %}</a>
           {% if shell_can_manage %}<a href="{% url 'content_manager:dashboard' %}">{% icon 'settings' %}{% trans "Content Manager" %}</a>{% endif %}
-          <form method="post" action="{% url 'set_language' %}" class="langrow">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% icon 'globe' %}<span>{% trans "Language" %}</span><div class="seg" role="group" aria-label="{% trans 'Language' %}"><button type="submit" name="language" value="en" {% if LANGUAGE_CODE == 'en' or LANGUAGE_CODE == 'en-us' %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>English</button><button type="submit" name="language" value="hi" {% if LANGUAGE_CODE == 'hi' %}aria-pressed="true"{% else %}aria-pressed="false"{% endif %}>हिन्दी</button></div></form>
+          <a href="{% url 'portal:section' 'help' %}">{% icon 'lifebuoy' %}{% trans "Help &amp; support" %}</a>
           <button type="button" class="themerow" data-theme-toggle>{% icon 'moon' %}<span>{% trans "Dark mode" %}</span><i class="switch" aria-hidden="true"></i></button>
           <form method="post" action="{% url 'accounts:switch_user' %}">{% csrf_token %}<button type="submit">{% icon 'switch' %}{% trans "Switch account" %}</button></form>
           <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="danger">{% icon 'logout' %}{% trans "Sign out" %}</button></form>
         </div>
       </div>{% endif %}
     </header>
-    {% if shell_links %}<nav class="vx-links" aria-label="{% trans 'Helpful links' %}"><span class="lbl">{% trans "Helpful links" %}</span>
-      {% for link in shell_links %}<a href="{{ link.url }}"{% if link.is_external %} target="_blank" rel="noopener noreferrer"{% endif %}>{% icon link.icon 'sm' %}{{ link.title }}</a>
-      {% endfor %}</nav>{% endif %}
     <main class="vx-content" id="main">
       {% if messages %}{% for message in messages %}<div class="alert {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
       {% block content %}{% endblock %}

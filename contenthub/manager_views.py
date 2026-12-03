@@ -14,8 +14,9 @@ import csv
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from .models import Announcement, Resource, JobOpening, NewJoiner, Event, DailyThought, ContentNotification, ContentAuditEvent
+from .models import Announcement, Resource, JobOpening, NewJoiner, Event, DailyThought, Activity, ContentNotification, ContentAuditEvent
 from .manager_forms import AnnouncementForm, ResourceForm, JobOpeningForm, NewJoinerForm, EventForm, DailyThoughtForm
+from .engagement_forms import ActivityForm, make_formset as activity_formset, cross_validate as activity_cross_validate
 
 SECTIONS = {
     'announcements': {'model': Announcement, 'form': AnnouncementForm, 'title': 'News & Announcements', 'icon': '📣', 'description': 'Share company news and employee recognition'},
@@ -23,6 +24,8 @@ SECTIONS = {
     'jobs': {'model': JobOpening, 'form': JobOpeningForm, 'title': 'Job Openings', 'icon': '💼', 'description': 'Post internal vacancies'},
     'joiners': {'model': NewJoiner, 'form': NewJoinerForm, 'title': 'New Joiners', 'icon': '👋', 'description': 'Welcome new colleagues'},
     'events': {'model': Event, 'form': EventForm, 'title': 'Events', 'icon': '📅', 'description': 'Share events and activities'},
+    'activities': {'model': Activity, 'form': ActivityForm, 'title': 'Polls, Quizzes & Surveys', 'icon': '🗳️', 'description': 'Engage employees with polls, surveys and quizzes',
+                   'formset': activity_formset, 'cross_validate': activity_cross_validate},
     'thoughts': {'model': DailyThought, 'form': DailyThoughtForm, 'title': 'Thought of the Day', 'icon': '💡', 'description': 'Daily engagement: one thought for each day'},
 }
 
@@ -75,7 +78,7 @@ def audit(actor, slug, record, action, note=''):
         actor_label=actor.get_username() if actor else '', action=action, note=note[:4000])
 
 
-PUSH_LABELS = {'pending': 'Approval requested', 'approved': 'Content approved', 'changes': 'Changes requested'}
+PUSH_LABELS = {'pending': 'Approval requested', 'resubmitted': 'Resubmitted for approval', 'approved': 'Content approved', 'changes': 'Changes requested'}
 
 
 def notify(recipient, actor, slug, record, kind, message):
@@ -178,10 +181,19 @@ def edit(request, slug, pk=None):
     require(request.user, model, action)
     obj = get_scoped_object(request.user, model, pk) if pk else None
     form = config['form'](request.POST or None, request.FILES or None, instance=obj)
+    formset_factory = config.get('formset')
+    questions_locked = bool(formset_factory and obj and getattr(obj, 'responses', None) is not None and obj.responses.exists())
+    formset = formset_factory(request.POST or None, instance=obj or model()) if formset_factory and not questions_locked else None
     if model is Resource and is_policy_editor(request.user):
         form.fields['kind'].choices = [('policy', 'Policy')]
         form.fields['kind'].initial = 'policy'
-    if request.method == 'POST' and form.is_valid():
+    forms_ok = False
+    if request.method == 'POST':
+        forms_ok = form.is_valid() and (formset is None or formset.is_valid())
+        if forms_ok and config.get('cross_validate'):
+            config['cross_validate'](form, formset)
+            forms_ok = not form.errors and (formset is None or all(not f.errors for f in formset.forms))
+    if request.method == 'POST' and forms_ok:
         intent = request.POST.get('save_action', 'draft')
         if intent not in ('draft', 'submit', 'publish', 'schedule'):
             raise PermissionDenied('Invalid content action.')
@@ -224,6 +236,9 @@ def edit(request, slug, pk=None):
             with transaction.atomic():
                 record.save()
                 form.save_m2m()
+                if formset is not None:
+                    formset.instance = record
+                    formset.save()
                 audit(request.user, slug, record, {'draft':'draft_saved', 'submit':'submitted', 'publish':'published', 'schedule':'scheduled'}[intent])
                 if intent == 'submit':
                     notify_approvers(request.user, slug, model, record, 'resubmitted' if previous_status == 'rejected' else 'pending')
@@ -235,7 +250,8 @@ def edit(request, slug, pk=None):
             }[intent])
             return redirect('content_manager:list', slug=slug)
     data = manager_context(request)
-    data.update(audit_events=ContentAuditEvent.objects.filter(section=slug, object_id=obj.pk).select_related('actor')[:100] if obj else [], config=config, slug=slug, form=form, editing=bool(pk), record=obj, can_publish=may_publish(request.user, model), can_submit=allowed(request.user, model, 'change') and not can_approve(request.user, model))
+    data.update(audit_events=ContentAuditEvent.objects.filter(section=slug, object_id=obj.pk).select_related('actor')[:100] if obj else [], config=config, slug=slug, form=form, editing=bool(pk), record=obj, can_publish=may_publish(request.user, model), can_submit=allowed(request.user, model, 'change') and not can_approve(request.user, model),
+                formset=formset, questions_locked=questions_locked)
     return render(request, 'content_manager/form.html', data)
 
 

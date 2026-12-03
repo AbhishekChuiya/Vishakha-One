@@ -57,3 +57,35 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 document.querySelectorAll('[data-toggle-password]').forEach(btn => btn.addEventListener('click', () => { const input = document.getElementById('id_password'); if (!input) return; input.type = input.type === 'password' ? 'text' : 'password'; btn.textContent = input.type === 'password' ? 'Show' : 'Hide'; }));
+
+
+// ---- polls / surveys / quizzes: question editor ----
+document.addEventListener('DOMContentLoaded', () => {
+  const box = document.querySelector('[data-questions]'); if (!box) return;
+  const kind = document.querySelector('[name="kind"]');
+  const qs = Array.from(box.querySelectorAll('[data-q]'));
+  const filled = q => Array.from(q.querySelectorAll('input[type=text], textarea, input[type=number]')).some(i => i.value.trim());
+  const hasError = q => q.querySelector('.cm-error');
+  let shown = 0;
+  qs.forEach(q => { if (filled(q) || hasError(q)) shown++; });
+  shown = Math.max(shown, 1);
+  const refresh = () => {
+    qs.forEach((q, i) => { q.hidden = i >= shown; });
+    const add = box.querySelector('[data-add-question]'); if (add) add.hidden = shown >= qs.length;
+  };
+  const sync = () => {
+    const quiz = kind && kind.value === 'quiz';
+    qs.forEach(q => {
+      const type = q.querySelector('select'); const text = type && type.value === 'text';
+      const opts = q.querySelector('[data-options]'), cor = q.querySelector('[data-correct]');
+      if (opts) opts.hidden = !!text; if (cor) cor.hidden = !!text || !quiz;
+    });
+    const anon = document.querySelector('[name="anonymous"]'); const wrap = anon && anon.closest('.cm-field');
+    if (wrap) wrap.hidden = quiz;
+    const show = document.querySelector('[name="show_correct_answers"]'); const w2 = show && show.closest('.cm-field');
+    if (w2) w2.hidden = !quiz;
+  };
+  box.addEventListener('change', sync); if (kind) kind.addEventListener('change', sync);
+  const add = box.querySelector('[data-add-question]'); if (add) add.addEventListener('click', () => { shown = Math.min(shown + 1, qs.length); refresh(); });
+  refresh(); sync();
+});
