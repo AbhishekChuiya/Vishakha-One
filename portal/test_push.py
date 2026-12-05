@@ -182,3 +182,40 @@ class PushTests(TestCase):
     def test_pages_load_the_push_script_for_signed_in_users(self):
         self.assertContains(self.c.get("/"), "pwa/push.js")
         self.assertContains(self.c.get("/profile/"), "data-push-toggle")
+
+
+@override_settings(**ON)
+class PushTestButtonTests(TestCase):
+    def setUp(self):
+        self.u = emp("90004101")
+        self.c = Client(); self.c.force_login(self.u)
+
+    def test_test_notification_needs_a_registered_device(self):
+        r = self.c.post(reverse("portal:push_test"))
+        self.assertEqual(r.status_code, 409)
+        self.assertEqual(r.json()["error"], "no_device")
+
+    def test_test_notification_is_sent_to_own_devices_only(self):
+        self.c.post(reverse("portal:push_subscribe"), sub_body(), content_type="application/json")
+        with mock.patch("portal.push.send_to_users") as sent:
+            r = self.c.post(reverse("portal:push_test"))
+        self.assertEqual(r.status_code, 200); self.assertEqual(r.json()["devices"], 1)
+        users = sent.call_args[0][0]
+        self.assertEqual([x.pk for x in users], [self.u.pk])
+
+    def test_test_notification_disabled_without_keys_and_needs_sign_in(self):
+        with override_settings(VONE_VAPID_PRIVATE_KEY=""):
+            self.assertEqual(self.c.post(reverse("portal:push_test")).status_code, 503)
+        self.assertIn(Client().post(reverse("portal:push_test")).status_code, (302, 401))
+        self.assertEqual(self.c.get(reverse("portal:push_test")).status_code, 405)
+
+    def test_profile_page_has_the_test_button(self):
+        self.assertContains(self.c.get("/profile/"), "data-push-test")
+
+    def test_push_status_command_reports_without_secrets(self):
+        from io import StringIO
+        out = StringIO(); call_command("push_status", stdout=out)
+        self.assertIn("YES", out.getvalue()); self.assertNotIn(PRIV, out.getvalue())
+        with override_settings(VONE_VAPID_PRIVATE_KEY=""):
+            out = StringIO(); call_command("push_status", stdout=out)
+            self.assertIn("NO", out.getvalue())

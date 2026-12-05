@@ -21,12 +21,19 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
 
   // ---- theme (same storage key the portal always used) ----
+  function syncTheme() {
+    var dark = root.getAttribute("data-theme") === "dark";
+    $$("[data-theme-toggle][role=switch]").forEach(function (b) { b.setAttribute("aria-checked", dark ? "true" : "false"); });
+  }
   $$("[data-theme-toggle]").forEach(function (b) {
     b.addEventListener("click", function () {
       var dark = root.getAttribute("data-theme") !== "dark";
+      root.classList.add("theme-anim"); setTimeout(function () { root.classList.remove("theme-anim"); }, 450);
       root.setAttribute("data-theme", dark ? "dark" : "light"); store.set("vishakha_one_theme", dark ? "dark" : "light");
+      syncTheme();
     });
   });
+  syncTheme();
 
   // ---- sidebar: mobile drawer + desktop collapse ----
   $$("[data-nav-toggle]").forEach(function (b) { b.addEventListener("click", function () { root.classList.toggle("nav-open"); }); });
@@ -36,6 +43,24 @@
     var mini = root.getAttribute("data-side") === "mini"; if (mini) root.removeAttribute("data-side"); else root.setAttribute("data-side", "mini");
     store.set("vone_side", mini ? "full" : "mini");
   });
+
+  // ---- keep the menu where it was: remember its scroll position across page loads, and show the current page ----
+  (function () {
+    var nav = $(".vx-nav"); if (!nav) return;
+    var logo = document.querySelector(".vx-logo");
+    var KEY = "vone_nav_scroll_" + (logo && /content/i.test(logo.getAttribute("aria-label") || "") ? "cm" : "emp");
+    var saved = null; try { saved = sessionStorage.getItem(KEY); } catch (e) {}
+    function centreActive(onlyIfHidden) {
+      var on = nav.querySelector(".vx-link.on"); if (!on) return;
+      var hidden = on.offsetTop < nav.scrollTop || on.offsetTop + on.offsetHeight > nav.scrollTop + nav.clientHeight;
+      if (hidden || !onlyIfHidden) nav.scrollTop = Math.max(0, on.offsetTop - nav.clientHeight / 2 + on.offsetHeight / 2);
+    }
+    if (saved !== null && saved !== "") nav.scrollTop = parseInt(saved, 10) || 0; else centreActive(false);
+    function remember() { try { sessionStorage.setItem(KEY, String(nav.scrollTop)); } catch (e) {} }
+    nav.addEventListener("click", function (e) { if (e.target.closest("a")) remember(); });
+    window.addEventListener("pagehide", remember);
+    $$("[data-nav-toggle]").forEach(function (b) { b.addEventListener("click", function () { setTimeout(function () { if (root.classList.contains("nav-open")) centreActive(true); }, 30); }); });
+  })();
 
   // ---- pop-up menus (profile, notifications) ----
   function closePops(except) { $$("[data-pop]").forEach(function (p) { if (p !== except) p.hidden = true; }); $$("[data-pop-toggle]").forEach(function (b) { b.setAttribute("aria-expanded", "false"); }); }
@@ -179,6 +204,11 @@
   var fab = $("#vx-fab"), ai = $("#vx-ai");
   if (fab && ai) fab.addEventListener("click", function () { ai.hidden = !ai.hidden; });
   $$("[data-open-ai]").forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); if (ai) ai.hidden = false; }); });
+  document.addEventListener("click", function (e) {      // clicking anywhere else closes the assistant pop-up
+    if (!ai || ai.hidden) return;
+    if (e.target.closest("#vx-ai") || e.target.closest("[data-open-ai]") || e.target.closest("#vx-fab")) return;
+    ai.hidden = true;
+  });
   $$("[data-ai-close]").forEach(function (b) { b.addEventListener("click", function () { if (ai) ai.hidden = true; }); });
   // ---- profile photo: choose a file and it uploads straight away ----
   $$("input[data-autosubmit]").forEach(function (f) { f.addEventListener("change", function () { if (f.files && f.files.length && f.form) f.form.submit(); }); });
@@ -188,6 +218,7 @@
     var target = $(btns[0].getAttribute("data-view-target")), key = "vone_view_" + (btns[0].getAttribute("data-view-key") || "x");
     function apply(mode) {
       if (target) target.classList.toggle("list", mode === "list");
+      group.setAttribute("data-mode", mode);
       btns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === mode ? "true" : "false"); });
     }
     apply(store.get(key) === "list" ? "list" : "grid");
@@ -197,31 +228,56 @@
   if (window.matchMedia && window.matchMedia("(max-width:600px)").matches) {
     $$('input[type="search"]').forEach(function (i) { if (i.id === "vx-q" || i.closest(".banner-form")) i.placeholder = "Search…"; });
   }
+  // ---- safe POST helper: if the security token was rejected, fetch a fresh one and try once more ----
+  var freshToken = "";
+  function post(url) {
+    function send(token) {
+      return fetch(url, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": token, "X-Requested-With": "XMLHttpRequest", "Accept": "application/json" } });
+    }
+    return send(freshToken || csrf()).then(function (r) {
+      if (r.status !== 403) return r;
+      return r.clone().json().catch(function () { return {}; }).then(function (j) {
+        if (j.error !== "csrf" || j.why === "origin") return r;                       // not a token problem: do not loop
+        return fetch("/csrf/", { credentials: "same-origin", headers: { "Accept": "application/json" } })
+          .then(function (t) { return t.ok ? t.json() : {}; })
+          .then(function (t) { if (!t.token) return r; freshToken = t.token; return send(t.token); });
+      });
+    });
+  }
+  function failText(e) {
+    var s = e && e.status, why = e && e.why;
+    if (s === 403 && why === "origin") return "This web address is not approved for saving changes. Open the portal from your usual company link and try again.";
+    if (s === 403 && why === "token") return "Your page was open for a long time. Reload the page and try again.";
+    if (s === 401 || (e && e.redirected)) return "Your session expired. Reload the page and sign in again.";
+    if (s === 403) return "You do not have permission to do that.";
+    if (s === 404) return "This item is no longer available.";
+    if (s >= 500) return "Server error. Ask IT to run the latest database update (migrate).";
+    return "Could not save. Check your connection and try again.";
+  }
+  function httpError(r) {
+    return r.clone().json().catch(function () { return {}; }).then(function (j) { var e = new Error("http"); e.status = r.status; e.why = j.why; e.redirected = r.redirected; throw e; });
+  }
   // ---- bookmarks ----
   document.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-bookmark]"); if (!btn) return; e.preventDefault();
-    fetch("/bookmarks/toggle/" + btn.getAttribute("data-bookmark") + "/", { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" } })
-      .then(function (r) { if (!r.ok) { var e = new Error("http"); e.status = r.status; throw e; } return r.json(); })
+    post("/bookmarks/toggle/" + btn.getAttribute("data-bookmark") + "/")
+      .then(function (r) { if (!r.ok || r.redirected) return httpError(r); return r.json(); })
       .then(function (d) {
         btn.setAttribute("aria-pressed", d.bookmarked ? "true" : "false"); toast(d.bookmarked ? "Bookmarked" : "Bookmark removed");
         var grid = document.getElementById("bm-grid");
         if (grid && !d.bookmarked) { var card = btn.closest(".mcard"); if (card) card.remove(); }
-      }).catch(function (e) {
-        var s = e && e.status;
-        toast(s === 403 ? "Your session expired. Reload the page and sign in again." : s === 404 ? "This item is no longer available." :
-              s >= 500 ? "Server error. Ask IT to run the latest database update (migrate)." : "Could not update the bookmark. Check your connection and try again.");
-      });
+      }).catch(function (err) { toast(failText(err)); });
   });
   // ---- birthday likes ----
   document.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-like]"); if (!btn) return; e.preventDefault();
-    fetch("/birthdays/" + btn.getAttribute("data-like") + "/like/", { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf(), "X-Requested-With": "XMLHttpRequest" } })
-      .then(function (r) { return r.json().then(function (d) { d._status = r.status; return d; }); })
+    post("/birthdays/" + btn.getAttribute("data-like") + "/like/")
+      .then(function (r) { if (!r.ok) return httpError(r); return r.json(); })
       .then(function (d) {
         if (!d.ok) { toast(d.error || "Could not update the like. Please try again."); return; }
         btn.setAttribute("aria-pressed", d.liked ? "true" : "false");
         var n = btn.querySelector(".n"); if (n) n.textContent = d.count;
-      }).catch(function () { toast("Could not update the like. Please try again."); });
+      }).catch(function (err) { toast(failText(err)); });
   });
   // ---- back to top ----
   var top = $("#vx-totop");

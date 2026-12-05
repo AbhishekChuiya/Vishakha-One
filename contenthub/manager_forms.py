@@ -119,9 +119,11 @@ class ResourceForm(FriendlyForm):
         if 'file' in self.fields:
             self.fields['file'].widget.attrs['accept'] = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.mp4,.webm'
             self.fields['file'].help_text = 'Upload PDF, Office document or image (max 10 MB); videos: MP4/WebM (max 100 MB).'
+        if 'external_url' in self.fields:
+            self.fields['external_url'].help_text = 'For videos: paste the YouTube, OneDrive, SharePoint or other link. Employees click the thumbnail to open it in a new tab.'
         if 'cover_image' in self.fields:
             self.fields['cover_image'].widget.attrs['accept'] = '.png,.jpg,.jpeg,.webp'
-            self.fields['cover_image'].help_text = 'Optional cover/preview image: PNG, JPG, JPEG or WebP (max 10 MB).'
+            self.fields['cover_image'].help_text = 'Thumbnail shown on the card: PNG, JPG, JPEG or WebP (max 10 MB). For YouTube links it is picked up automatically; for OneDrive, SharePoint and other links, upload one.'
 
     def clean(self):
         data = super().clean()

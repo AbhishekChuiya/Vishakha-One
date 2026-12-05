@@ -14,6 +14,7 @@ import csv
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from .roles import role_label
 from .models import Announcement, Resource, JobOpening, NewJoiner, Event, DailyThought, Activity, ContentNotification, ContentAuditEvent
 from .manager_forms import AnnouncementForm, ResourceForm, JobOpeningForm, NewJoinerForm, EventForm, DailyThoughtForm
 from .engagement_forms import ActivityForm, make_formset as activity_formset, cross_validate as activity_cross_validate
@@ -104,12 +105,21 @@ def notify_approvers(actor, slug, model, record, kind='pending'):
             notify(user, actor, slug, record, kind, f'{actor.get_username()} submitted this item for your review.')
 
 
+def _is_admin(user):
+    from .admin_tools import is_admin
+    return is_admin(user)
+
+
 def manager_context(request):
+    from .archiving import run_if_due
+    run_if_due()          # keeps finished content filed away even without the daily cron job
     return {
         'notifications': ContentNotification.objects.filter(recipient=request.user)[:8],
         'unread_count': ContentNotification.objects.filter(recipient=request.user, is_read=False).count(),
         'sections': [{**config, 'slug': slug, 'can_view': any(allowed(request.user, config['model'], a) for a in ('view', 'add', 'change'))} for slug, config in SECTIONS.items()],
         'employee_portal_url': reverse('portal:home'),
+        'cm_role': role_label(request.user),
+        'cm_is_admin': _is_admin(request.user),
     }
 
 
@@ -225,7 +235,7 @@ def edit(request, slug, pk=None):
         else:
             scheduled = form.cleaned_data.get('published_at')
             if not scheduled or scheduled <= timezone.now():
-                form.add_error('published_at', 'Choose a future date and time in IST.')
+                form.add_error('published_at', 'To schedule, choose a future date and time (IST) in Advanced options.')
             else:
                 record.approval_status = 'approved'
                 record.is_published = True
@@ -317,6 +327,8 @@ def archive(request, slug, pk):
         record.save(update_fields=['is_archived', 'archived_at', 'is_published', 'approval_status', 'updated_at'])
         audit(request.user, slug, record, 'archived' if record.is_archived else 'restored')
     messages.success(request, 'Archived. Employees no longer see it.' if record.is_archived else 'Restored as a draft. Publish it again when ready.')
+    if request.POST.get('next') == 'archive':
+        return redirect('content_manager:archive_page')
     return redirect('content_manager:list', slug=slug)
 
 

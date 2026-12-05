@@ -1,7 +1,15 @@
 /* Vishakha One - browser notifications. Asks politely, only after sign-in, and never repeats a refusal for a week. */
 (function () {
   "use strict";
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { document.documentElement.setAttribute("data-push", "unsupported"); return; }
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    document.documentElement.setAttribute("data-push", "unsupported");
+    // Say WHY on the profile page: browsers only allow notifications on https:// pages or on localhost.
+    var why = window.isSecureContext === false
+      ? "Your browser only allows notifications on a secure address. Open this site as http://localhost:" + (location.port || "8000") + " on your own computer, or use the https:// address."
+      : "This browser does not support notifications.";
+    document.addEventListener("DOMContentLoaded", function () { document.querySelectorAll("[data-push-state]").forEach(function (el) { el.textContent = why; }); });
+    return;
+  }
   var DISMISS = "vone_push_dismissed", DAY = 86400000;
   function csrf() { var m = document.cookie.match(/csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ""; }
   function b64(s) { var p = "=".repeat((4 - s.length % 4) % 4), r = (s + p).replace(/-/g, "+").replace(/_/g, "/"), raw = atob(r), a = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i); return a; }
@@ -54,11 +62,19 @@
           var on = !!sub && Notification.permission === "granted";
           btn.hidden = false; btn.textContent = on ? "Turn off notifications" : "Turn on notifications"; btn.setAttribute("data-on", on ? "1" : "0");
           if (state) state.textContent = on ? "Notifications are on for this device." : "Notifications are off for this device.";
+          var t = btn.parentNode.querySelector("[data-push-test]"); if (t) t.hidden = !on;
         });
       });
     });
   }
   document.addEventListener("click", function (e) {
+    var tb = e.target.closest("[data-push-test]");
+    if (tb) {
+      post("/push/test/", {}).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
+        toast(j.ok ? "Test sent. It should pop up in a few seconds." : j.error === "no_device" ? "This device is not registered yet. Turn notifications off and on again." : "Could not send a test. Ask your administrator to check push settings.");
+      }).catch(function () { toast("Could not send a test."); });
+      return;
+    }
     var btn = e.target.closest("[data-push-toggle]"); if (!btn) return;
     var on = btn.getAttribute("data-on") === "1";
     (on ? unsubscribe() : enable()).then(function () { toast(on ? "Notifications turned off." : "Notifications are on."); refreshToggles(); })

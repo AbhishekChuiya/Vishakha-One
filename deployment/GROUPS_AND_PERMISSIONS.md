@@ -4,21 +4,39 @@
 groups automatically after `python manage.py migrate` (or `python manage.py setup_content_roles`). People who were given
 permissions one by one never receive the new ones - that is why "Thought of the Day" did not appear in an approver's queue.
 
+## The four roles
+| Role | Who | What they can do |
+|---|---|---|
+| **Requester** (group `Requester`) | Anyone who writes content | Create content, **edit** it, save drafts and **submit for approval**. Cannot publish. |
+| **Approver** (group `Approver`) | The people who sign off | Everything a requester can do, **and edit other people's content**, see the Approval Queue, approve, request changes, **publish directly**, schedule, archive and restore. |
+| **Admin** (group `Content Admin`) | The 1-2 people who run Content Manager | Everything an approver can do, plus **delete**, the canteen menu, Applications, Helpful links and Birthdays. |
+| **Super Admin** (Django superuser) | IT | Everything, including Django admin (`/admin/`) where groups are given. Create one with `python manage.py createsuperuser`. |
+
+Give a role to a person (they must have signed in once, or exist in Django admin):
+
+    python manage.py set_cm_role 90002500 admin
+    python manage.py set_cm_role 90001234 approver
+    python manage.py set_cm_role 90005678 requester
+    python manage.py set_cm_role 90005678 none        (removes the role)
+
+The role is shown under the person's name at the top right of Content Manager. Older releases called these groups
+*Content Authors / Content Approvers / Content Administrators*; `migrate` renames them in place, nobody loses access.
+
 ## Groups that are created for you
 | Group | What members can do |
 |---|---|
-| **Content Authors** | Create and edit everything (news, circulars, documents, jobs, joiners, events, thoughts, polls/quizzes/surveys). They can save drafts and **submit for approval**. They cannot publish. |
-| **Content Approvers** | Everything above plus **approve / request changes / publish / archive**. See the Approval Queue. Approvers publish directly (they do not submit). |
+| **Requester** (was Content Authors) | Create and edit everything (news, circulars, documents, jobs, joiners, events, thoughts, polls/quizzes/surveys). They can save drafts and **submit for approval**. They cannot publish. |
+| **Approver** (was Content Approvers) | Everything above plus **approve / request changes / publish / archive**. See the Approval Queue. Approvers publish directly (they do not submit). |
 | **Canteen Managers** | Edit the canteen menu (this week + next week). |
 | **Site Settings Managers** | Manage Applications (name, link, order, logo) and Helpful links. |
-| **Content Administrators** | Everything above, including delete. Use for the 1-2 people who run Content Manager. |
+| **Content Admin** (was Content Administrators) | Everything above, including delete. Use for the 1-2 people who run Content Manager. |
 | Reception / HR / Administration | Department authors (kept from earlier releases; Reception and Administration also edit the canteen menu). |
 | Reception Approvers / HR Approvers / Administration Approvers | Department approvers. Put a person in the matching author group **and** the approver group. |
 | Policy Editors | Policies only, no approval. Created by `python manage.py setup_step11_roles`. |
 
 Typical set-up:
-- Everyone who writes content: **Content Authors** (or their department group).
-- The person(s) who approve: **Content Approvers**.
+- Everyone who writes content: **Requester** (or their department group).
+- The person(s) who approve: **Approver**.
 - Your own admin account (if it is not a superuser): run `python manage.py make_content_admin <username>`
   (puts you in Authors + Approvers + Canteen + Site Settings).
 - Do not make normal staff superusers.
@@ -52,4 +70,4 @@ Approval rules to remember:
 
 ## Quick check for a person
 Django admin > Users > the person > "User permissions" and "Groups". If they can author but never see items in the Approval
-Queue, they are missing the matching *approve* permission - add them to **Content Approvers**.
+Queue, they are missing the matching *approve* permission - add them to **Approver**.

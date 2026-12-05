@@ -1,0 +1,13 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
+  <h1>Archive</h1><p>Expired and archived content from every section. Employees never see these. Expired items are filed here automatically; you can archive one yourself, or restore it as a draft.</p></div></div>
+<form method="get" class="cm-filters"><input type="search" name="q" value="{{ query }}" placeholder="Search by title">
+  <select name="show" aria-label="Show"><option value="all" {% if show == 'all' %}selected{% endif %}>Archived and expired</option><option value="expired" {% if show == 'expired' %}selected{% endif %}>Expired, not yet archived</option><option value="archived" {% if show == 'archived' %}selected{% endif %}>Archived</option></select>
+  <button class="cm-btn cm-btn-secondary" type="submit">Filter</button></form>
+<div class="cm-table-wrap"><table><thead><tr><th>Content</th><th>Section</th><th>Status</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>
+{% for r in rows %}<tr><td data-label="Content"><strong>{{ r.name }}</strong></td><td data-label="Section">{{ r.icon }} {{ r.section }}</td>
+<td data-label="Status">{% if r.archived %}<span class="cm-status cm-draft">Archived</span>{% else %}<span class="cm-status cm-scheduled">Expired</span>{% endif %}</td>
+<td data-label="Last updated">{{ r.record.updated_at|date:'d M Y, H:i' }}</td>
+<td class="cm-actions" data-label="Actions">{% if r.can_edit %}<a href="{% url 'content_manager:edit' r.slug r.record.pk %}">Open</a>{% endif %}{% if r.can_restore %}<form method="post" action="{% url 'content_manager:archive' r.slug r.record.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="next" value="archive"><button class="cm-btn cm-btn-secondary" type="submit">{% if r.archived %}Restore{% else %}Archive now{% endif %}</button></form>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5" class="cm-empty">Nothing archived or expired.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

@@ -1,9 +1,9 @@
-{% extends 'base.html' %}{% load static vone_ui %}{% block content %}
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
 {% include 'portal/_banner.html' with title='Polls, Quizzes & Surveys' icon='sparkles' eyebrow='Have your say' lead='Quick polls, feedback surveys and fun quizzes. Your answers help us improve Vishakha.' %}
-<section class="sec" style="margin-top:22px"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'bell' %}</span><div><h2>Waiting for you</h2><p>Open now</p></div></div></div>
-  <div class="ev-list">{% for a in open_items %}{% include 'portal/_activity_card.html' with state='open' %}{% empty %}<div class="empty">{% icon 'sparkles' %}<p>Nothing is waiting for you right now. Thank you!</p></div>{% endfor %}</div></section>
-{% if done_items %}<section class="sec"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'award' %}</span><h2>You took part</h2></div></div>
+<section class="sec" style="margin-top:22px"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'bell' %}</span><div><h2>{% trans "Waiting for you" %}</h2><p>{% trans "Open now" %}</p></div></div></div>
+  <div class="ev-list">{% for a in open_items %}{% include 'portal/_activity_card.html' with state='open' %}{% empty %}<div class="empty">{% icon 'sparkles' %}<p>{% trans "Nothing is waiting for you right now. Thank you!" %}</p></div>{% endfor %}</div></section>
+{% if done_items %}<section class="sec"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'award' %}</span><h2>{% trans "You took part" %}</h2></div></div>
   <div class="ev-list">{% for a in done_items %}{% include 'portal/_activity_card.html' with state='done' %}{% endfor %}</div></section>{% endif %}
-{% if closed_items %}<section class="sec"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'clock' %}</span><h2>Closed</h2></div></div>
+{% if closed_items %}<section class="sec"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'clock' %}</span><h2>{% trans "Closed" %}</h2></div></div>
   <div class="ev-list">{% for a in closed_items %}{% include 'portal/_activity_card.html' with state='closed' %}{% endfor %}</div></section>{% endif %}
 {% endblock %}

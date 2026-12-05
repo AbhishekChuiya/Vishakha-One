@@ -1,12 +1,12 @@
-{% extends 'base.html' %}{% load static vone_ui %}{% block content %}
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
 {% include 'portal/_banner.html' with title='New Joiners' icon='users' eyebrow='Our people' lead='Meet the colleagues who recently joined Vishakha.' search_action=request.path placeholder='Name, designation or department…' %}
 <form class="filters" method="get" action="{% url 'portal:section' 'joiners' %}">
-  <label>Department<select name="department"><option value="">All departments</option>{% for value in departments %}<option value="{{ value }}" {% if selected_department == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
-  <label>Location<select name="location"><option value="">All locations</option>{% for value in locations %}<option value="{{ value }}" {% if selected_location == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+  <label>{% trans "Department" %}<select name="department"><option value="">{% trans "All departments" %}</option>{% for value in departments %}<option value="{{ value }}" {% if selected_department == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+  <label>{% trans "Location" %}<select name="location"><option value="">{% trans "All locations" %}</option>{% for value in locations %}<option value="{{ value }}" {% if selected_location == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
   {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
-  <button class="btn sm" type="submit">Apply filters</button><a class="chip" href="{% url 'portal:section' 'joiners' %}">Reset</a>
+  <button class="btn sm" type="submit">{% trans "Apply filters" %}</button><a class="chip" href="{% url 'portal:section' 'joiners' %}">{% trans "Reset" %}</a>
 </form>
 <p style="color:var(--muted);margin-bottom:14px" role="status">Showing {{ items|length }} new joiner{{ items|length|pluralize }}{% if items|length == 150 %} (first 150 results){% endif %}</p>
 <div class="people">{% for person in items %}<article class="person"><span class="ph c{{ person.employee_name|hue }}">{% if person.photo %}<img src="{{ person.photo.url }}" alt="Portrait of {{ person.employee_name }}" loading="lazy">{% else %}{{ person.employee_name|initials:2 }}{% endif %}</span><b>{{ person.employee_name }}</b><span>{{ person.designation|default:'New colleague' }}</span>{% if person.department %}<span class="pill grey" style="margin-top:6px">{{ person.department }}</span>{% endif %}{% if person.location %}<span style="font-size:.8rem">{% icon 'pin' 'sm' %} {{ person.location }}</span>{% endif %}{% if person.joining_date %}<small style="color:var(--muted)">Joined {{ person.joining_date|date:'d M Y' }}</small>{% endif %}{% if person.introduction_document %}<a href="{{ person.introduction_document.url }}" target="_blank" rel="noopener noreferrer" style="font-size:.84rem;font-weight:600;margin-top:6px">View introduction {% icon 'external' 'sm' %}</a>{% endif %}</article>
-{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'users' %}<p>No new joiners match these filters.</p></div>{% endfor %}</div>
+{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'users' %}<p>{% trans "No new joiners match these filters." %}</p></div>{% endfor %}</div>
 {% endblock %}

@@ -1,0 +1,93 @@
+/* Vishakha One - update 27: creative toggles (day/night, grid/list) and smoother, friendlier details. */
+
+/* ---------- Day / Night switch (uses the app's own colours, like the Grid / List switch) ---------- */
+.dn{position:relative;flex:none;width:62px;height:36px;padding:0;border:1px solid var(--line);border-radius:14px;cursor:pointer;overflow:hidden;
+  background:var(--fill,var(--card-2));box-shadow:none;transition:background .3s ease,border-color .3s ease;-webkit-tap-highlight-color:transparent}
+.dn:hover{border-color:var(--brand-200,var(--line))}
+.dn:focus-visible{outline:none;box-shadow:var(--ring)}
+.dn-knob{position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:11px;display:grid;place-items:center;
+  background:var(--brand-grad);color:#fff;box-shadow:var(--glow);
+  transition:transform .35s cubic-bezier(.34,1.4,.64,1),width .18s ease}
+.dn:active .dn-knob{width:34px}
+.dn-knob svg{position:absolute;width:16px;height:16px;transition:opacity .25s ease,transform .35s cubic-bezier(.34,1.4,.64,1)}
+.dn-moon{opacity:0;transform:rotate(-60deg) scale(.5)}
+.dn-sun{opacity:1}
+.dn-stars{display:none}
+:root[data-theme="dark"] .dn-knob{transform:translateX(26px)}
+:root[data-theme="dark"] .dn:active .dn-knob{transform:translateX(20px)}
+:root[data-theme="dark"] .dn-sun{opacity:0;transform:rotate(60deg) scale(.5)}
+:root[data-theme="dark"] .dn-moon{opacity:1;transform:none}
+.theme-anim,.theme-anim *{transition:background-color .35s ease,color .35s ease,border-color .35s ease!important}
+
+/* ---------- Grid / List switch ---------- */
+.viewtoggle{position:relative;display:inline-flex;padding:3px;gap:0;border-radius:14px;background:var(--fill,var(--card-2));border:1px solid var(--line)}
+.viewtoggle::before{content:"";position:absolute;top:3px;left:3px;width:42px;height:34px;border-radius:11px;background:var(--brand-grad);
+  box-shadow:var(--glow);transition:transform .35s cubic-bezier(.34,1.4,.64,1)}
+.viewtoggle[data-mode="list"]::before{transform:translateX(42px)}
+.viewtoggle button,.viewtoggle button[aria-pressed="true"]{position:relative;z-index:1;width:42px;height:34px;padding:0;justify-content:center;
+  background:transparent!important;box-shadow:none!important;border-radius:11px;color:var(--muted);transition:color .25s ease}
+.viewtoggle button[aria-pressed="true"]{color:#fff}
+.viewtoggle button span{display:none}
+.viewtoggle button:focus-visible{outline:none;box-shadow:var(--ring)!important}
+
+/* ---------- Smoother feel ---------- */
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.dn-knob,.dn-knob svg,.dn-stars i,.viewtoggle::before{transition:none!important}}
+.btn,.chip,.vx-link,.vx-iconbtn,.vx-pillbtn,.card{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .2s ease,transform .18s ease}
+.btn:active{transform:translateY(1px) scale(.985)}
+a.card:hover,.card.link:hover{transform:translateY(-2px)}
+@media (hover:none){a.card:hover,.card.link:hover{transform:none}}
+:focus-visible{outline:2px solid rgba(224,38,47,.55);outline-offset:2px}
+button,[role=button],a{-webkit-tap-highlight-color:transparent}
+@media (max-width:900px){
+  .dn{width:56px;height:34px}.dn-knob{width:26px;height:26px}
+  :root[data-theme="dark"] .dn-knob{transform:translateX(22px)}
+}
+
+/* ---------- Content Manager: reports, security, send notification (update 27) ---------- */
+.cm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 18px}
+.cm-stat{background:var(--card);border:1px solid var(--line-2);border-radius:var(--r,16px);padding:16px 18px;box-shadow:var(--sh-1)}
+.cm-stat small{display:block;color:var(--muted);font-weight:700;font-size:.78rem;letter-spacing:.04em;text-transform:uppercase}
+.cm-stat b{display:block;font-size:1.9rem;line-height:1.2;margin-top:4px}
+.cm-stat b.cm-stat-sm{font-size:1.05rem;padding-top:10px}
+.cm-two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.cm-two .cm-table-wrap table{min-width:0}
+.cm-cap{caption-side:top;text-align:left;padding:14px 16px 4px;font-weight:800;font-size:1rem}
+.cm-report-block{margin:16px 0}
+.cm-report-block h2,.cm-h2{font-size:1.1rem;margin:22px 0 10px}
+.cm-report-block h2{margin-top:0}
+.cm-bars{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:8px;overflow-x:auto}
+.cm-bar{flex:1 0 14px;min-width:14px;max-width:44px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+.cm-bar i{display:block;width:100%;min-height:3px;border-radius:6px 6px 2px 2px;background:var(--brand-grad)}
+.cm-bar small{font-size:.68rem;color:var(--muted)}
+.cm-empty-card{text-align:center;color:var(--muted);padding:34px}
+.cm-inline{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-weight:600;font-size:.88rem}
+.cm-inline input{width:auto}
+.cm-grow{flex:1}
+.cm-radios{display:flex;gap:18px;flex-wrap:wrap;padding-top:6px}
+.cm-radio{display:inline-flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.cm-radio input{width:auto}
+.cm-btn-sm{height:34px;padding:0 12px;font-size:.84rem}
+.cm-help{display:block;color:var(--muted);font-size:.8rem;margin-top:4px}
+@media (max-width:900px){.cm-stats{grid-template-columns:1fr 1fr}.cm-two{grid-template-columns:1fr}}
+
+.cm-card.cm-report-block h2{font-size:1.1rem;margin:0 0 6px;line-height:1.3}
+
+/* ---------- Phone: notification card fits the screen; Apps grid is a real grid ---------- */
+@media (max-width:640px){
+  .vx-top .vx-menuwrap{position:static}
+  .vx-bellpop{position:fixed;left:12px;right:12px;top:66px;width:auto;max-width:none;z-index:80}
+  .vx-bellpop .bl{max-height:min(60vh,420px)}
+  .vx-userpop{position:fixed;right:12px;left:auto;top:66px;z-index:80}
+  .apps:not(.list){grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .apps:not(.list) .tile{flex-direction:column;align-items:stretch;text-align:center;padding:0}
+  .apps:not(.list) .tile .tl{flex-direction:column;gap:10px;padding:16px 10px 6px;align-items:center}
+  .apps:not(.list) .tile-ico{width:60px;height:60px}
+  .apps:not(.list) .tile-txt{width:100%}
+  .apps:not(.list) .tile-txt b{font-size:.9rem;-webkit-line-clamp:2;min-height:2.5em}
+  .apps:not(.list) .tile-txt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.74rem}
+  .apps:not(.list) .tile .fav{position:absolute;top:6px;right:6px;margin:0;width:30px;height:30px}
+  .apps:not(.list) .tile .go{display:none}
+  .apps:not(.list) .tile .soon{position:static;margin:0 auto 10px}
+  .apps:not(.list) .tile::after{content:"";display:block;height:8px}
+}

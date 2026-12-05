@@ -1,0 +1,44 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
+  <h1>Usage reports</h1><p>See how employees use Vishakha One. Counts are page views by signed-in employees, from {% if tracked_since %}{{ tracked_since|date:'d M Y' }}{% else %}today{% endif %} onwards.</p></div></div>
+
+<form method="get" class="cm-filters cm-report-filters">
+  <select name="days" aria-label="Period" onchange="this.form.from.value='';this.form.to.value='';this.form.submit()">
+    <option value="1" {% if mode == '1' %}selected{% endif %}>Today</option>
+    <option value="7" {% if mode == '7' %}selected{% endif %}>Last 7 days</option>
+    <option value="30" {% if mode == '30' %}selected{% endif %}>Last 30 days</option>
+    <option value="90" {% if mode == '90' %}selected{% endif %}>Last 90 days</option>
+    <option value="365" {% if mode == '365' %}selected{% endif %}>Last 12 months</option>
+    {% if mode == 'custom' %}<option value="" selected>Custom dates</option>{% endif %}
+  </select>
+  <label class="cm-inline">From <input type="date" name="from" value="{{ start|date:'Y-m-d' }}"></label>
+  <label class="cm-inline">To <input type="date" name="to" value="{{ end|date:'Y-m-d' }}"></label>
+  <button class="cm-btn cm-btn-secondary" type="submit">Show</button>
+  <span class="cm-grow"></span>
+  <a class="cm-btn cm-btn-secondary" href="?days={{ mode }}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&export=xlsx">Download Excel</a>
+  <a class="cm-btn cm-btn-secondary" href="?days={{ mode }}&from={{ start|date:'Y-m-d' }}&to={{ end|date:'Y-m-d' }}&export=csv">Download CSV</a>
+</form>
+
+<div class="cm-stats">
+  <div class="cm-stat"><small>Page views</small><b>{{ total }}</b></div>
+  <div class="cm-stat"><small>People who visited</small><b>{{ users }}</b></div>
+  <div class="cm-stat"><small>Opened on a phone</small><b>{{ mobile_pct }}%</b></div>
+  <div class="cm-stat"><small>Period</small><b class="cm-stat-sm">{{ start|date:'d M' }} – {{ end|date:'d M Y' }}</b></div>
+</div>
+
+{% if not total %}<div class="cm-card cm-empty-card">No visits recorded for this period yet. Views are counted as employees open pages.</div>{% else %}
+<div class="cm-card cm-report-block"><h2>Visits per day</h2>
+  <div class="cm-bars" role="img" aria-label="Visits per day">{% for d in daily %}<div class="cm-bar" title="{{ d.d|date:'d M' }}: {{ d.views }} views, {{ d.people }} people"><i style="height:{{ d.pct }}%"></i><small>{{ d.d|date:'d' }}</small></div>{% endfor %}</div>
+</div>
+
+<div class="cm-two">
+  <div class="cm-table-wrap"><table><caption class="cm-cap">Most used sections</caption><thead><tr><th>Section</th><th>Views</th><th>People</th></tr></thead><tbody>
+    {% for r in by_section %}<tr><td data-label="Section">{{ r.section }}</td><td data-label="Views">{{ r.views }}</td><td data-label="People">{{ r.people }}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="cm-table-wrap"><table><caption class="cm-cap">Most read news and polls</caption><thead><tr><th>Item</th><th>Views</th><th>People</th></tr></thead><tbody>
+    {% for r in top_refs %}<tr><td data-label="Item">{{ r.title }}</td><td data-label="Views">{{ r.views }}</td><td data-label="People">{{ r.people }}</td></tr>{% empty %}<tr><td colspan="3" class="cm-empty">No single item has been opened yet.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+
+<div class="cm-table-wrap cm-report-block"><table><caption class="cm-cap">Most active people</caption><thead><tr><th>Employee ID</th><th>Name</th><th>Views</th><th>Last visit</th></tr></thead><tbody>
+  {% for u in top_users %}<tr><td data-label="Employee ID">{{ u.employee_id }}</td><td data-label="Name">{{ u.name|default:'—' }}</td><td data-label="Views">{{ u.views }}</td><td data-label="Last visit">{{ u.last|date:'d M Y, H:i' }}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endblock %}

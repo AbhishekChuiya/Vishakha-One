@@ -1,5 +1,10 @@
 {% extends 'content_manager/base.html' %}{% block content %}
 <div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:list' slug %}">← Back to {{ config.title }}</a><h1>{% if editing %}Edit{% else %}Create{% endif %} {{ config.title }}</h1><p>Complete the details, then save a draft or submit for approval. Choose a clear action below. Times are shown in IST.</p></div></div>
+{% if form.errors or formset.non_form_errors or formset.total_error_count %}<section class="cm-error-summary" id="cm-errors" role="alert" tabindex="-1"><strong>Nothing was saved. Please fix the following:</strong><ul>
+{% for field in form %}{% for e in field.errors %}<li><a href="#{{ field.id_for_label }}" data-goto="{{ field.id_for_label }}">{{ field.label }}</a> &ndash; {{ e }}</li>{% endfor %}{% endfor %}
+{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}
+{% if formset %}{% for e in formset.non_form_errors %}<li>Questions &ndash; {{ e }}</li>{% endfor %}{% for f in formset.forms %}{% for name, errs in f.errors.items %}{% for e in errs %}<li>Question {{ forloop.parentloop.parentloop.counter }} &ndash; {{ e }}</li>{% endfor %}{% endfor %}{% endfor %}{% endif %}
+</ul></section>{% endif %}
 {% if record and record.approval_status == 'rejected' %}<section class="cm-feedback" role="status"><strong>✏️ Changes requested by {{ record.reviewed_by.get_full_name|default:record.reviewed_by.username }}</strong><p>{{ record.review_note|linebreaksbr }}</p><small>{{ record.reviewed_at|date:'d M Y, h:i A' }} IST</small><p>Update the content below, then select “Submit for approval” to send it back for review.</p></section>{% endif %}
 {% if record %}<p><a class="cm-back" href="{% url 'content_manager:approval_history' slug record.pk %}">🕘 View full approval history</a></p>{% endif %}
 <div class="cm-guide"><strong>How it works</strong><span>1. Enter details</span><span>2. Add an image or document (optional)</span><span>3. Save draft or submit for approval</span></div>

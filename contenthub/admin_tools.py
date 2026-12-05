@@ -1,0 +1,265 @@
+"""Administrator-only Content Manager pages: usage reports, sign-in security and "send a notification"."""
+import csv
+import io
+from datetime import datetime, timedelta
+
+from django import forms
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.db.models import Count, Max
+from django.db.models.functions import TruncDate
+from django.http import HttpResponse
+from django.shortcuts import redirect, render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
+
+from portal import lockout
+from portal.models import LoginAttempt, PageView, SecuritySettings
+from .manager_views import manager_context
+from .models import Announcement
+from .roles import ADMIN_ROLE
+
+EXPORT_LIMIT = 50000
+
+
+def is_admin(user):
+    return bool(user.is_authenticated and user.is_active and (user.is_superuser or user.groups.filter(name=ADMIN_ROLE).exists()))
+
+
+def admin_required(view):
+    @login_required
+    def wrapper(request, *args, **kwargs):
+        if not is_admin(request.user):
+            raise PermissionDenied('This page is for administrators.')
+        return view(request, *args, **kwargs)
+    wrapper.__name__ = view.__name__
+    return never_cache(wrapper)
+
+
+def _safe(value):
+    """Stop spreadsheet programs from running text that starts with = + - @ as a formula."""
+    value = '' if value is None else str(value)
+    return "'" + value if value.lstrip().startswith(('=', '+', '-', '@', '\t', '\r')) else value
+
+
+# ------------------------------------------------------------------ usage report
+def _range(request):
+    today = timezone.localdate()
+    try:
+        days = int(request.GET.get('days', 30))
+    except ValueError:
+        days = 30
+    start_raw, end_raw = request.GET.get('from', ''), request.GET.get('to', '')
+    try:
+        start = datetime.strptime(start_raw, '%Y-%m-%d').date() if start_raw else None
+        end = datetime.strptime(end_raw, '%Y-%m-%d').date() if end_raw else None
+    except ValueError:
+        start = end = None
+    if start and end and start <= end:
+        return start, end, 'custom'
+    days = days if days in (1, 7, 30, 90, 365) else 30
+    return today - timedelta(days=days - 1), today, str(days)
+
+
+def _aware(day, end=False):
+    t = datetime.combine(day + timedelta(days=1) if end else day, datetime.min.time())
+    return timezone.make_aware(t)
+
+
+def _usage(request):
+    start, end, mode = _range(request)
+    qs = PageView.objects.filter(at__gte=_aware(start), at__lt=_aware(end, end=True))
+    total = qs.count()
+    users = qs.values('employee_id').distinct().count()
+    mobile = qs.filter(mobile=True).count()
+    by_section = list(qs.values('section').annotate(views=Count('id'), people=Count('employee_id', distinct=True)).order_by('-views'))
+    daily = list(qs.annotate(d=TruncDate('at')).values('d').annotate(views=Count('id'), people=Count('employee_id', distinct=True)).order_by('d'))
+    news_ids = {}
+    top_refs = list(qs.exclude(ref='').values('ref').annotate(views=Count('id'), people=Count('employee_id', distinct=True)).order_by('-views')[:10])
+    for row in top_refs:
+        kind, _, pk = row['ref'].partition(':')
+        if kind == 'news' and pk.isdigit():
+            news_ids[row['ref']] = int(pk)
+    titles = dict(Announcement.objects.filter(pk__in=news_ids.values()).values_list('pk', 'title'))
+    for row in top_refs:
+        pk = news_ids.get(row['ref'])
+        row['title'] = titles.get(pk, row['ref']) if pk else row['ref']
+    top_users = list(qs.values('employee_id').annotate(views=Count('id'), last=Max('at')).order_by('-views')[:15])
+    names = {}
+    from employees.models import EmployeeProfile
+    for p in EmployeeProfile.objects.filter(employee_id__in=[u['employee_id'] for u in top_users]).select_related('user'):
+        names[p.employee_id] = p.user.get_full_name() or p.user.get_username()
+    for u in top_users:
+        u['name'] = names.get(u['employee_id'], '')
+    peak = max([d['views'] for d in daily], default=0)
+    for d in daily:
+        d['pct'] = round(d['views'] * 100 / peak) if peak else 0
+    return {'start': start, 'end': end, 'mode': mode, 'qs': qs, 'total': total, 'users': users, 'mobile': mobile,
+            'mobile_pct': round(mobile * 100 / total) if total else 0, 'by_section': by_section, 'daily': daily,
+            'top_refs': top_refs, 'top_users': top_users}
+
+
+@admin_required
+def usage_report(request):
+    data = _usage(request)
+    fmt = request.GET.get('export')
+    if fmt in ('csv', 'xlsx'):
+        return _export_usage(data, fmt)
+    ctx = manager_context(request)
+    ctx.update({k: v for k, v in data.items() if k != 'qs'})
+    ctx['tracked_since'] = PageView.objects.order_by('at').values_list('at', flat=True).first()
+    return render(request, 'content_manager/usage_report.html', ctx)
+
+
+def _name_map(ids):
+    from employees.models import EmployeeProfile
+    return {p.employee_id: (p.user.get_full_name() or p.user.get_username()) for p in EmployeeProfile.objects.filter(employee_id__in=set(ids)).select_related('user')}
+
+
+def _export_usage(data, fmt):
+    rows = list(data['qs'].order_by('-at').values_list('at', 'employee_id', 'section', 'path', 'mobile')[:EXPORT_LIMIT])
+    names = _name_map(r[1] for r in rows)
+    stamp = f"{data['start']:%Y%m%d}-{data['end']:%Y%m%d}"
+    raw_head = ['Date and time (IST)', 'Employee ID', 'Name', 'Section', 'Page', 'Device']
+    raw = [[timezone.localtime(r[0]).strftime('%Y-%m-%d %H:%M'), _safe(r[1]), _safe(names.get(r[1], '')), _safe(r[2]), _safe(r[3]), 'Mobile' if r[4] else 'Desktop'] for r in rows]
+    if fmt == 'csv':
+        resp = HttpResponse(content_type='text/csv; charset=utf-8')
+        resp['Content-Disposition'] = f'attachment; filename="vishakha_one_usage_{stamp}.csv"'
+        resp.write('﻿')
+        w = csv.writer(resp)
+        w.writerow(raw_head)
+        w.writerows(raw)
+        return resp
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Summary'
+    ws.append(['Vishakha One usage report'])
+    ws.append(['Period', f"{data['start']:%d %b %Y} to {data['end']:%d %b %Y}"])
+    ws.append(['Page views', data['total']])
+    ws.append(['Unique people', data['users']])
+    ws.append(['Mobile share (%)', data['mobile_pct']])
+    ws['A1'].font = Font(bold=True, size=14)
+
+    def sheet(title, head, body):
+        s = wb.create_sheet(title)
+        s.append(head)
+        for c in s[1]:
+            c.font = Font(bold=True)
+        for r in body:
+            s.append(r)
+        for col in s.columns:
+            s.column_dimensions[col[0].column_letter].width = min(48, max(12, max(len(str(c.value or '')) for c in col) + 2))
+    sheet('By section', ['Section', 'Page views', 'People'], [[_safe(r['section']), r['views'], r['people']] for r in data['by_section']])
+    sheet('By day', ['Date', 'Page views', 'People'], [[r['d'].strftime('%Y-%m-%d'), r['views'], r['people']] for r in data['daily']])
+    sheet('Top news', ['Item', 'Page views', 'People'], [[_safe(r['title']), r['views'], r['people']] for r in data['top_refs']])
+    sheet('Page views', raw_head, raw)
+    buf = io.BytesIO()
+    wb.save(buf)
+    resp = HttpResponse(buf.getvalue(), content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    resp['Content-Disposition'] = f'attachment; filename="vishakha_one_usage_{stamp}.xlsx"'
+    return resp
+
+
+# ------------------------------------------------------------------ sign-in security
+class SecurityForm(forms.ModelForm):
+    class Meta:
+        model = SecuritySettings
+        fields = ['max_attempts', 'lockout_minutes', 'idle_timeout_minutes']
+        labels = {'max_attempts': 'Wrong passwords allowed', 'lockout_minutes': 'Lock time (minutes)', 'idle_timeout_minutes': 'Sign out after being idle (minutes)'}
+
+    def clean_lockout_minutes(self):
+        v = self.cleaned_data['lockout_minutes']
+        if v < 1 or v > 1440:
+            raise forms.ValidationError('Choose between 1 and 1440 minutes.')
+        return v
+
+    def clean_max_attempts(self):
+        v = self.cleaned_data['max_attempts']
+        if v > 50:
+            raise forms.ValidationError('Choose 50 or fewer, or 0 to switch the lock off.')
+        return v
+
+    def clean_idle_timeout_minutes(self):
+        v = self.cleaned_data['idle_timeout_minutes']
+        if v > 1440:
+            raise forms.ValidationError('Choose 1440 minutes (one day) or fewer, or 0 to switch it off.')
+        return v
+
+
+@admin_required
+def security(request):
+    cfg = SecuritySettings.current()
+    if request.method == 'POST':
+        form = SecurityForm(request.POST, instance=SecuritySettings.objects.first() or SecuritySettings())
+        if form.is_valid():
+            form.save()
+            messages.success(request, 'Sign-in security settings saved.')
+            return redirect('content_manager:security')
+    else:
+        form = SecurityForm(instance=cfg if cfg.pk else None)
+    ctx = manager_context(request)
+    ctx.update({'form': form, 'locked': lockout.locked_accounts(),
+                'recent': LoginAttempt.objects.filter(success=False)[:25]})
+    return render(request, 'content_manager/security.html', ctx)
+
+
+@admin_required
+@require_POST
+def security_unlock(request):
+    key = request.POST.get('key', '')
+    n = lockout.unlock(key)
+    messages.success(request, f'{key} can sign in again.' if n else f'{key} was not locked.')
+    return redirect('content_manager:security')
+
+
+# ------------------------------------------------------------------ send / schedule a notification
+class NotificationForm(forms.Form):
+    title = forms.CharField(max_length=120, label='Title', widget=forms.TextInput(attrs={'placeholder': 'For example: Office closed on Friday'}))
+    message = forms.CharField(max_length=600, label='Message', widget=forms.Textarea(attrs={'rows': 4, 'placeholder': 'What should everyone know?'}))
+    priority = forms.ChoiceField(choices=Announcement.PRIORITY_CHOICES, initial='normal', label='Importance')
+    when = forms.ChoiceField(choices=[('now', 'Send now'), ('later', 'Schedule for later')], initial='now', widget=forms.RadioSelect, label='When')
+    send_at = forms.DateTimeField(required=False, label='Date and time (IST)', input_formats=['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M'],
+                                  widget=forms.DateTimeInput(attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'))
+
+    def clean(self):
+        data = super().clean()
+        if data.get('when') == 'later':
+            at = data.get('send_at')
+            if not at:
+                self.add_error('send_at', 'Choose the date and time to send it.')
+            else:
+                at = timezone.make_aware(at) if timezone.is_naive(at) else at
+                if at <= timezone.now():
+                    self.add_error('send_at', 'Choose a future date and time.')
+                data['send_at'] = at
+        return data
+
+
+@admin_required
+def send_notification(request):
+    if request.method == 'POST':
+        form = NotificationForm(request.POST)
+        if form.is_valid():
+            d = form.cleaned_data
+            later = d['when'] == 'later'
+            now = timezone.now()
+            Announcement.objects.create(
+                title=d['title'], summary=d['message'][:240], body=d['message'], category='announcement', priority=d['priority'],
+                is_published=True, approval_status='approved', published_at=d['send_at'] if later else now,
+                submitted_by=request.user, reviewed_by=request.user, reviewed_at=now, submitted_at=now)
+            messages.success(request, (f"Scheduled for {timezone.localtime(d['send_at']):%d %b %Y, %I:%M %p}. It will go out automatically." if later
+                                       else 'Sent. Employees see it under Notifications, and a pop-up goes to everyone who allowed notifications.'))
+            return redirect('content_manager:send_notification')
+    else:
+        form = NotificationForm()
+    ctx = manager_context(request)
+    now = timezone.now()
+    recent = list(Announcement.objects.filter(category='announcement', submitted_by__isnull=False).order_by('-published_at')[:15])
+    for a in recent:
+        a.is_scheduled = a.published_at > now
+    ctx.update({'form': form, 'recent': recent})
+    return render(request, 'content_manager/send_notification.html', ctx)

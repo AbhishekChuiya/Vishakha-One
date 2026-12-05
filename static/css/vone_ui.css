@@ -651,3 +651,43 @@ html[lang="hi"] body{font-family:var(--font),"Nirmala UI","Noto Sans Devanagari"
 .like[aria-pressed="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
 .like[aria-pressed="true"] svg{fill:currentColor}
 .vx-link .lbl{white-space:normal;line-height:1.25}
+
+/* ---- update 23: buttons and navigation follow the Shiksha reference ---- */
+.vx-link{font-size:.9rem;gap:11px}
+.vx-link .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.25}
+.btn{height:42px;padding:0 18px;border:1px solid transparent;border-radius:11px;white-space:nowrap;transition:filter .2s,transform .15s,box-shadow .2s,background .2s}
+.btn:not(.disabled):not(:disabled):hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(1px)}
+.btn.sm{height:34px;padding:0 13px;border-radius:9px;font-size:.85rem}
+.btn.lg{height:50px;padding:0 26px;font-size:1rem;border-radius:13px}
+.btn.block{width:100%}
+.btn.secondary{border-color:var(--line)}
+.btn.ghost{border:0;color:var(--ink-2)!important}.btn.ghost:hover{background:var(--brand-50);color:var(--brand)!important;filter:none}
+.btn.subtle{background:var(--brand-50);color:var(--brand)!important;border-color:var(--brand-100);box-shadow:none}.btn.subtle:hover{background:var(--brand-100);filter:none}
+.btn.success{background:linear-gradient(135deg,#12b06a,#0b8a4d);box-shadow:0 4px 12px rgba(14,159,91,.25)}
+.btn.dark{background:#1f2430;box-shadow:none}.btn.dark:hover{background:#2b3242}
+.btn.danger{background:var(--card);color:#c8102e!important;border-color:var(--line);box-shadow:none}.btn.danger:hover{background:#fdecee;border-color:#f3b6bf;filter:none}
+.btn.danger-solid{background:#b00020;box-shadow:none}
+.btn[disabled],.btn.disabled{opacity:.45;pointer-events:none;box-shadow:none;filter:grayscale(.2)}
+.btn.is-loading{pointer-events:none;opacity:.85}
+.btn.is-loading::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:vx-spin .7s linear infinite}
+@keyframes vx-spin{to{transform:rotate(360deg)}}
+.btn .vi{width:18px;height:18px}.btn.sm .vi{width:16px;height:16px}
+@media (max-width:560px){.btn.lg{height:48px;padding:0 20px}}
+
+/* ---- update 25: video thumbnails that open YouTube / OneDrive / other links ---- */
+.mart .playbadge{position:absolute;inset:0;margin:auto;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:rgba(200,16,46,.92);color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.35);transition:transform .18s}
+.mart .playbadge::after{content:"";display:block;width:0;height:0;margin-left:5px;border-style:solid;border-width:10px 0 10px 17px;border-color:transparent transparent transparent #fff}
+.mcard:hover .mart .playbadge{transform:scale(1.08)}
+.mart .vhost{position:absolute;left:12px;bottom:12px;padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.62);color:#fff;font-size:.7rem;font-weight:700;letter-spacing:.03em}
+.mart.k5 img{filter:none}
+
+/* ---- update 26: phone menu sits above everything, and nothing hides behind the bottom bar ---- */
+@media (max-width:900px){
+  html.nav-open{overflow:hidden}
+  html.nav-open .vx-side{z-index:70;height:100%;height:100dvh;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+  html.nav-open .vx-scrim{z-index:65}
+  .vx-nav{overscroll-behavior:contain;padding-bottom:12px}
+  .vx-content{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+  .vx-foot{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+}

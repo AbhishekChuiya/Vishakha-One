@@ -1,16 +1,16 @@
 {% load static vone_ui i18n %}<!doctype html>
-<html lang="{{ LANGUAGE_CODE|default:'en' }}" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e0262f">
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" data-theme="light"><head>{% include "partials/_favicon.html" %}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e0262f">
 <script>(function(){try{var t=localStorage.getItem("vishakha_one_theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");if(localStorage.getItem("vone_side")==="mini"&&window.innerWidth>900)document.documentElement.setAttribute("data-side","mini")}catch(e){}})();</script>
 <title>{{ heading|default:'Vishakha One' }} | Vishakha One</title>
-<link rel="stylesheet" href="{% vstatic 'css/vone_ui.css' %}">
+<link rel="stylesheet" href="{% vstatic 'css/vone_ui.css' %}"><link rel="stylesheet" href="{% vstatic 'css/vone_polish.css' %}">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Vishakha One"><link rel="apple-touch-icon" href="{% static 'pwa/icon-192.png' %}">
 </head>
 <body class="vx-body">
-<a class="sr" href="#main">Skip to content</a>
+<a class="sr" href="#main">{% trans "Skip to content" %}</a>
 <div class="vx">
   <aside class="vx-side" id="vx-side" aria-label="Main menu">
     <div class="vx-brand">
-      <a href="{% url 'portal:home' %}" class="vx-logo" aria-label="Vishakha One home"><span class="vx-tile"><img src="{% static 'assets/branding/vishakha-logo-highres.png' %}" alt=""></span><span class="vx-words"><b>Vishakha ONE</b><small>Digital workplace</small></span></a>
+      <a href="{% url 'portal:home' %}" class="vx-logo" aria-label="Vishakha One home"><span class="vx-tile"><img src="{% static 'assets/branding/vishakha-logo-highres.png' %}" alt=""></span><span class="vx-words"><b>{% trans "Vishakha ONE" %}</b><small>{% trans "Digital workplace" %}</small></span></a>
       <button type="button" class="vx-collapse" data-side-collapse aria-label="Collapse menu">{% icon 'chevron-left' 'sm' %}</button>
     </div>
     <nav class="vx-nav" aria-label="Sections">
@@ -38,7 +38,7 @@
       {% if shell_can_manage %}<div class="vx-group">{% trans "Admin" %}</div>
       <a class="vx-link" href="{% url 'content_manager:dashboard' %}"><span class="ico">{% icon 'settings' %}</span><span class="lbl">{% trans "Content Manager" %}</span></a>{% endif %}
     </nav>
-    <form method="post" action="{% url 'set_language' %}" class="vx-lang-side">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% icon 'globe' %}<span>{% trans "Language" %}</span><div class="seg" role="group" aria-label="{% trans 'Language' %}"><button type="submit" name="language" value="en" aria-pressed="{% if LANGUAGE_CODE == 'en' or LANGUAGE_CODE == 'en-us' %}true{% else %}false{% endif %}">English</button><button type="submit" name="language" value="hi" aria-pressed="{% if LANGUAGE_CODE == 'hi' %}true{% else %}false{% endif %}">हिन्दी</button></div></form>
+    <form method="post" action="{% url 'set_language' %}" class="vx-lang-side">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">{% icon 'globe' %}<span>{% trans "Language" %}</span><div class="seg" role="group" aria-label="{% trans 'Language' %}"><button type="submit" name="language" value="en" aria-pressed="{% if LANGUAGE_CODE == 'en' or LANGUAGE_CODE == 'en-us' %}true{% else %}false{% endif %}">{% trans "English" %}</button><button type="submit" name="language" value="hi" aria-pressed="{% if LANGUAGE_CODE == 'hi' %}true{% else %}false{% endif %}">हिन्दी</button></div></form>
     <div class="vx-tip"><img src="{% static 'assets/brand/vishakha-mascot-640.webp' %}" alt="" width="44" height="50"><span>Tip: press <b>/</b> anywhere to search the whole portal.</span></div>
   </aside>
   <div class="vx-scrim"></div>
@@ -50,11 +50,12 @@
         <div class="vx-suggest" id="vx-suggest" hidden></div>
       </div>
       <div class="vx-grow"></div>
+      {% include "partials/_daynight.html" %}
       <div class="vx-menuwrap vx-hide-sm">
         <button type="button" class="vx-pillbtn vx-lang" data-pop-toggle="vx-langpop" aria-label="{% trans 'Language' %}" aria-expanded="false">{% icon 'globe' 'sm' %}<span>{% if LANGUAGE_CODE == 'hi' %}हिं{% else %}EN{% endif %}</span></button>
         <div class="vx-pop vx-langpop" id="vx-langpop" data-pop hidden>
           <form method="post" action="{% url 'set_language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <button type="submit" name="language" value="en" {% if LANGUAGE_CODE == 'en' or LANGUAGE_CODE == 'en-us' %}class="on"{% endif %}>English</button>
+            <button type="submit" name="language" value="en" {% if LANGUAGE_CODE == 'en' or LANGUAGE_CODE == 'en-us' %}class="on"{% endif %}>{% trans "English" %}</button>
             <button type="submit" name="language" value="hi" {% if LANGUAGE_CODE == 'hi' %}class="on"{% endif %}>हिन्दी</button>
           </form>
         </div>
@@ -64,7 +65,7 @@
         <button type="button" class="vx-iconbtn" data-pop-toggle="vx-bell" aria-label="{% trans 'Notifications' %}{% if shell_unread %} ({{ shell_unread }}){% endif %}" aria-expanded="false">{% icon 'bell' %}{% if shell_unread %}<span class="vx-dot">{{ shell_unread }}</span>{% endif %}</button>
         <div class="vx-pop vx-bellpop" id="vx-bell" data-pop hidden>
           <div class="bh"><b>{% trans "Notifications" %}</b>{% if shell_unread %}<span class="pill">{{ shell_unread }} new</span>{% endif %}</div>
-          <div class="bl" id="vx-bell-list"><div class="empty">Loading…</div></div>
+          <div class="bl" id="vx-bell-list"><div class="empty">{% trans "Loading…" %}</div></div>
           <div class="bf"><a class="btn sm" href="{% url 'portal:notifications' %}">{% trans "Open notification center" %} {% icon 'arrow-right' 'sm' %}</a></div>
         </div>
       </div>
@@ -96,9 +97,9 @@
   <button type="button" data-nav-toggle>{% icon 'menu' %}<span>{% trans "More" %}</span></button>
 </nav>
 <button type="button" class="vx-totop" id="vx-totop" aria-label="{% trans 'Back to top' %}" title="{% trans 'Back to top' %}" hidden>{% icon 'arrow-up' %}</button>
-<button type="button" class="vx-fab" id="vx-fab" aria-label="Open Vishakha AI"><img src="{% static 'assets/brand/vishakha-mascot-640.webp' %}" alt=""><span>Vishakha AI</span></button>
+<button type="button" class="vx-fab" id="vx-fab" aria-label="Open Vishakha AI"><img src="{% static 'assets/brand/vishakha-mascot-640.webp' %}" alt=""><span>{% trans "Vishakha AI" %}</span></button>
 <section class="vx-ai" id="vx-ai" hidden role="dialog" aria-label="Vishakha AI">
-  <div class="ah"><img src="{% static 'assets/brand/vishakha-mascot-640.webp' %}" alt=""><div><b>Vishakha AI</b><small>{% trans "Coming soon" %}</small></div><button type="button" data-ai-close aria-label="Close">{% icon 'x' 'sm' %}</button></div>
+  <div class="ah"><img src="{% static 'assets/brand/vishakha-mascot-640.webp' %}" alt=""><div><b>{% trans "Vishakha AI" %}</b><small>{% trans "Coming soon" %}</small></div><button type="button" data-ai-close aria-label="Close">{% icon 'x' 'sm' %}</button></div>
   <div class="ab soon"><span class="pill">{% icon 'sparkles' 'sm' %} {% trans "Coming soon" %}</span>
     <p><b>{% trans "Vishakha AI is coming soon." %}</b></p>
     <p>{% trans "It is not integrated yet, so it cannot answer questions or raise tickets right now. We will let you know here as soon as it is ready." %}</p>

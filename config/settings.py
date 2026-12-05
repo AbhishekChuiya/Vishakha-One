@@ -82,6 +82,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'employees.middleware.EmployeePortalAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'portal.usage.UsageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -173,6 +174,8 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
 MEDIA_ROOT = Path(os.getenv("VONE_MEDIA_ROOT")) if os.getenv("VONE_MEDIA_ROOT") else BASE_DIR / "media"
 
+CSRF_FAILURE_VIEW = "portal.csrf_views.csrf_failure"
+
 LOGIN_URL = "/content-manager/login/"
 LOGIN_REDIRECT_URL = "/content-manager/"
 LOGOUT_REDIRECT_URL = "/content-manager/login/"
@@ -262,6 +265,29 @@ VONE_VAPID_PUBLIC_KEY = os.getenv("VONE_VAPID_PUBLIC_KEY", "").strip()
 VONE_VAPID_PRIVATE_KEY = os.getenv("VONE_VAPID_PRIVATE_KEY", "").strip()
 VONE_VAPID_SUBJECT = os.getenv("VONE_VAPID_SUBJECT", "mailto:itsupport@vishakha.com").strip()
 VONE_PUSH_SYNC = os.getenv("VONE_PUSH_SYNC", "false").lower() == "true"   # send inside the request (tests / debugging)
+
+# Local development convenience: with DEBUG on, VONE_ENV=development and no keys set, create a key pair once and
+# remember it in .vapid_dev.json (git-ignored), so Chrome's "Allow notifications" prompt works on a developer PC
+# without any setup. Never active on staging / production, where the keys come from the environment file.
+if DEBUG and VONE_ENV == "development" and not (VONE_VAPID_PUBLIC_KEY and VONE_VAPID_PRIVATE_KEY):
+    try:
+        import json as _json
+        import sys as _sys
+        _vf = BASE_DIR / ".vapid_dev.json"
+        if "test" not in _sys.argv:
+            if not _vf.exists():
+                import base64 as _b64
+                from cryptography.hazmat.primitives import serialization as _ser
+                from cryptography.hazmat.primitives.asymmetric import ec as _ec
+                _k = _ec.generate_private_key(_ec.SECP256R1())
+                _u = lambda raw: _b64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+                _vf.write_text(_json.dumps({
+                    "public": _u(_k.public_key().public_bytes(_ser.Encoding.X962, _ser.PublicFormat.UncompressedPoint)),
+                    "private": _u(_k.private_numbers().private_value.to_bytes(32, "big"))}))
+            _d = _json.loads(_vf.read_text())
+            VONE_VAPID_PUBLIC_KEY, VONE_VAPID_PRIVATE_KEY = _d["public"], _d["private"]
+    except Exception:          # push simply stays off if anything goes wrong
+        pass
 
 
 # The usual evening snacks. Shown on days marked "Regular snacks" so admins never have to type them.

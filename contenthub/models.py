@@ -84,6 +84,60 @@ class Resource(ContentBase):
     def access_url(self):
         return self.file.url if self.file else self.external_url
 
+    @property
+    def is_video(self):
+        return self.kind in self.VIDEO_KINDS
+
+    @property
+    def youtube_id(self):
+        """The video id when the link is a YouTube watch / share / embed / shorts link, else ''."""
+        import re
+        from urllib.parse import parse_qs, urlparse
+        try:
+            u = urlparse(self.external_url or '')
+        except ValueError:
+            return ''
+        host = (u.hostname or '').lower().removeprefix('www.').removeprefix('m.')
+        vid = ''
+        if host == 'youtu.be':
+            vid = u.path.strip('/').split('/')[0]
+        elif host in ('youtube.com', 'youtube-nocookie.com', 'music.youtube.com'):
+            if u.path == '/watch':
+                vid = (parse_qs(u.query).get('v') or [''])[0]
+            else:
+                m = re.match(r'^/(?:embed|shorts|live|v)/([^/?#]+)', u.path)
+                vid = m.group(1) if m else ''
+        return vid if re.fullmatch(r'[A-Za-z0-9_-]{6,20}', vid or '') else ''
+
+    @property
+    def video_host(self):
+        """A friendly name for where an external video lives."""
+        if self.file or not self.external_url:
+            return ''
+        if self.youtube_id:
+            return 'YouTube'
+        from urllib.parse import urlparse
+        try:
+            host = (urlparse(self.external_url).hostname or '').lower()
+        except ValueError:
+            return 'Link'
+        for needle, name in (('youtube.', 'YouTube'), ('youtu.be', 'YouTube'), ('vimeo.', 'Vimeo'), ('1drv.ms', 'OneDrive'), ('onedrive.', 'OneDrive'),
+                             ('sharepoint.', 'SharePoint'), ('teams.', 'Teams'), ('drive.google.', 'Google Drive'), ('percipio.', 'Percipio')):
+            if needle in host:
+                return name
+        return 'Link'
+
+    @property
+    def thumbnail_url(self):
+        """Uploaded cover image first; otherwise the YouTube preview picture; otherwise nothing (the card shows a play icon)."""
+        try:
+            if self.cover_image:
+                return self.cover_image.url
+        except ValueError:
+            pass
+        vid = self.youtube_id
+        return f'https://i.ytimg.com/vi/{vid}/hqdefault.jpg' if vid else ''
+
 
 class JobOpening(ContentBase):
     class Meta(ContentBase.Meta):

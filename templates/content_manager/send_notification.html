@@ -1,0 +1,27 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
+  <h1>Send a notification</h1><p>Tell every employee something important. It appears under Notifications in the portal, and a pop-up goes to everyone who allowed browser notifications. Send it now or choose a time.</p></div></div>
+
+<form method="post" class="cm-card cm-notify-form" id="notify-form" novalidate>{% csrf_token %}
+  {% if form.errors %}<section class="cm-error-summary" role="alert" id="cm-errors" tabindex="-1"><b>Nothing was sent. Please fix the following:</b><ul>
+    {% for field in form %}{% for e in field.errors %}<li><a href="#{{ field.id_for_label }}" data-goto="{{ field.id_for_label }}">{{ field.label }} – {{ e }}</a></li>{% endfor %}{% endfor %}
+    {% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></section>{% endif %}
+  <div class="cm-form-grid">
+    <div class="cm-field cm-wide{% if form.title.errors %} cm-has-error{% endif %}"><label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>{{ form.title }}</div>
+    <div class="cm-field cm-wide{% if form.message.errors %} cm-has-error{% endif %}"><label for="{{ form.message.id_for_label }}">{{ form.message.label }}</label>{{ form.message }}<small class="cm-help">Keep it short. Up to 600 characters.</small></div>
+    <div class="cm-field"><label for="{{ form.priority.id_for_label }}">{{ form.priority.label }}</label>{{ form.priority }}</div>
+    <div class="cm-field"><label>{{ form.when.label }}</label><div class="cm-radios">{% for r in form.when %}<label class="cm-radio">{{ r.tag }} <span>{{ r.choice_label }}</span></label>{% endfor %}</div></div>
+    <div class="cm-field{% if form.send_at.errors %} cm-has-error{% endif %}" id="send-at-wrap"><label for="{{ form.send_at.id_for_label }}">{{ form.send_at.label }}</label>{{ form.send_at }}</div>
+  </div>
+  <div class="cm-form-footer"><button class="cm-btn cm-btn-primary" type="submit">Send notification</button></div>
+</form>
+<script>(function(){var f=document.getElementById('notify-form');if(!f)return;var w=document.getElementById('send-at-wrap');function s(){var v=f.querySelector('input[name=when]:checked');w.style.display=(v&&v.value==='later')?'':'none';}f.addEventListener('change',s);s();})();</script>
+
+<h2 class="cm-h2">Recently sent and scheduled</h2>
+<div class="cm-table-wrap"><table><thead><tr><th>Title</th><th>Status</th><th>Goes out</th><th>Action</th></tr></thead><tbody>
+{% for a in recent %}<tr><td data-label="Title"><strong>{{ a.title }}</strong><br><small>{{ a.summary|truncatechars:90 }}</small></td>
+<td data-label="Status">{% if a.is_scheduled %}<span class="cm-status cm-scheduled">Scheduled</span>{% else %}<span class="cm-status cm-published">Sent</span>{% endif %}</td>
+<td data-label="Goes out">{{ a.published_at|date:'d M Y, H:i' }}</td>
+<td class="cm-actions" data-label="Action"><a href="{% url 'content_manager:edit' 'announcements' a.pk %}">{% if a.is_scheduled %}Change or cancel{% else %}Open{% endif %}</a></td></tr>
+{% empty %}<tr><td colspan="4" class="cm-empty">Nothing sent yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

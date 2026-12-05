@@ -4,7 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from contenthub import roles
 
-FULL_SET = ['Content Authors', 'Content Approvers', 'Canteen Managers', 'Site Settings Managers']
+FULL_SET = [roles.REQUESTER, roles.APPROVER_ROLE, roles.ADMIN_ROLE, 'Canteen Managers', 'Site Settings Managers']
 
 
 class Command(BaseCommand):

@@ -1,9 +1,9 @@
-{% load vone_ui %}<article class="evcard {% if i.my_status == 'going' %}going{% elif i.my_status == 'declined' %}declined{% endif %}">
+{% load vone_ui i18n %}<article id="event-{{ i.event.pk }}" class="evcard {% if i.my_status == 'going' %}going{% elif i.my_status == 'declined' %}declined{% endif %}">
   <span class="date"><b>{{ i.start|date:'d' }}</b><small>{{ i.start|date:'M' }}</small></span>
   <div class="ev-main">
     <h3>{{ i.event.title }}</h3>
     <p class="ev-when">{{ i.start|date:'D, d M' }} &middot; {{ i.start|date:'h:i A' }}{% if i.event.location %} &middot; {{ i.event.location }}{% endif %}</p>
-    <div class="ev-tags">{% if i.event.recurrence != 'none' %}<span class="pill grey">{% icon 'clock' 'sm' %} {{ i.event.get_recurrence_display }}</span>{% endif %}{% if i.going %}<span class="pill ok">{{ i.going }} going</span>{% endif %}{% if i.my_status == 'going' %}<span class="pill ok">You are going</span>{% elif i.my_status == 'declined' %}<span class="pill warn">You declined</span>{% endif %}</div>
+    <div class="ev-tags">{% if i.event.recurrence != 'none' %}<span class="pill grey">{% icon 'clock' 'sm' %} {{ i.event.get_recurrence_display }}</span>{% endif %}{% if i.going %}<span class="pill ok">{{ i.going }} going</span>{% endif %}{% if i.my_status == 'going' %}<span class="pill ok">{% trans "You are going" %}</span>{% elif i.my_status == 'declined' %}<span class="pill warn">{% trans "You declined" %}</span>{% endif %}</div>
     {% if i.event.summary %}<p class="ev-sum">{{ i.event.summary|truncatechars:140 }}</p>{% endif %}
   </div>
   <div class="ev-acts">
@@ -11,7 +11,7 @@
     <form method="post" action="{% url 'portal:event_rsvp' i.event.pk %}">{% csrf_token %}<input type="hidden" name="occurrence" value="{{ i.date|date:'Y-m-d' }}"><input type="hidden" name="next" value="{{ next|default:'/events/' }}">
       <button class="btn sm {% if i.my_status != 'going' %}secondary{% endif %}" name="status" value="going" type="submit" aria-pressed="{% if i.my_status == 'going' %}true{% else %}false{% endif %}">{% if i.my_status == 'going' %}&#10003; Attending{% else %}Attend{% endif %}</button>
       <button class="btn sm secondary{% if i.my_status == 'declined' %} on-decline{% endif %}" name="status" value="declined" type="submit" aria-pressed="{% if i.my_status == 'declined' %}true{% else %}false{% endif %}">{% if i.my_status == 'declined' %}&#10007; Declined{% else %}Decline{% endif %}</button>
-      <button class="btn sm ghost" name="status" value="clear" type="submit" {% if not i.my_status %}disabled{% endif %}>Clear</button>
+      <button class="btn sm ghost" name="status" value="clear" type="submit" {% if not i.my_status %}disabled{% endif %}>{% trans "Clear" %}</button>
     </form>
   </div>
 </article>

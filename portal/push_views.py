@@ -50,3 +50,18 @@ def push_unsubscribe(request):
     endpoint = str(data.get("endpoint") or "")
     PushSubscription.objects.filter(user=request.user, endpoint=endpoint).delete()
     return JsonResponse({"ok": True})
+
+
+@require_POST
+def push_test(request):
+    """Send one test notification to the signed-in person's own devices."""
+    if not request.user.is_authenticated:
+        return JsonResponse({"ok": False}, status=401)
+    if not push.enabled():
+        return JsonResponse({"ok": False, "error": "disabled"}, status=503)
+    devices = PushSubscription.objects.filter(user=request.user).count()
+    if not devices:
+        return JsonResponse({"ok": False, "error": "no_device"}, status=409)
+    push.send_to_users([request.user], "Vishakha One test notification",
+                       "Notifications are working on this device.", url="/profile/", tag="vone-test")
+    return JsonResponse({"ok": True, "devices": devices})

@@ -40,3 +40,11 @@
 1. Sign in, turn notifications on (My profile > Notifications).
 2. In Content Manager, publish a Circular. A pop-up should arrive within seconds.
 3. Submit something for approval from one account; the approver's browser gets "Approval requested".
+
+## Check that it is working (update 22)
+
+    python manage.py push_status
+
+It says whether the keys are set, how many devices are registered and whether reminders went out. It never prints a secret.
+Then open **My profile -> Notifications**, press **Turn on notifications**, allow it in the browser, and press **Send me a test**.
+If the browser never asks for permission, the keys are missing on the server (`push_status` says NO).

@@ -1,13 +1,13 @@
-{% extends 'base.html' %}{% load static vone_ui %}{% block content %}
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
 {% include 'portal/_banner.html' with title='Search' icon='search' eyebrow='Vishakha One' lead='Find applications, policies, documents, news and colleagues. Small typing mistakes are fine.' search_action=request.path placeholder='What are you looking for?' hidden_name='type' hidden_value=selected_type %}
 <div class="chips" style="margin:20px 0" aria-label="Search in">
   {% for value, label in search_scopes %}<a class="chip" href="?q={{ query|urlencode }}&type={{ value }}" {% if selected_type == value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 </div>
-{% if query|length < 2 %}<div class="empty">{% icon 'search' %}<p>Enter at least two characters to search.</p></div>{% else %}
+{% if query|length < 2 %}<div class="empty">{% icon 'search' %}<p>{% trans "Enter at least two characters to search." %}</p></div>{% else %}
 <p aria-live="polite" style="color:var(--muted);margin-bottom:6px"><b style="color:var(--ink)">{{ result_count }}</b> result{{ result_count|pluralize }} for &ldquo;{{ query }}&rdquo;</p>
 {% if did_you_mean %}<p style="color:var(--muted)">Showing results for <b style="color:var(--ink)">{{ did_you_mean }}</b> (closest spelling to what you typed).</p>{% endif %}
 {% for title, kind, items in search_groups %}{% if items %}<section class="sec" style="margin-top:24px"><div class="sec-head" style="margin-bottom:10px"><div class="sec-title"><h2 style="font-size:1.15rem">{{ title }}</h2><span class="count">{{ items|length }}</span></div></div>
   <div class="rows">{% for name, description, url in items %}<a class="res" href="{{ url }}"><span class="r"><b>{{ name }}</b>{% if description %}<small>{{ description|truncatechars:140 }}</small>{% endif %}</span>{% icon 'arrow-right' 'sm' %}</a>{% endfor %}</div></section>{% endif %}{% endfor %}
-{% if not result_count %}<div class="empty" style="margin-top:20px">{% icon 'search' %}<p>No matching published content found. Try a different keyword.</p></div>{% endif %}
+{% if not result_count %}<div class="empty" style="margin-top:20px">{% icon 'search' %}<p>{% trans "No matching published content found. Try a different keyword." %}</p></div>{% endif %}
 {% endif %}
 {% endblock %}

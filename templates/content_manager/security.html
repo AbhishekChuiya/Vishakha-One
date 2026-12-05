@@ -1,0 +1,24 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
+  <h1>Sign-in security</h1><p>Protect accounts from password guessing and from screens left open. Changes apply straight away to both the employee portal and Content Manager.</p></div></div>
+
+<form method="post" class="cm-card cm-security-form">{% csrf_token %}
+  {% if form.errors %}<div class="cm-error-box" role="alert">Please correct the highlighted fields.</div>{% endif %}
+  <div class="cm-form-grid">
+    {% for field in form %}<div class="cm-field{% if field.errors %} cm-has-error{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      {% if field.help_text %}<small class="cm-help">{{ field.help_text }}</small>{% endif %}{% for e in field.errors %}<div class="cm-error">{{ e }}</div>{% endfor %}</div>{% endfor %}
+  </div>
+  <div class="cm-form-footer"><button class="cm-btn cm-btn-primary" type="submit">Save settings</button></div>
+</form>
+
+<h2 class="cm-h2">Locked accounts</h2>
+<div class="cm-table-wrap"><table><thead><tr><th>Employee ID / username</th><th>Wrong passwords</th><th>Locked until</th><th>Action</th></tr></thead><tbody>
+{% for key, count, until in locked %}<tr><td data-label="Account"><strong>{{ key }}</strong></td><td data-label="Wrong passwords">{{ count }}</td><td data-label="Locked until">{{ until|date:'d M Y, H:i' }}</td>
+<td class="cm-actions" data-label="Action"><form method="post" action="{% url 'content_manager:security_unlock' %}">{% csrf_token %}<input type="hidden" name="key" value="{{ key }}"><button type="submit" class="cm-btn cm-btn-secondary cm-btn-sm">Unlock now</button></form></td></tr>
+{% empty %}<tr><td colspan="4" class="cm-empty">No account is locked right now.</td></tr>{% endfor %}</tbody></table></div>
+
+<h2 class="cm-h2">Recent wrong passwords</h2>
+<div class="cm-table-wrap"><table><thead><tr><th>When</th><th>Employee ID / username typed</th><th>From address</th></tr></thead><tbody>
+{% for a in recent %}<tr><td data-label="When">{{ a.at|date:'d M Y, H:i:s' }}</td><td data-label="Account">{{ a.key }}</td><td data-label="From">{{ a.ip|default:'—' }}</td></tr>
+{% empty %}<tr><td colspan="3" class="cm-empty">No wrong passwords recorded.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

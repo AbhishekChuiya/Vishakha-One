@@ -1,7 +1,7 @@
 """Every request -> approval workflow, for every Content Manager section.
 
-author (Content Authors group)   : saves drafts, submits for approval, cannot publish
-approver (Content Approvers)     : sees the queue, approves or asks for changes, can archive
+requester (Requester group)   : saves drafts, submits for approval, cannot publish
+approver (Approver group)     : sees the queue, approves or asks for changes, can archive
 employee                         : sees content only after approval
 """
 from datetime import timedelta
@@ -51,8 +51,8 @@ class WorkflowTests(TestCase):
         roles.sync_groups()
 
     def setUp(self):
-        self.author = make_user('wf_author', 'Content Authors')
-        self.approver = make_user('wf_approver', 'Content Approvers')
+        self.author = make_user('wf_author', 'Requester')
+        self.approver = make_user('wf_approver', 'Approver')
         self.a = Client(); self.a.force_login(self.author)
         self.p = Client(); self.p.force_login(self.approver)
 
@@ -158,5 +158,5 @@ class WorkflowTests(TestCase):
 
     def test_group_sync_runs_without_error_and_creates_the_expected_groups(self):
         self.assertEqual(roles.sync_groups(), [])
-        for name in ('Content Authors', 'Content Approvers', 'Canteen Managers', 'Site Settings Managers', 'Content Administrators'):
+        for name in ('Requester', 'Approver', 'Canteen Managers', 'Site Settings Managers', 'Content Admin'):
             self.assertTrue(Group.objects.filter(name=name).exists(), name)

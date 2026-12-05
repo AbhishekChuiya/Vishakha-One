@@ -3,6 +3,19 @@ document.addEventListener('DOMContentLoaded', () => {
   if (form) {
     const advanced = document.querySelector('#cm-advanced-fields');
     if (advanced) form.querySelectorAll('.cm-advanced-field').forEach(field => advanced.appendChild(field));
+    // After a failed save: open "Advanced options" if the problem is inside it, mark the fields and bring the summary into view.
+    const summary = document.getElementById('cm-errors');
+    if (summary) {
+      form.querySelectorAll('.cm-field').forEach(f => { if (f.querySelector('.cm-error')) f.classList.add('cm-has-error'); });
+      const hidden = document.querySelector('.cm-advanced .cm-error');
+      if (hidden) { const d = document.querySelector('.cm-advanced'); if (d) d.open = true; }
+      summary.scrollIntoView({ block: 'start' }); summary.focus({ preventScroll: true });
+      summary.querySelectorAll('[data-goto]').forEach(a => a.addEventListener('click', e => {
+        const el = document.getElementById(a.dataset.goto); if (!el) return;
+        e.preventDefault(); const d = el.closest('details'); if (d) d.open = true;
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true });
+      }));
+    }
     const schedule = form.querySelector('[name="save_action"][value="schedule"]');
     if (schedule) schedule.addEventListener('click', () => {
       const details = document.querySelector('.cm-advanced');

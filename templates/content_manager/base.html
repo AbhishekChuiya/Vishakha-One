@@ -1,8 +1,8 @@
 {% load static vone_ui %}<!doctype html>
-<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e0262f">
+<html lang="en" data-theme="light"><head>{% include "partials/_favicon.html" %}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e0262f">
 <script>(function(){try{var t=localStorage.getItem("vishakha_one_theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");if(localStorage.getItem("vone_side")==="mini"&&window.innerWidth>900)document.documentElement.setAttribute("data-side","mini")}catch(e){}})();</script>
 <title>Content Manager | Vishakha One</title>
-<link rel="stylesheet" href="{% vstatic 'css/vone_ui.css' %}"><link rel="stylesheet" href="{% vstatic 'css/vone_cm.css' %}">
+<link rel="stylesheet" href="{% vstatic 'css/vone_ui.css' %}"><link rel="stylesheet" href="{% vstatic 'css/vone_cm.css' %}"><link rel="stylesheet" href="{% vstatic 'css/vone_polish.css' %}">
 </head>
 <body class="vx-body cm-body">
 <a class="sr" href="#main">Skip to content</a>
@@ -19,12 +19,17 @@
       <div class="vx-group">Content</div>
       {% for item in sections %}{% if item.can_view %}<a class="vx-link {% if slug == item.slug %}on{% endif %}" href="{% url 'content_manager:list' item.slug %}"><span class="ico" aria-hidden="true">{{ item.icon }}</span><span class="lbl">{{ item.title }}</span></a>{% endif %}{% endfor %}
       {% if perms.contenthub.view_birthday %}<a class="vx-link {% if page == 'birthdays' %}on{% endif %}" href="{% url 'content_manager:birthdays' %}"><span class="ico">{% icon 'gift' %}</span><span class="lbl">Birthdays</span></a>{% endif %}
+      <a class="vx-link {% if page == 'archive' %}on{% endif %}" href="{% url 'content_manager:archive_page' %}"><span class="ico">{% icon 'folder' %}</span><span class="lbl">Archive</span></a>
       <div class="vx-group">Services</div>
       {% if perms.contenthub.manage_canteen_menu %}<a class="vx-link {% if page == 'canteen_menu' %}on{% endif %}" href="{% url 'content_manager:canteen_menu' %}"><span class="ico">{% icon 'utensils' %}</span><span class="lbl">Canteen Menu</span></a>{% endif %}
       {% if perms.portal.change_companyapplication %}<a class="vx-link {% if page == 'applications' %}on{% endif %}" href="{% url 'content_manager:applications' %}"><span class="ico">{% icon 'grid' %}</span><span class="lbl">Applications</span></a>{% endif %}
       <div class="vx-group">Monitor</div>
       <a class="vx-link {% if page == 'announcement_overview' %}on{% endif %}" href="{% url 'content_manager:announcement_overview' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Announcement Status</span></a>
       <a class="vx-link {% if page == 'notification_center' %}on{% endif %}" href="{% url 'content_manager:notification_center' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</span></a>
+      {% if cm_is_admin %}<div class="vx-group">Administration</div>
+      <a class="vx-link {% if page == 'send_notification' %}on{% endif %}" href="{% url 'content_manager:send_notification' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Send Notification</span></a>
+      <a class="vx-link {% if page == 'usage_report' %}on{% endif %}" href="{% url 'content_manager:usage_report' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Usage Reports</span></a>
+      <a class="vx-link {% if page == 'security' %}on{% endif %}" href="{% url 'content_manager:security' %}"><span class="ico">{% icon 'settings' %}</span><span class="lbl">Sign-in Security</span></a>{% endif %}
       <div class="vx-group">Employee portal</div>
       <a class="vx-link" href="{{ employee_portal_url }}"><span class="ico">{% icon 'external' %}</span><span class="lbl">View Employee Portal</span></a>
     </nav>
@@ -43,9 +48,9 @@
           {% for notification in notifications %}<form method="post" action="{% url 'content_manager:notification_open' notification.pk %}">{% csrf_token %}<button type="submit" class="cm-n {% if not notification.is_read %}cm-unread{% endif %}"><b>{{ notification.title }}</b><small>{{ notification.message|truncatechars:120 }}</small><small>{{ notification.created_at|date:'d M Y, H:i' }}</small></button></form>{% empty %}<p>No notifications yet.</p>{% endfor %}
         </div>
       </div>
-      <button type="button" class="vx-iconbtn" data-theme-toggle aria-label="Switch light or dark mode">{% icon 'moon' %}</button>
+      {% include "partials/_daynight.html" %}
       <div class="vx-menuwrap">
-        <button type="button" class="vx-profile" data-pop-toggle="cm-user" aria-label="Account menu" aria-expanded="false"><span class="vx-av">{{ request.user.get_full_name|default:request.user.username|initials }}</span><span class="vx-who"><b>{{ request.user.get_full_name|default:request.user.username }}</b><small>Content Manager</small></span></button>
+        <button type="button" class="vx-profile" data-pop-toggle="cm-user" aria-label="Account menu" aria-expanded="false"><span class="vx-av">{{ request.user.get_full_name|default:request.user.username|initials }}</span><span class="vx-who"><b>{{ request.user.get_full_name|default:request.user.username }}</b><small>{{ cm_role|default:'Content Manager' }}</small></span></button>
         <div class="vx-pop" id="cm-user" data-pop hidden>
           <div class="head"><b>{{ request.user.get_full_name|default:request.user.username }}</b><small>{{ request.user.email }}</small></div>
           <a href="{{ employee_portal_url }}">{% icon 'external' %}Employee portal</a>

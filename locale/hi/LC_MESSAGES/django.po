@@ -276,3 +276,557 @@ msgstr "नमस्कार"
 
 msgid "Good evening"
 msgstr "शुभ संध्या"
+
+msgid "Account created"
+msgstr "खाता बनाया गया"
+
+msgid "Account details"
+msgstr "खाते का विवरण"
+
+msgid "All"
+msgstr "सभी"
+
+msgid "All departments"
+msgstr "सभी विभाग"
+
+msgid "All locations"
+msgstr "सभी स्थान"
+
+msgid "All updates"
+msgstr "सभी अपडेट"
+
+msgid "All videos"
+msgstr "सभी वीडियो"
+
+msgid "Announcements"
+msgstr "घोषणाएं"
+
+msgid "Anonymous"
+msgstr "गुमनाम"
+
+msgid "Apply"
+msgstr "आवेदन करें"
+
+msgid "Apply filters"
+msgstr "फ़िल्टर लगाएं"
+
+msgid "Attend, decline or clear your answer any time."
+msgstr ""
+"आप कभी भी उपस्थित होने, मना करने या अपना उत्तर हटाने का विकल्प चुन सकते हैं।"
+
+msgid "Bank benefits &amp; offers"
+msgstr "बैंक लाभ और ऑफ़र"
+
+msgid "Bank offers will appear here once published."
+msgstr "बैंक ऑफ़र प्रकाशित होने पर यहां दिखेंगे।"
+
+msgid "Benefit details will appear here once published."
+msgstr "लाभ का विवरण प्रकाशित होने पर यहां दिखेगा।"
+
+msgid "Birthdays"
+msgstr "जन्मदिन"
+
+msgid "Browse approved employee banking offers."
+msgstr "कर्मचारियों के लिए स्वीकृत बैंकिंग ऑफ़र देखें।"
+
+msgid "Canteen"
+msgstr "कैंटीन"
+
+msgid "Canteen closed"
+msgstr "कैंटीन बंद है"
+
+msgid "Canteen menu"
+msgstr "कैंटीन मेनू"
+
+msgid "Change password"
+msgstr "पासवर्ड बदलें"
+
+msgid "Change photo"
+msgstr "फ़ोटो बदलें"
+
+msgid "Checking…"
+msgstr "जांच हो रही है…"
+
+msgid "Choose a photo (JPG, PNG or WebP, up to 3 MB)"
+msgstr "फ़ोटो चुनें (JPG, PNG या WebP, अधिकतम 3 MB)"
+
+msgid "Circulars"
+msgstr "परिपत्र"
+
+msgid "Clear"
+msgstr "हटाएं"
+
+msgid "Closed"
+msgstr "बंद"
+
+msgid "Coming soon, not integrated yet"
+msgstr "जल्द आ रहा है, अभी जुड़ा नहीं है"
+
+msgid "Curd / Sweet"
+msgstr "दही / मिठाई"
+
+msgid "Current week"
+msgstr "इस सप्ताह"
+
+msgid "Department"
+msgstr "विभाग"
+
+msgid "Digital workplace"
+msgstr "डिजिटल कार्यस्थल"
+
+msgid "Email address"
+msgstr "ईमेल पता"
+
+msgid "Employee ID"
+msgstr "कर्मचारी आईडी"
+
+msgid "Employee benefits"
+msgstr "कर्मचारी लाभ"
+
+msgid "Employee services are being prepared."
+msgstr "कर्मचारी सेवाएं तैयार की जा रही हैं।"
+
+msgid "English"
+msgstr "English"
+
+msgid "Enter at least two characters to search."
+msgstr "खोजने के लिए कम से कम दो अक्षर लिखें।"
+
+msgid "Evening snacks"
+msgstr "शाम का नाश्ता"
+
+msgid "Everything"
+msgstr "सब कुछ"
+
+msgid "Explore recent editions of our employee magazine."
+msgstr "हमारी कर्मचारी पत्रिका के हाल के अंक देखें।"
+
+msgid "Forgot password"
+msgstr "पासवर्ड भूल गए"
+
+msgid ""
+"Get a pop-up on this device for approvals, changes requested and company "
+"notices."
+msgstr ""
+"स्वीकृतियों, बदलाव के अनुरोधों और कंपनी सूचनाओं के लिए इस डिवाइस पर पॉप-अप "
+"पाएं।"
+
+msgid "Guidance &amp; FAQs"
+msgstr "मार्गदर्शन और सामान्य प्रश्न"
+
+msgid "Guidance documents will appear here once published."
+msgstr "मार्गदर्शन दस्तावेज़ प्रकाशित होने पर यहां दिखेंगे।"
+
+msgid "Happy birthday!"
+msgstr "जन्मदिन मुबारक!"
+
+msgid "How to claim, who to contact and what to keep ready."
+msgstr "दावा कैसे करें, किससे संपर्क करें और क्या तैयार रखें।"
+
+msgid "IMPORTANT"
+msgstr "महत्वपूर्ण"
+
+msgid "Insider"
+msgstr "इनसाइडर"
+
+msgid "It is no longer accepting answers."
+msgstr "अब उत्तर स्वीकार नहीं किए जा रहे।"
+
+msgid "Later this month"
+msgstr "इस महीने के आगे"
+
+msgid "Leadership messages"
+msgstr "नेतृत्व संदेश"
+
+msgid "Loading…"
+msgstr "लोड हो रहा है…"
+
+msgid "Location"
+msgstr "स्थान"
+
+msgid "Lunch &amp; evening snacks"
+msgstr "दोपहर का भोजन और शाम का नाश्ता"
+
+msgid "Mark as read"
+msgstr "पढ़ा हुआ चिह्नित करें"
+
+msgid "Menu not updated yet."
+msgstr "मेनू अभी अपडेट नहीं हुआ है।"
+
+msgid "My apps"
+msgstr "मेरे ऐप्स"
+
+msgid "Name"
+msgstr "नाम"
+
+msgid "Need something else?"
+msgstr "कुछ और चाहिए?"
+
+msgid "Next 7 days"
+msgstr "अगले 7 दिन"
+
+msgid "Next month"
+msgstr "अगला महीना"
+
+msgid "No applications have been added yet."
+msgstr "अभी तक कोई एप्लिकेशन नहीं जोड़ा गया है।"
+
+msgid "No applications match your search."
+msgstr "आपकी खोज से कोई एप्लिकेशन मेल नहीं खाता।"
+
+msgid "No applications match. Clear the filter or favourites."
+msgstr "कोई एप्लिकेशन मेल नहीं खाता। फ़िल्टर या पसंदीदा हटाएं।"
+
+msgid "No birthdays today."
+msgstr "आज कोई जन्मदिन नहीं है।"
+
+msgid "No bookmarks yet."
+msgstr "अभी कोई बुकमार्क नहीं है।"
+
+msgid "No lunch or snacks service on this day"
+msgstr "इस दिन दोपहर का भोजन या नाश्ता उपलब्ध नहीं है"
+
+msgid "No matching published content found. Try a different keyword."
+msgstr "कोई मेल खाती प्रकाशित सामग्री नहीं मिली। कोई दूसरा शब्द आज़माएं।"
+
+msgid "No new joiners match these filters."
+msgstr "इन फ़िल्टर से कोई नया सहकर्मी मेल नहीं खाता।"
+
+msgid "No openings are published right now. Check back soon."
+msgstr "अभी कोई रिक्ति प्रकाशित नहीं है। कुछ समय बाद देखें।"
+
+msgid "No published items match this collection. Try another filter."
+msgstr ""
+"इस संग्रह से कोई प्रकाशित सामग्री मेल नहीं खाती। दूसरा फ़िल्टर आज़माएं।"
+
+msgid "No questions have been added yet."
+msgstr "अभी तक कोई प्रश्न नहीं जोड़ा गया है।"
+
+msgid "No upcoming events have been published."
+msgstr "कोई आगामी कार्यक्रम प्रकाशित नहीं है।"
+
+msgid "No upcoming events or activities are scheduled right now."
+msgstr "अभी कोई आगामी कार्यक्रम या गतिविधि निर्धारित नहीं है।"
+
+msgid "No upcoming events."
+msgstr "कोई आगामी कार्यक्रम नहीं है।"
+
+msgid "No videos have been published in this category yet."
+msgstr "इस श्रेणी में अभी कोई वीडियो प्रकाशित नहीं है।"
+
+msgid "Nothing has been published here yet."
+msgstr "यहां अभी कुछ प्रकाशित नहीं हुआ है।"
+
+msgid "Nothing is waiting for you right now. Thank you!"
+msgstr "अभी आपके लिए कुछ लंबित नहीं है। धन्यवाद!"
+
+msgid "Notifications"
+msgstr "सूचनाएं"
+
+msgid "Official policies and guidelines shared by your administration team."
+msgstr "आपकी प्रशासन टीम द्वारा साझा की गई आधिकारिक नीतियां और दिशानिर्देश।"
+
+msgid ""
+"Open Policies, Documents, the Video Library or Brochures &amp; Brand and tap"
+" the bookmark on anything you want to find again quickly."
+msgstr ""
+"नीतियां, दस्तावेज़, वीडियो लाइब्रेरी या ब्रोशर और ब्रांड खोलें और जिसे जल्दी"
+" दोबारा खोजना हो उस पर बुकमार्क दबाएं।"
+
+msgid "Open now"
+msgstr "अभी खोलें"
+
+msgid "Open or download the attached document"
+msgstr "संलग्न दस्तावेज़ खोलें या डाउनलोड करें"
+
+msgid "Policy videos, workplace learning and company stories."
+msgstr "नीति वीडियो, कार्यस्थल पर सीखना और कंपनी की कहानियां।"
+
+msgid "Product and company brochures."
+msgstr "उत्पाद और कंपनी के ब्रोशर।"
+
+msgid "Quick links"
+msgstr "त्वरित लिंक"
+
+msgid "Raise and track IT, admin and facility tickets"
+msgstr "IT, एडमिन और सुविधा टिकट बनाएं और ट्रैक करें"
+
+msgid "Regular snacks"
+msgstr "नियमित नाश्ता"
+
+msgid "Remove current photo"
+msgstr "वर्तमान फ़ोटो हटाएं"
+
+msgid "Reset"
+msgstr "रीसेट"
+
+msgid "Results so far"
+msgstr "अब तक के परिणाम"
+
+msgid "Roti"
+msgstr "रोटी"
+
+msgid "Salad / Papad / Rice"
+msgstr "सलाद / पापड़ / चावल"
+
+msgid ""
+"Salary-account offers and partner bank benefits. Check the validity date on "
+"each offer."
+msgstr ""
+"वेतन खाते के ऑफ़र और साझेदार बैंक के लाभ। हर ऑफ़र की वैधता तिथि देखें।"
+
+msgid "Save name"
+msgstr "नाम सहेजें"
+
+msgid "Search"
+msgstr "खोजें"
+
+msgid "Send me a test"
+msgstr "मुझे टेस्ट भेजें"
+
+msgid "Service Excellence Portal"
+msgstr "सर्विस एक्सीलेंस पोर्टल"
+
+msgid "Skip to content"
+msgstr "सामग्री पर जाएं"
+
+msgid "Submit my answers"
+msgstr "मेरे उत्तर जमा करें"
+
+msgid "Take part"
+msgstr "भाग लें"
+
+msgid "Thank you, you have taken part."
+msgstr "धन्यवाद, आपने भाग लिया।"
+
+msgid "The menu for this day has not been published yet."
+msgstr "इस दिन का मेनू अभी प्रकाशित नहीं हुआ है।"
+
+msgid "This has closed."
+msgstr "यह बंद हो चुका है।"
+
+msgid "This week's lunch and snacks"
+msgstr "इस सप्ताह का भोजन और नाश्ता"
+
+msgid "Today"
+msgstr "आज"
+
+msgid "Turn on notifications"
+msgstr "सूचनाएं चालू करें"
+
+msgid "URGENT"
+msgstr "अत्यावश्यक"
+
+msgid "Update your profile"
+msgstr "अपनी प्रोफ़ाइल अपडेट करें"
+
+msgid "Upload photo"
+msgstr "फ़ोटो अपलोड करें"
+
+msgid "Username"
+msgstr "यूज़रनेम"
+
+msgid "Veg / Dal"
+msgstr "सब्ज़ी / दाल"
+
+msgid "Vishakha AI"
+msgstr "विशाखा AI"
+
+msgid "Vishakha ONE"
+msgstr "विशाखा वन"
+
+msgid "Waiting for you"
+msgstr "आपकी प्रतीक्षा में"
+
+msgid "What the company offers you and your family."
+msgstr "कंपनी आपको और आपके परिवार को क्या देती है।"
+
+msgid "You are going"
+msgstr "आप जा रहे हैं"
+
+msgid "You declined"
+msgstr "आपने मना किया"
+
+msgid "You took part"
+msgstr "आपने भाग लिया"
+
+msgid "Application directory"
+msgstr "एप्लिकेशन निर्देशिका"
+
+msgid "Celebrate together"
+msgstr "साथ मिलकर मनाएं"
+
+msgid "Central library"
+msgstr "केंद्रीय पुस्तकालय"
+
+msgid "Connect with colleagues"
+msgstr "सहकर्मियों से जुड़ें"
+
+msgid "Daily workplace"
+msgstr "रोज़ का कार्यस्थल"
+
+msgid "Employee services"
+msgstr "कर्मचारी सेवाएं"
+
+msgid "Grow with Vishakha"
+msgstr "विशाखा के साथ आगे बढ़ें"
+
+msgid "Have your say"
+msgstr "अपनी राय दें"
+
+msgid "Older updates"
+msgstr "पुराने अपडेट"
+
+msgid "Our people"
+msgstr "हमारे लोग"
+
+msgid "Saved for later"
+msgstr "बाद के लिए सहेजा"
+
+msgid "Stay informed"
+msgstr "जानकारी में रहें"
+
+msgid "Vishakha One"
+msgstr "विशाखा वन"
+
+msgid "Vishakha library"
+msgstr "विशाखा पुस्तकालय"
+
+msgid "Watch & learn"
+msgstr "देखें और सीखें"
+
+msgid "We are here to help"
+msgstr "हम मदद के लिए यहां हैं"
+
+msgid "Your workspace account"
+msgstr "आपका कार्यस्थल खाता"
+
+msgid ""
+"Brochures, presentations and approved brand material. View, download or "
+"bookmark."
+msgstr ""
+"ब्रोशर, प्रस्तुतियां और स्वीकृत ब्रांड सामग्री। देखें, डाउनलोड करें या "
+"बुकमार्क करें।"
+
+msgid "Browse published content by collection."
+msgstr "संग्रह के अनुसार प्रकाशित सामग्री देखें।"
+
+msgid ""
+"Documents, videos and brochures you saved. Tap the bookmark on any item to "
+"add or remove it."
+msgstr ""
+"आपके सहेजे दस्तावेज़, वीडियो और ब्रोशर। जोड़ने या हटाने के लिए किसी भी "
+"सामग्री पर बुकमार्क दबाएं।"
+
+msgid "Events, invitations and announcements shared with employees."
+msgstr "कर्मचारियों के साथ साझा किए गए कार्यक्रम, निमंत्रण और घोषणाएं।"
+
+msgid ""
+"Everything you are entitled to, how to use it, and offers from our banking "
+"partners."
+msgstr ""
+"आपके सभी अधिकार, उनका उपयोग कैसे करें, और हमारे बैंकिंग साझेदारों के ऑफ़र।"
+
+msgid ""
+"Find applications, policies, documents, news and colleagues. Small typing "
+"mistakes are fine."
+msgstr ""
+"एप्लिकेशन, नीतियां, दस्तावेज़, समाचार और सहकर्मी खोजें। छोटी टाइपिंग की "
+"गलतियां चलेंगी।"
+
+msgid "Lunch and evening snacks for the week."
+msgstr "सप्ताह का दोपहर का भोजन और शाम का नाश्ता।"
+
+msgid "Meet the colleagues who recently joined Vishakha."
+msgstr "विशाखा से हाल ही में जुड़े सहकर्मियों से मिलें।"
+
+msgid "Open positions across the group. Apply internally."
+msgstr "समूह भर की खुली रिक्तियां। आंतरिक रूप से आवेदन करें।"
+
+msgid ""
+"Past news, announcements and documents that are no longer current. They stay"
+" here for reference."
+msgstr ""
+"पुराने समाचार, घोषणाएं और दस्तावेज़ जो अब मान्य नहीं हैं। ये संदर्भ के लिए "
+"यहां रहते हैं।"
+
+msgid "Policy videos, training content, corporate films and event videos."
+msgstr ""
+"नीति वीडियो, प्रशिक्षण सामग्री, कॉर्पोरेट फ़िल्में और कार्यक्रम के वीडियो।"
+
+msgid "Quick access to your enterprise systems, one click away."
+msgstr "आपके एंटरप्राइज़ सिस्टम तक त्वरित पहुंच, बस एक क्लिक दूर।"
+
+msgid ""
+"Quick polls, feedback surveys and fun quizzes. Your answers help us improve "
+"Vishakha."
+msgstr ""
+"त्वरित पोल, फ़ीडबैक सर्वेक्षण और मज़ेदार क्विज़। आपके उत्तर विशाखा को बेहतर "
+"बनाने में मदद करते हैं।"
+
+msgid "Raise a ticket, ask the assistant, or reach the right team."
+msgstr "टिकट बनाएं, सहायक से पूछें, या सही टीम तक पहुंचें।"
+
+msgid "Self-service for everyday needs."
+msgstr "रोज़मर्रा की ज़रूरतों के लिए स्वयं-सेवा।"
+
+msgid ""
+"Weekly Connect, meetings and company events. Attend, decline or clear your "
+"answer any time before it starts. You will get a reminder."
+msgstr ""
+"साप्ताहिक कनेक्ट, बैठकें और कंपनी के कार्यक्रम। शुरू होने से पहले कभी भी "
+"उपस्थित होने, मना करने या उत्तर हटाने का विकल्प चुनें। आपको अनुस्मारक "
+"मिलेगा।"
+
+msgid ""
+"Your details as registered in Vishakha One. You can update your name, photo "
+"and password here."
+msgstr ""
+"विशाखा वन में दर्ज आपका विवरण। आप यहां अपना नाम, फ़ोटो और पासवर्ड अपडेट कर "
+"सकते हैं।"
+
+msgid "Archive"
+msgstr "संग्रह"
+
+msgid "Benefits & Offers"
+msgstr "लाभ और ऑफ़र"
+
+msgid "Brochures & Brand Material"
+msgstr "ब्रोशर और ब्रांड सामग्री"
+
+msgid "Events & Activities"
+msgstr "कार्यक्रम और गतिविधियां"
+
+msgid "My bookmarks"
+msgstr "मेरे बुकमार्क"
+
+msgid "Polls, Quizzes & Surveys"
+msgstr "पोल, क्विज़ और सर्वेक्षण"
+
+msgid "Sign in"
+msgstr "साइन इन करें"
+
+msgid "Password"
+msgstr "पासवर्ड"
+
+msgid "Events &amp; Activities"
+msgstr "कार्यक्रम और गतिविधियां"
+
+msgid "Polls & Quizzes"
+msgstr "पोल और क्विज़"
+
+msgid "Benefits &amp; Offers"
+msgstr "लाभ और ऑफ़र"
+
+msgid "Open notification center"
+msgstr "सूचना केंद्र खोलें"
+
+msgid "Switch between day and night"
+msgstr "दिन और रात के मोड के बीच बदलें"
+
+msgid ""
+"Colleagues celebrating today and in the coming weeks. Tap the heart on "
+"someone's birthday to wish them."
+msgstr ""
+"आज और आने वाले हफ़्तों में जन्मदिन मनाने वाले सहकर्मी। शुभकामना देने के लिए "
+"दिल पर टैप करें।"

@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% load static vone_ui %}{% block content %}
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
 {% include 'portal/_banner.html' with title='Company notifications' icon='bell' eyebrow='Stay informed' lead='Events, invitations and announcements shared with employees.' %}
 <div class="toolbar" style="margin-top:22px;justify-content:space-between">
   <div class="chips"><a class="chip" href="{% url 'portal:notifications' %}" {% if selected_notification_filter == 'all' %}aria-current="page"{% endif %}>All ({{ notification_total_count }})</a><a class="chip" href="{% url 'portal:notifications' %}?filter=unread" {% if selected_notification_filter == 'unread' %}aria-current="page"{% endif %}>Unread ({{ notification_unread_count }})</a></div>
@@ -6,11 +6,11 @@
 </div>
 <div class="rows">{% for notice in portal_notices %}
 <article class="notice {{ notice.priority }}" style="{% if notice.employee_read %}background:var(--card);border-color:var(--line-2);{% endif %}"><span class="ico">{% icon 'megaphone' %}</span>
-  <div style="flex:1;min-width:0"><b>{% if notice.priority == 'urgent' %}<span class="pill">URGENT</span> {% elif notice.priority == 'important' %}<span class="pill warn">IMPORTANT</span> {% endif %}{{ notice.title }}</b>
+  <div style="flex:1;min-width:0"><b>{% if notice.priority == 'urgent' %}<span class="pill">{% trans "URGENT" %}</span> {% elif notice.priority == 'important' %}<span class="pill warn">{% trans "IMPORTANT" %}</span> {% endif %}{{ notice.title }}</b>
     <small>{% if notice.event_at %}{% icon 'calendar' 'sm' %} {{ notice.event_at|date:'d M Y, h:i A' }}{% endif %}{% if notice.event_location %} &middot; {% icon 'pin' 'sm' %} {{ notice.event_location }}{% endif %}</small>
     {% if notice.summary %}<p>{{ notice.summary }}</p>{% endif %}{% if notice.body %}<p>{{ notice.body|linebreaksbr }}</p>{% endif %}
     <small>Published {{ notice.published_at|date:'d M Y, h:i A' }}</small></div>
-  {% if not notice.employee_read %}<form method="post" action="{% url 'portal:notification_read' notice.pk %}">{% csrf_token %}<button type="submit" class="btn secondary sm">Mark as read</button></form>{% else %}<span class="pill ok">{% icon 'check' 'sm' %} Read</span>{% endif %}
+  {% if not notice.employee_read %}<form method="post" action="{% url 'portal:notification_read' notice.pk %}">{% csrf_token %}<button type="submit" class="btn secondary sm">{% trans "Mark as read" %}</button></form>{% else %}<span class="pill ok">{% icon 'check' 'sm' %} Read</span>{% endif %}
 </article>
 {% empty %}<div class="empty">{% icon 'bell' %}<p>{% if selected_notification_filter == "unread" %}You are all caught up. No unread company notifications.{% else %}No company announcements have been published yet.{% endif %}</p></div>{% endfor %}</div>
 {% endblock %}

@@ -12,6 +12,7 @@ from employees import activation, mailer
 from employees.models import EmployeeProfile, is_company_email
 from django.template import loader
 from django.urls import reverse
+from . import lockout
 
 
 class EmployeeLoginForm(forms.Form):
@@ -46,11 +47,27 @@ class EmployeeLoginForm(forms.Form):
         super().__init__(*args, **kwargs)
 
     def clean(self):
-        cleaned_data = super().clean()
+        cleaned_data = forms.Form.clean(self)
+        identifier = (cleaned_data.get("identifier") or "").strip()
+        if not identifier or not cleaned_data.get("password"):
+            return cleaned_data
+        wait = lockout.minutes_left(identifier)
+        if wait:
+            raise ValidationError(lockout.message(wait), code="locked")
+        try:
+            result = self._check_credentials(cleaned_data)
+        except ValidationError:
+            lockout.record_failure(identifier, self.request)
+            wait = lockout.minutes_left(identifier)
+            if wait:
+                raise ValidationError(lockout.message(wait), code="locked")
+            raise
+        lockout.record_success(identifier, self.request)
+        return result
+
+    def _check_credentials(self, cleaned_data):
         identifier = (cleaned_data.get("identifier") or "").strip()
         password = cleaned_data.get("password")
-        if not identifier or not password:
-            return cleaned_data
 
         if "@" in identifier:
             email = identifier.lower()
@@ -88,6 +105,22 @@ class EmployeeLoginForm(forms.Form):
 
 class CompanyDomainAuthenticationForm(AuthenticationForm):
     """Keep Content Manager's username login while enforcing the company domain."""
+
+    def clean(self):
+        key = (self.data.get("username") or "").strip()
+        wait = lockout.minutes_left(key)
+        if wait:
+            raise ValidationError(lockout.message(wait), code="locked")
+        try:
+            result = super().clean()
+        except ValidationError:
+            lockout.record_failure(key, self.request)
+            wait = lockout.minutes_left(key)
+            if wait:
+                raise ValidationError(lockout.message(wait), code="locked")
+            raise
+        lockout.record_success(key, self.request)
+        return result
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)

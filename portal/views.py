@@ -3,9 +3,10 @@ from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import render
 from django.contrib.auth.decorators import login_required
 from django.urls import reverse
+from urllib.parse import quote
 from django.utils import timezone
 from .models import CompanyApplication
-from contenthub.models import Announcement, Resource, JobOpening, NewJoiner, Event, AnnouncementReceipt, CanteenDay, DailyThought, ResourceBookmark
+from contenthub.models import Activity, Announcement, Resource, JobOpening, NewJoiner, Event, AnnouncementReceipt, CanteenDay, DailyThought, ResourceBookmark
 from employees.models import EmployeeProfile
 from . import events as event_helpers
 from . import birthdays as birthday_helpers
@@ -245,18 +246,27 @@ def profile(request):
     return render(request, 'portal/profile.html', data)
 
 
+def _kind_page(kind, fallback):
+    """The employee page where a document of this kind is listed (used when it has no file or link of its own)."""
+    if kind in ('benefit', 'benefit_guide', 'bank_benefit'):
+        return '/benefits/'
+    if kind in Resource.COLLATERAL_KINDS:
+        return '/collateral/'
+    return fallback
+
+
 def search(request):
     """Employee-visible unified search; no drafts or unpublished content. Tolerates typos."""
     from . import fuzzy
     query = request.GET.get('q', '').strip()[:120]
     scope = request.GET.get('type', 'all')
-    allowed = {'all', 'apps', 'policies', 'documents', 'news', 'joiners'}
+    allowed = {'all', 'apps', 'policies', 'documents', 'videos', 'news', 'events', 'jobs', 'engage', 'joiners'}
     if scope not in allowed:
         scope = 'all'
     data = context()
     data.update(section='search', heading='Search Vishakha One', query=query,
                 selected_type=scope, search_groups=[], did_you_mean='',
-                search_scopes=[('all', 'Everything'), ('apps', 'Applications'), ('policies', 'Policies'), ('documents', 'Documents'), ('news', 'News'), ('joiners', 'People')])
+                search_scopes=[('all', 'Everything'), ('apps', 'Applications'), ('policies', 'Policies'), ('documents', 'Documents'), ('videos', 'Videos'), ('news', 'News'), ('events', 'Events'), ('jobs', 'Jobs'), ('engage', 'Polls & quizzes'), ('joiners', 'People')])
     if len(query) < 2:
         return render(request, 'portal/search.html', data)
     CAP = 2000  # candidates per content type; the portal's content is far smaller than this
@@ -267,30 +277,45 @@ def search(request):
                                [('name', 1.0), ('description', 0.5), ('category', 0.5)])
         suggestions.append(sug)
         groups.append(('Applications', 'apps', [(o.name, o.description, o.url or '/apps/') for o in apps]))
-    if scope in ('all', 'policies', 'documents'):
-        qs = Resource.objects.visible()
-        if scope == 'policies':
-            qs = qs.filter(kind='policy')
-        elif scope == 'documents':
-            qs = qs.exclude(kind='policy')
-        pool = list(qs[:CAP])
-        for label, kind in [('Policies', 'policies'), ('Documents & Resources', 'documents')]:
+    if scope in ('all', 'policies', 'documents', 'videos'):
+        pool = list(Resource.objects.visible()[:CAP])
+        for label, kind in [('Policies', 'policies'), ('Documents & Resources', 'documents'), ('Videos', 'videos')]:
             if scope != 'all' and scope != kind:
                 continue
-            subset = [o for o in pool if (o.kind == 'policy') == (kind == 'policies')]
+            if kind == 'policies':
+                subset = [o for o in pool if o.kind == 'policy']
+            elif kind == 'videos':
+                subset = [o for o in pool if o.kind in Resource.VIDEO_KINDS]
+            else:
+                subset = [o for o in pool if o.kind != 'policy' and o.kind not in Resource.VIDEO_KINDS]
             found, sug = fuzzy.rank(query, subset, [('title', 1.0), ('summary', 0.5), ('department', 0.5)])
             suggestions.append(sug)
-            groups.append((label, kind, [(o.title, o.summary, o.access_url or ('/' + kind + '/'),) for o in found]))
+            fallback = {'policies': '/policies/', 'documents': '/documents/', 'videos': '/videos/'}[kind]
+            groups.append((label, kind, [(o.title, o.summary, o.access_url or _kind_page(o.kind, fallback)) for o in found]))
     if scope in ('all', 'news'):
         news, sug = fuzzy.rank(query, Announcement.objects.visible()[:CAP], [('title', 1.0), ('summary', 0.5)])
         suggestions.append(sug)
-        groups.append(('News & Announcements', 'news', [(o.title, o.summary, '/news/') for o in news]))
+        groups.append(('News & Announcements', 'news', [(o.title, o.summary, reverse('portal:news_detail', args=[o.pk])) for o in news]))
     if scope in ('all', 'joiners'):
         people, sug = fuzzy.rank(query, NewJoiner.objects.visible()[:CAP],
                                  [('employee_name', 1.0), ('department', 0.5), ('designation', 0.5)])
         suggestions.append(sug)
-        groups.append(('New Joiners', 'joiners', [(o.employee_name, (o.designation or '') + ' \u00b7 ' + (o.department or ''), '/joiners/') for o in people]))
-    data['search_scopes'] = [('all', 'Everything'), ('apps', 'Applications'), ('policies', 'Policies'), ('documents', 'Documents'), ('news', 'News'), ('joiners', 'People')]
+        groups.append(('New Joiners', 'joiners', [(o.employee_name, (o.designation or '') + ' \u00b7 ' + (o.department or ''), '/joiners/?q=' + quote(o.employee_name)) for o in people]))
+    if scope in ('all', 'events'):
+        evs, sug = fuzzy.rank(query, Event.objects.visible()[:CAP], [('title', 1.0), ('summary', 0.5), ('location', 0.4)])
+        suggestions.append(sug)
+        groups.append(('Events & Activities', 'events', [(o.title, timezone.localtime(o.starts_at).strftime('%d %b %Y, %I:%M %p') + (' \u00b7 ' + o.location if o.location else ''), f'/events/#event-{o.pk}') for o in evs]))
+    if scope in ('all', 'jobs'):
+        today = timezone.localdate()
+        jobs, sug = fuzzy.rank(query, JobOpening.objects.visible().filter(Q(deadline__isnull=True) | Q(deadline__gte=today))[:CAP],
+                               [('title', 1.0), ('department', 0.6), ('location', 0.5), ('summary', 0.4)])
+        suggestions.append(sug)
+        groups.append(('Careers', 'jobs', [(o.title, ' \u00b7 '.join(x for x in (o.department, o.location) if x), '/careers/?q=' + quote(o.title)) for o in jobs]))
+    if scope in ('all', 'engage'):
+        acts, sug = fuzzy.rank(query, Activity.objects.visible()[:CAP], [('title', 1.0), ('summary', 0.5)])
+        suggestions.append(sug)
+        groups.append(('Polls, Quizzes & Surveys', 'engage', [(o.title, o.get_kind_display(), reverse('portal:engage_detail', args=[o.pk])) for o in acts]))
+    data['search_scopes'] = [('all', 'Everything'), ('apps', 'Applications'), ('policies', 'Policies'), ('documents', 'Documents'), ('videos', 'Videos'), ('news', 'News'), ('events', 'Events'), ('jobs', 'Jobs'), ('engage', 'Polls & quizzes'), ('joiners', 'People')]
     data['search_groups'] = groups
     data['result_count'] = sum(len(items) for _, _, items in groups)
     data['did_you_mean'] = next((s for s in suggestions if s), '')
@@ -327,12 +352,12 @@ def search_suggest(request):
                          [('name', 1.0), ('description', 0.5), ('category', 0.5)], limit=4)
     add('Applications', [{'title': a.name, 'sub': a.category or a.description, 'url': a.url or '/apps/', 'icon': _ICONS['grid']} for a in apps])
     docs, _ = fuzzy.rank(query, Resource.objects.visible()[:1000], [('title', 1.0), ('summary', 0.5), ('department', 0.5)], limit=3)
-    add('Policies & documents', [{'title': d.title, 'sub': d.get_kind_display(), 'url': d.access_url or ('/policies/' if d.kind == 'policy' else '/documents/'),
+    add('Policies & documents', [{'title': d.title, 'sub': d.get_kind_display(), 'url': d.access_url or _kind_page(d.kind, '/policies/' if d.kind == 'policy' else '/documents/'),
                                   'icon': _ICONS['file']} for d in docs])
     news, _ = fuzzy.rank(query, Announcement.objects.visible()[:1000], [('title', 1.0), ('summary', 0.5)], limit=3)
-    add('News', [{'title': n.title, 'sub': n.get_category_display(), 'url': '/news/', 'icon': _ICONS['news']} for n in news])
+    add('News', [{'title': n.title, 'sub': n.get_category_display(), 'url': reverse('portal:news_detail', args=[n.pk]), 'icon': _ICONS['news']} for n in news])
     people, _ = fuzzy.rank(query, NewJoiner.objects.visible()[:1000], [('employee_name', 1.0), ('department', 0.5), ('designation', 0.5)], limit=3)
-    add('People', [{'title': p.employee_name, 'sub': ' · '.join(x for x in (p.designation, p.department) if x), 'url': '/joiners/', 'icon': _ICONS['users']} for p in people])
+    add('People', [{'title': p.employee_name, 'sub': ' · '.join(x for x in (p.designation, p.department) if x), 'url': '/joiners/?q=' + quote(p.employee_name), 'icon': _ICONS['users']} for p in people])
     return JsonResponse({'groups': groups})
 
 

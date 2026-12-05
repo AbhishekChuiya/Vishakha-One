@@ -81,3 +81,69 @@ class PushSubscription(models.Model):
 
     def __str__(self):
         return f"{self.user_id} @ {self.endpoint[:40]}"
+
+
+class PageView(models.Model):
+    """One employee page view, kept for the usage reports in Content Manager (update 27)."""
+    user = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    employee_id = models.CharField(max_length=32, blank=True, db_index=True)
+    path = models.CharField(max_length=200)
+    section = models.CharField(max_length=40, db_index=True)
+    ref = models.CharField(max_length=60, blank=True, help_text="For example news:12 when a single news item was opened.")
+    mobile = models.BooleanField(default=False)
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-at"]
+        indexes = [models.Index(fields=["section", "at"])]
+
+    def __str__(self):
+        return f"{self.employee_id or self.user_id} {self.path}"
+
+
+class LoginAttempt(models.Model):
+    """A sign-in attempt, used to lock an account for a while after too many wrong passwords."""
+    key = models.CharField(max_length=254, db_index=True, help_text="Employee ID, e-mail or username that was typed, lower-case.")
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    success = models.BooleanField(default=False)
+    at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-at"]
+
+    def __str__(self):
+        return f"{self.key} {'ok' if self.success else 'failed'} {self.at:%Y-%m-%d %H:%M}"
+
+
+class SecuritySettings(models.Model):
+    """Single row: sign-in lock-out and idle sign-out rules, editable by an administrator."""
+    max_attempts = models.PositiveSmallIntegerField(default=5, help_text="Wrong passwords allowed before the account is locked. 0 switches the lock off.")
+    lockout_minutes = models.PositiveSmallIntegerField(default=15, help_text="How long the account stays locked.")
+    idle_timeout_minutes = models.PositiveSmallIntegerField(default=60, help_text="Sign a person out after this many minutes without activity. 0 switches it off.")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "security settings"
+        verbose_name_plural = "security settings"
+
+    def __str__(self):
+        return "Security settings"
+
+    @classmethod
+    def current(cls):
+        from django.core.cache import cache
+        got = cache.get("vone:security")
+        if got is not None:
+            return got
+        try:
+            obj = cls.objects.first() or cls.objects.create()
+        except Exception:      # table not created yet (before migrate)
+            obj = cls()
+        cache.set("vone:security", obj, 30)
+        return obj
+
+    def save(self, *args, **kwargs):
+        from django.core.cache import cache
+        self.pk = self.pk or 1
+        super().save(*args, **kwargs)
+        cache.delete("vone:security")

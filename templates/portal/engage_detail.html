@@ -1,27 +1,27 @@
-{% extends 'base.html' %}{% load static vone_ui %}{% block content %}
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
 <article class="detail">
   <a class="back" href="{% url 'portal:engage' %}">{% icon 'arrow-left' 'sm' %} Polls, Quizzes &amp; Surveys</a>
-  <div class="d-meta"><span class="pill">{{ act.get_kind_display }}</span>{% if act.anonymous %}<span class="pill grey">Anonymous</span>{% endif %}{% if act.closes_at %}<span>{% if closed %}Closed {% else %}Closes {% endif %}{{ act.closes_at|date:'d M Y, h:i A' }}</span>{% endif %}</div>
+  <div class="d-meta"><span class="pill">{{ act.get_kind_display }}</span>{% if act.anonymous %}<span class="pill grey">{% trans "Anonymous" %}</span>{% endif %}{% if act.closes_at %}<span>{% if closed %}Closed {% else %}Closes {% endif %}{{ act.closes_at|date:'d M Y, h:i A' }}</span>{% endif %}</div>
   <h1>{{ act.title }}</h1>
   {% if act.summary %}<p class="d-lead">{{ act.summary }}</p>{% endif %}
 
   {% if participated %}
-    <div class="alert success">{% icon 'award' %}<div><b>Thank you, you have taken part.</b>{% if mine %} Your score: <b>{{ mine.score }} / {{ mine.max_score }}</b>.{% endif %}</div></div>
+    <div class="alert success">{% icon 'award' %}<div><b>{% trans "Thank you, you have taken part." %}</b>{% if mine %} Your score: <b>{{ mine.score }} / {{ mine.max_score }}</b>.{% endif %}</div></div>
     {% if review %}<div class="rev">{% for r in review %}<div class="rev-q {% if r.ok %}ok{% else %}bad{% endif %}"><b>{{ forloop.counter }}. {{ r.question.text }}</b><p>Your answer: {{ r.chosen.text|default:'(none)' }}{% if not r.ok and r.right %} &middot; Right answer: <b>{{ r.right.text }}</b>{% endif %}</p></div>{% endfor %}</div>{% endif %}
   {% elif closed %}
-    <div class="alert warning"><div><b>This has closed.</b> It is no longer accepting answers.</div></div>
+    <div class="alert warning"><div><b>{% trans "This has closed." %}</b> {% trans "It is no longer accepting answers." %}</div></div>
   {% else %}
     <form method="post" class="engage-form" novalidate>{% csrf_token %}
       {% for q in questions %}<fieldset class="eq {% if errors|length and q.pk in errors %}has-err{% endif %}"><legend><span class="n">{{ forloop.counter }}</span>{{ q.text }}</legend>
         {% if q.qtype == 'choice' %}{% for o in q.options.all %}<label class="opt"><input type="radio" name="q{{ q.pk }}" value="{{ o.pk }}" {% if posted|default_if_none:'' and o.pk|stringformat:'s' == posted|get_item:q.pk %}checked{% endif %}><span>{{ o.text }}</span></label>{% endfor %}
         {% else %}<textarea name="q{{ q.pk }}" rows="3" maxlength="1000" placeholder="Type your answer (optional)">{{ posted|get_item:q.pk }}</textarea>{% endif %}
         {% for qid, msg in errors.items %}{% if qid == q.pk %}<div class="perr">{{ msg }}</div>{% endif %}{% endfor %}
-      </fieldset>{% empty %}<div class="empty"><p>No questions have been added yet.</p></div>{% endfor %}
-      {% if questions %}<button class="btn" type="submit">Submit my answers</button>{% endif %}
+      </fieldset>{% empty %}<div class="empty"><p>{% trans "No questions have been added yet." %}</p></div>{% endfor %}
+      {% if questions %}<button class="btn" type="submit">{% trans "Submit my answers" %}</button>{% endif %}
     </form>
   {% endif %}
 
-  {% if results %}<section class="results"><h2>Results so far <small>({{ results.total }} participant{{ results.total|pluralize }})</small></h2>
+  {% if results %}<section class="results"><h2>{% trans "Results so far" %} <small>({{ results.total }} participant{{ results.total|pluralize }})</small></h2>
     {% for r in results.questions %}{% if r.type == 'choice' %}<div class="res-q"><b>{{ r.question.text }}</b>{% for o in r.options %}<div class="bar"><span class="lbl">{{ o.text }}</span><span class="track"><i style="width:{{ o.percent }}%"></i></span><span class="pc">{{ o.percent }}% <small>({{ o.count }})</small></span></div>{% endfor %}</div>{% endif %}{% endfor %}</section>{% endif %}
 </article>
 {% endblock %}
