@@ -7,10 +7,10 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Max
+from django.db.models import Count, Max, Q
 from django.db.models.functions import TruncDate
 from django.http import HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
@@ -263,3 +263,73 @@ def send_notification(request):
         a.is_scheduled = a.published_at > now
     ctx.update({'form': form, 'recent': recent})
     return render(request, 'content_manager/send_notification.html', ctx)
+
+
+# ------------------------------------------------------------------ rewards & recognition (admin only)
+MAX_AWARD_IMAGE = 5 * 1024 * 1024
+
+
+class AwardForm(forms.ModelForm):
+    class Meta:
+        from portal.models import Award as _A
+        model = _A
+        fields = ['person_name', 'designation', 'department', 'category', 'description', 'image', 'is_published']
+        widgets = {'description': forms.Textarea(attrs={'rows': 5, 'maxlength': 1200})}
+
+    def clean_image(self):
+        img = self.cleaned_data.get('image')
+        if img and hasattr(img, 'size') and img.size > MAX_AWARD_IMAGE:
+            raise forms.ValidationError('This image is larger than 5 MB. Please choose a smaller one.')
+        return img
+
+
+@admin_required
+def recognition_admin(request):
+    from portal.models import Award
+    qs = Award.objects.all()
+    q = (request.GET.get('q') or '').strip()
+    if q:
+        qs = qs.filter(Q(person_name__icontains=q) | Q(department__icontains=q) | Q(category__icontains=q) | Q(description__icontains=q))
+    ctx = manager_context(request)
+    ctx.update({'rows': qs[:200], 'query': q, 'total': Award.objects.count(), 'hidden_count': Award.objects.filter(is_published=False).count(), 'page': 'recognition_admin'})
+    return render(request, 'content_manager/recognition_admin.html', ctx)
+
+
+@admin_required
+def recognition_edit(request, pk=None):
+    from portal.models import Award
+    obj = get_object_or_404(Award, pk=pk) if pk else None
+    form = AwardForm(request.POST or None, request.FILES or None, instance=obj)
+    if request.method == 'POST' and form.is_valid():
+        saved = form.save(commit=False)
+        if obj is None:
+            saved.created_by = request.user
+        saved.save()
+        messages.success(request, 'Recognition saved.' if obj else 'Recognition added. Employees can see it now.' if saved.is_published else 'Recognition saved as hidden.')
+        return redirect('content_manager:recognition_admin')
+    ctx = manager_context(request)
+    ctx.update({'form': form, 'obj': obj, 'page': 'recognition_admin'})
+    return render(request, 'content_manager/recognition_form.html', ctx)
+
+
+@admin_required
+@require_POST
+def recognition_toggle(request, pk):
+    from portal.models import Award
+    a = Award.objects.filter(pk=pk).first()
+    if a:
+        a.is_published = not a.is_published
+        a.save(update_fields=['is_published', 'updated_at'])
+        messages.success(request, 'Visible to employees again.' if a.is_published else 'Hidden from employees.')
+    return redirect('content_manager:recognition_admin')
+
+
+@admin_required
+@require_POST
+def recognition_delete(request, pk):
+    from portal.models import Award
+    a = Award.objects.filter(pk=pk).first()
+    if a:
+        a.delete()
+        messages.success(request, 'Recognition deleted.')
+    return redirect('content_manager:recognition_admin')

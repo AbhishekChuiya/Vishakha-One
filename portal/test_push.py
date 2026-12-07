@@ -197,11 +197,34 @@ class PushTestButtonTests(TestCase):
 
     def test_test_notification_is_sent_to_own_devices_only(self):
         self.c.post(reverse("portal:push_subscribe"), sub_body(), content_type="application/json")
-        with mock.patch("portal.push.send_to_users") as sent:
+        with mock.patch("portal.push.send_test", return_value={"ok": True, "sent": 1}) as sent:
             r = self.c.post(reverse("portal:push_test"))
         self.assertEqual(r.status_code, 200); self.assertEqual(r.json()["devices"], 1)
-        users = sent.call_args[0][0]
-        self.assertEqual([x.pk for x in users], [self.u.pk])
+        self.assertEqual(sent.call_args[0][0].pk, self.u.pk)
+
+    def test_test_notification_reports_the_real_reason_when_it_fails(self):
+        self.c.post(reverse("portal:push_subscribe"), sub_body(), content_type="application/json")
+        with mock.patch("portal.push.send_test", return_value={"ok": False, "sent": 0, "error": "network", "detail": "ConnectionError"}):
+            r = self.c.post(reverse("portal:push_test"))
+        self.assertEqual(r.status_code, 502); self.assertEqual(r.json()["error"], "network")
+        with mock.patch("portal.push.send_test", side_effect=RuntimeError("boom")):
+            r = self.c.post(reverse("portal:push_test"))
+        self.assertEqual(r.status_code, 500); self.assertEqual(r.json()["error"], "server"); self.assertIn("boom", r.json()["detail"])
+
+    def test_send_test_classifies_a_push_service_refusal_and_a_missing_library(self):
+        from portal import push
+        self.c.post(reverse("portal:push_subscribe"), sub_body(), content_type="application/json")
+        import builtins
+        real = builtins.__import__
+        with mock.patch("pywebpush.webpush", side_effect=ConnectionError("Max retries exceeded")):
+            out = push.send_test(self.u)
+        self.assertEqual((out["ok"], out["error"]), (False, "network"))
+        def no_lib(name, *a, **k):
+            if name == "pywebpush":
+                raise ImportError("x")
+            return real(name, *a, **k)
+        with mock.patch("builtins.__import__", side_effect=no_lib):
+            self.assertEqual(push.send_test(self.u)["error"], "library")
 
     def test_test_notification_disabled_without_keys_and_needs_sign_in(self):
         with override_settings(VONE_VAPID_PRIVATE_KEY=""):

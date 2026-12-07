@@ -1,6 +1,6 @@
 {% extends 'content_manager/base.html' %}{% block content %}
 <div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
-  <h1>🎂 Birthdays</h1><p>Upload an Excel or CSV file of people and their birthdays. Birthdays then show on the employee dashboard, where colleagues can like them. Only the day and month are saved &mdash; never the year of birth.</p></div></div>
+  <h1>Birthdays</h1><p>Upload an Excel or CSV file of people and their birthdays. Birthdays then show on the employee dashboard, where colleagues can like them. Only the day and month are saved &mdash; never the year of birth.</p></div></div>
 {% if can_add %}<section class="canteen-upload" aria-label="Upload the birthday list">
   <div><h2>Upload the list</h2><p>Columns: <b>Employee ID</b> (optional), <b>Name</b>, <b>Department</b> (optional), <b>Date of Birth</b>. Uploading again updates existing people and adds new ones.</p></div>
   <div class="canteen-upload-actions"><a class="canteen-btn" href="{% url 'content_manager:birthdays_sample' %}">&#11015; Download sample file{% if not excel_ready %} (CSV){% endif %}</a>

@@ -1,0 +1,11 @@
+{% load vone_ui i18n %}<article class="award">
+  <svg class="award-medal" viewBox="0 0 34 40" aria-hidden="true"><path d="M9 22 4 39l8-4 5 5 2-16z" fill="#f2c26b"/><path d="M25 22l5 17-8-4-5 5-2-16z" fill="#e8ad4a"/><circle cx="17" cy="14" r="12.5" fill="#f6d28a"/><circle cx="17" cy="14" r="8.5" fill="#e9b85c"/><circle cx="17" cy="14" r="5" fill="#f6d28a"/></svg>
+  <header class="award-head">
+    <span class="award-av {% if not a.image %}h{{ a.person_name|hue }}{% endif %}">{% if a.image %}<img src="{{ a.image.url }}" alt="" loading="lazy">{% else %}{{ a.person_name|initials:2 }}{% endif %}</span>
+    <div class="award-who"><h3>{{ a.person_name }}</h3>{% if a.designation or a.department %}<p>{{ a.designation }}{% if a.designation and a.department %} &middot; {% endif %}{{ a.department }}</p>{% endif %}</div>
+  </header>
+  {% if a.category %}<span class="award-cat">{% icon 'award' 'sm' %}{{ a.category }}</span>{% endif %}
+  {% if a.description %}<p class="award-text">{{ a.description }}</p>{% else %}<p class="award-text"></p>{% endif %}
+  <footer class="award-foot"><time datetime="{{ a.created_at|date:'Y-m-d' }}">{{ a.created_at|date:'M Y' }}</time>
+    <button type="button" class="like" data-award-like="{{ a.pk }}" aria-pressed="{% if a.liked %}true{% else %}false{% endif %}" aria-label="{% trans 'Like' %}">{% icon 'heart' %}<span class="n">{{ a.like_count }}</span></button></footer>
+</article>

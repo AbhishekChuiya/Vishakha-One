@@ -28,6 +28,7 @@
       <div class="vx-group">{% trans "People" %}</div>
       <a class="vx-link {% if section == 'careers' %}on{% endif %}" href="{% url 'portal:section' 'careers' %}"><span class="ico">{% icon 'briefcase' %}</span><span class="lbl">{% trans "Careers" %}</span></a>
       <a class="vx-link {% if section == 'birthdays' %}on{% endif %}" href="{% url 'portal:birthdays' %}"><span class="ico">{% icon 'gift' %}</span><span class="lbl">{% trans "Birthdays" %}</span></a>
+      <a class="vx-link {% if section == 'recognition' %}on{% endif %}" href="{% url 'portal:recognition' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">{% trans "Rewards & Recognition" %}</span></a>
       <a class="vx-link {% if section == 'joiners' %}on{% endif %}" href="{% url 'portal:section' 'joiners' %}"><span class="ico">{% icon 'users' %}</span><span class="lbl">{% trans "New Joiners" %}</span></a>
       <a class="vx-link {% if section == 'engage' %}on{% endif %}" href="{% url 'portal:engage' %}"><span class="ico">{% icon 'sparkles' %}</span><span class="lbl">{% trans "Polls & Quizzes" %}</span></a>
       <div class="vx-group">{% trans "Services" %}</div>

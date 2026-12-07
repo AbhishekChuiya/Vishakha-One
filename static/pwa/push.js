@@ -11,9 +11,21 @@
     return;
   }
   var DISMISS = "vone_push_dismissed", DAY = 86400000;
-  function csrf() { var m = document.cookie.match(/csrftoken=([^;]+)/); return m ? decodeURIComponent(m[1]) : ""; }
+  // The security token comes from the page itself (or from /csrf/), never from reading cookies:
+  // on a shared address like localhost another app can own a cookie with the same name.
+  function pageToken() { var f = document.querySelector('input[name="csrfmiddlewaretoken"]'); return f ? f.value : ""; }
+  function freshToken() { return fetch("/csrf/", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { return j.token || ""; }).catch(function () { return ""; }); }
   function b64(s) { var p = "=".repeat((4 - s.length % 4) % 4), r = (s + p).replace(/-/g, "+").replace(/_/g, "/"), raw = atob(r), a = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) a[i] = raw.charCodeAt(i); return a; }
-  function post(url, body) { return fetch(url, { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-CSRFToken": csrf() }, body: JSON.stringify(body) }); }
+  function rawPost(url, body, token) { return fetch(url, { method: "POST", credentials: "same-origin", keepalive: true, headers: { "Content-Type": "application/json", "X-CSRFToken": token }, body: JSON.stringify(body) }); }
+  function post(url, body) {
+    var t = pageToken();
+    return (t ? Promise.resolve(t) : freshToken()).then(function (tok) {
+      return rawPost(url, body, tok).then(function (r) {
+        if (r.status !== 403) return r;
+        return freshToken().then(function (t2) { return rawPost(url, body, t2); });      // one retry with a new token
+      });
+    });
+  }
   function getRegistration() { return navigator.serviceWorker.register("/service-worker.js", { scope: "/" }).then(function () { return navigator.serviceWorker.ready; }); }
   var cfg = null;
   function config() { if (cfg) return cfg; cfg = fetch("/push/key/", { credentials: "same-origin" }).then(function (r) { return r.json(); }).catch(function () { return { enabled: false }; }); return cfg; }
@@ -70,9 +82,19 @@
   document.addEventListener("click", function (e) {
     var tb = e.target.closest("[data-push-test]");
     if (tb) {
-      post("/push/test/", {}).then(function (r) { return r.json().catch(function () { return {}; }); }).then(function (j) {
-        toast(j.ok ? "Test sent. It should pop up in a few seconds." : j.error === "no_device" ? "This device is not registered yet. Turn notifications off and on again." : "Could not send a test. Ask your administrator to check push settings.");
-      }).catch(function () { toast("Could not send a test."); });
+      post("/push/test/", {}).then(function (r) { return r.json().catch(function () { return { ok: false, error: "http", status: r.status }; }).then(function (j) { j.status = j.status || r.status; return j; }); }).then(function (j) {
+        var m = {
+          no_device: "This device is not registered yet. Turn notifications off and on again.",
+          disabled: "Push is not switched on for this site (no push keys). Restart the server and reload.",
+          library: "The server is missing the push library. Run: pip install -r requirements.txt, then restart the server.",
+          network: "The server could not reach Chrome's push service. Check the internet or proxy on the computer running the server.",
+          expired: "This device's subscription expired. Turn notifications off and on again.",
+          push_service: "Chrome's push service refused the message (" + (j.detail || "no details") + "). Turn notifications off and on again.",
+          csrf: "Your page was open for a long time. Reload the page and try again.",
+          server: "The server hit an error: " + (j.detail || "see the terminal window.")
+        };
+        toast(j.ok ? "Test sent. It should pop up in a few seconds." : (m[j.error] || ("Could not send a test (error " + j.status + "). See the terminal window running the server.")));
+      }).catch(function () { toast("Could not reach the server."); });
       return;
     }
     var btn = e.target.closest("[data-push-toggle]"); if (!btn) return;

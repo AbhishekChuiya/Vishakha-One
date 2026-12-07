@@ -57,6 +57,13 @@ class ProfileTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.user.refresh_from_db(); self.assertEqual(self.user.first_name, "")
 
+    def test_big_photo_is_refused_with_a_visible_message(self):
+        big = SimpleUploadedFile("big.jpg", jpg() + b"\0" * (3 * 1024 * 1024 + 10), "image/jpeg")
+        r = self.c.post(reverse("portal:profile"), {"action": "photo", "photo": big})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "smaller than 3 MB")
+        self.profile.refresh_from_db(); self.assertFalse(self.profile.photo)
+
     def test_photo_upload_is_square_jpeg_and_can_be_removed(self):
         r = self.c.post(reverse("portal:profile"), {"action": "photo", "photo": SimpleUploadedFile("me.jpg", jpg(), "image/jpeg")})
         self.assertEqual(r.status_code, 302)

@@ -28,6 +28,7 @@
       <a class="vx-link {% if page == 'notification_center' %}on{% endif %}" href="{% url 'content_manager:notification_center' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</span></a>
       {% if cm_is_admin %}<div class="vx-group">Administration</div>
       <a class="vx-link {% if page == 'send_notification' %}on{% endif %}" href="{% url 'content_manager:send_notification' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Send Notification</span></a>
+      <a class="vx-link {% if page == 'recognition_admin' %}on{% endif %}" href="{% url 'content_manager:recognition_admin' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">Rewards & Recognition</span></a>
       <a class="vx-link {% if page == 'usage_report' %}on{% endif %}" href="{% url 'content_manager:usage_report' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Usage Reports</span></a>
       <a class="vx-link {% if page == 'security' %}on{% endif %}" href="{% url 'content_manager:security' %}"><span class="ico">{% icon 'settings' %}</span><span class="lbl">Sign-in Security</span></a>{% endif %}
       <div class="vx-group">Employee portal</div>

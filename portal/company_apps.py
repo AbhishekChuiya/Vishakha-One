@@ -19,6 +19,7 @@ APPLICATIONS = [
     ("ProcureGenie", ["Procuregenie"], "https://vishakhavendors.procuregenie.com/login", "Procurement", "Procurement", None),
     ("SAP Business One", [], "https://sapserver:8100/dispatcher/", "ERP & Finance", "SAP Business One", None),
     ("Shiksha", ["shiksha"], "https://shiksha.vishakha.live:5001/", "Learning", "Shiksha", "vishakha.png"),
+    ("Delta 4", ["delta4", "delta 4", "deltafour", "delta four"], "https://vishakha.deltafour.co/", "Operations", "Delta 4", "delta4.svg"),
 ]
 
 

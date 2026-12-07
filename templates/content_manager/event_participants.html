@@ -1,6 +1,6 @@
 {% extends 'content_manager/base.html' %}{% block content %}
 <div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:list' 'events' %}">← Events</a>
-  <h1>👥 Participants</h1><p>{{ event.title }} &mdash; {{ event.get_recurrence_display|lower }}. Reminder: {{ event.get_remind_before_minutes_display|lower }} ({{ event.get_remind_audience_display|lower }}).</p></div>
+  <h1>Participants</h1><p>{{ event.title }} &mdash; {{ event.get_recurrence_display|lower }}. Reminder: {{ event.get_remind_before_minutes_display|lower }} ({{ event.get_remind_audience_display|lower }}).</p></div>
   <a class="cm-btn cm-btn-secondary" href="?format=csv">Download CSV</a></div>
 {% for g in groups %}<section class="cm-card" style="margin-bottom:14px"><h2 style="font-size:1.1rem">{{ g.date|date:'l, d M Y' }} <small style="color:var(--muted)">&middot; {{ g.going|length }} going, {{ g.declined|length }} declined</small></h2>
   <div class="cm-people"><div><b>Going</b>{% for n, e in g.going %}<p>{{ n }} <small>{{ e }}</small></p>{% empty %}<p class="cm-muted">Nobody yet.</p>{% endfor %}</div>

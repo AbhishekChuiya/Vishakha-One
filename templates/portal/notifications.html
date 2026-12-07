@@ -8,7 +8,7 @@
 <article class="notice {{ notice.priority }}" style="{% if notice.employee_read %}background:var(--card);border-color:var(--line-2);{% endif %}"><span class="ico">{% icon 'megaphone' %}</span>
   <div style="flex:1;min-width:0"><b>{% if notice.priority == 'urgent' %}<span class="pill">{% trans "URGENT" %}</span> {% elif notice.priority == 'important' %}<span class="pill warn">{% trans "IMPORTANT" %}</span> {% endif %}{{ notice.title }}</b>
     <small>{% if notice.event_at %}{% icon 'calendar' 'sm' %} {{ notice.event_at|date:'d M Y, h:i A' }}{% endif %}{% if notice.event_location %} &middot; {% icon 'pin' 'sm' %} {{ notice.event_location }}{% endif %}</small>
-    {% if notice.summary %}<p>{{ notice.summary }}</p>{% endif %}{% if notice.body %}<p>{{ notice.body|linebreaksbr }}</p>{% endif %}
+    {% if notice.summary %}<p>{{ notice.summary }}</p>{% endif %}{% if notice.body and notice.body != notice.summary %}<p>{{ notice.body|linebreaksbr }}</p>{% endif %}
     <small>Published {{ notice.published_at|date:'d M Y, h:i A' }}</small></div>
   {% if not notice.employee_read %}<form method="post" action="{% url 'portal:notification_read' notice.pk %}">{% csrf_token %}<button type="submit" class="btn secondary sm">{% trans "Mark as read" %}</button></form>{% else %}<span class="pill ok">{% icon 'check' 'sm' %} Read</span>{% endif %}
 </article>

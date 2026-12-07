@@ -9,14 +9,14 @@
   };
   var root = document.documentElement;
   function csrf() {
+    var f = document.querySelector('input[name="csrfmiddlewaretoken"]');   // the token printed in the page always matches what the server expects
+    if (f && f.value) return f.value;
     var m = document.cookie.match(/(?:^|; )(?:[a-z_]*csrftoken)=([^;]+)/i);
-    if (m) return decodeURIComponent(m[1]);
-    var f = document.querySelector('input[name="csrfmiddlewaretoken"]');   // cookie unreadable: use the token printed in the page
-    return f ? f.value : "";
+    return m ? decodeURIComponent(m[1]) : "";
   }
-  function toast(text) {
+  function toast(text, ms) {
     var t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = text;
-    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2600);
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, ms || 2600);
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
 
@@ -211,7 +211,21 @@
   });
   $$("[data-ai-close]").forEach(function (b) { b.addEventListener("click", function () { if (ai) ai.hidden = true; }); });
   // ---- profile photo: choose a file and it uploads straight away ----
-  $$("input[data-autosubmit]").forEach(function (f) { f.addEventListener("change", function () { if (f.files && f.files.length && f.form) f.form.submit(); }); });
+  // Check the photo right here: wrong type or over 3 MB is explained straight away and nothing is uploaded.
+  function photoProblem(file) {
+    if (!file) return "";
+    if (!/^image\/(png|jpe?g|webp)$/i.test(file.type || "")) return "Please choose a JPG, PNG or WebP photo.";
+    if (file.size > 3 * 1024 * 1024) return "That photo is " + (file.size / 1048576).toFixed(1) + " MB. Please choose one smaller than 3 MB.";
+    return "";
+  }
+  $$('input[type="file"][name="photo"]').forEach(function (f) {
+    f.addEventListener("change", function () {
+      var msg = photoProblem(f.files && f.files[0]);
+      if (msg) { f.value = ""; toast(msg, 5200); return; }
+      if (f.hasAttribute("data-autosubmit") && f.files && f.files.length && f.form) f.form.submit();
+    });
+    if (f.form) f.form.addEventListener("submit", function (e) { var msg = photoProblem(f.files && f.files[0]); if (msg) { e.preventDefault(); toast(msg, 5200); } });
+  });
   // ---- grid / list layout toggle (remembered per page type) ----
   $$(".viewtoggle").forEach(function (group) {
     var btns = $$("button[data-view]", group); if (!btns.length) return;
@@ -279,6 +293,17 @@
         var n = btn.querySelector(".n"); if (n) n.textContent = d.count;
       }).catch(function (err) { toast(failText(err)); });
   });
+  // ---- recognition likes ----
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("button[data-award-like]"); if (!btn) return; e.preventDefault();
+    post("/recognition/" + btn.getAttribute("data-award-like") + "/like/")
+      .then(function (r) { if (!r.ok) return httpError(r); return r.json(); })
+      .then(function (d) {
+        if (!d.ok) { toast(d.error || "Could not update the like. Please try again."); return; }
+        btn.setAttribute("aria-pressed", d.liked ? "true" : "false");
+        var n = btn.querySelector(".n"); if (n) n.textContent = d.count;
+      }).catch(function (err) { toast(failText(err)); });
+  });
   // ---- back to top ----
   var top = $("#vx-totop");
   if (top) {
@@ -287,4 +312,56 @@
     top.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); });
   }
   $$("[data-prompt]").forEach(function (b) { b.addEventListener("click", function () { toast("Vishakha AI is not connected yet. It is coming soon."); }); });
+})();
+
+;(function(){try{var on=document.querySelector('.vx-nav .vx-link.on'),nav=document.querySelector('.vx-nav');if(on&&nav){var b=on.offsetTop+on.offsetHeight-nav.clientHeight+12;if(b>nav.scrollTop)nav.scrollTop=b;}}catch(e){}})();
+
+// ---- voice search (P1-38): speak, the words go into the search box and the search runs ----
+;(function () {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var hi = (document.documentElement.lang || "").slice(0, 2) === "hi";
+  var T = hi ? {label: "आवाज़ से खोजें", stop: "सुनना बंद करें", listen: "सुन रहे हैं… बोलिए", none: "कुछ सुनाई नहीं दिया। फिर कोशिश करें।",
+                denied: "माइक्रोफ़ोन की अनुमति दें (ब्राउज़र के एड्रेस बार में ताले का चिह्न)।", net: "आवाज़ खोज के लिए इंटरनेट चाहिए।", fail: "आवाज़ खोज अभी नहीं चल सकी।", insecure: "आवाज़ खोज केवल सुरक्षित (https) पेज पर चलती है।"}
+         : {label: "Search by voice", stop: "Stop listening", listen: "Listening… speak now", none: "I did not hear anything. Please try again.",
+            denied: "Please allow the microphone (the lock icon in the address bar).", net: "Voice search needs an internet connection.", fail: "Voice search could not start.", insecure: "Voice search only works on a secure (https) page."};
+  function say(text, ms) {
+    var t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); t.textContent = text;
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, ms || 2600);
+  }
+  if (!SR) return;                                        // Browsers without it (Firefox) simply do not show the button
+  var ICON = '<svg class="vi" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  var active = null;
+  function attach(form) {
+    var input = form.querySelector('input[type="search"], input[name="q"]');
+    if (!input || form.querySelector(".vx-mic")) return;
+    var btn = document.createElement("button"); btn.type = "button"; btn.className = "vx-mic"; btn.innerHTML = ICON;
+    btn.setAttribute("aria-label", T.label); btn.title = T.label; btn.setAttribute("aria-pressed", "false");
+    var kbd = form.querySelector(".vx-kbd"); if (kbd) form.insertBefore(btn, kbd); else input.insertAdjacentElement("afterend", btn);
+    btn.addEventListener("click", function () {
+      if (active) { active.stop(); return; }
+      if (!window.isSecureContext) { say(T.insecure, 4000); return; }
+      var rec = new SR(), got = "", quiet = null, cap = null;
+      rec.lang = hi ? "hi-IN" : "en-IN"; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+      rec.onstart = function () { active = rec; cap = setTimeout(function () { rec.stop(); }, 15000); btn.classList.add("on"); btn.setAttribute("aria-pressed", "true"); btn.setAttribute("aria-label", T.stop); say(T.listen, 3000); };
+      rec.onresult = function (e) {
+        var txt = ""; for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+        got = txt.trim(); input.value = got.slice(0, 120);
+        clearTimeout(quiet);
+        var last = e.results[e.results.length - 1];
+        if (last && last.isFinal) { rec.stop(); return; }                 // the browser decided they finished
+        quiet = setTimeout(function () { rec.stop(); }, 1300);            // otherwise stop after a short silence
+      };
+      rec.onerror = function (e) {
+        clearTimeout(quiet);
+        var m = e.error === "not-allowed" || e.error === "service-not-allowed" ? T.denied : e.error === "no-speech" || e.error === "aborted" ? (e.error === "aborted" ? "" : T.none) : e.error === "network" ? T.net : T.fail;
+        if (m) say(m, 4000);
+      };
+      rec.onend = function () {
+        clearTimeout(quiet); clearTimeout(cap); active = null; btn.classList.remove("on"); btn.setAttribute("aria-pressed", "false"); btn.setAttribute("aria-label", T.label);
+        if (got) { if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.submit(); }
+      };
+      try { rec.start(); } catch (err) { say(T.fail, 3000); }
+    });
+  }
+  document.querySelectorAll("#vx-q, .banner-form input[name=q]").forEach(function (i) { var f = i.closest("form"); if (f) attach(f); });
 })();

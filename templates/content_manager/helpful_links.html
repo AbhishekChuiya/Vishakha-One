@@ -1,6 +1,6 @@
 {% extends 'content_manager/base.html' %}{% load vone_ui %}{% block content %}
 <div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
-  <h1>🔗 Helpful links</h1>
+  <h1>Helpful links</h1>
   <p>These shortcuts appear in the bar under the header on every employee page. Lower order numbers come first. Use a page on this site (such as <code>/policies/</code>) or a full <code>https://</code> address.</p></div></div>
 {% if can_add %}<details class="cm-card cm-addbox"><summary class="cm-btn cm-btn-primary">+ Add a link</summary>
   <form method="post" class="cm-rowform">{% csrf_token %}<input type="hidden" name="action" value="add">

@@ -1,0 +1,17 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:recognition_admin' %}">← Recognitions</a>
+  <h1>{% if obj %}Edit recognition{% else %}Add recognition{% endif %}</h1><p>Only the name is required. Add a photo and a few lines about what they did if you like.</p></div></div>
+<form method="post" enctype="multipart/form-data" class="cm-card" novalidate>{% csrf_token %}
+  {% if form.errors %}<section class="cm-error-summary" role="alert"><b>Not saved. Please fix the following:</b><ul>{% for field in form %}{% for e in field.errors %}<li>{{ field.label }} – {{ e }}</li>{% endfor %}{% endfor %}{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></section>{% endif %}
+  <div class="cm-form-grid">
+    <div class="cm-field cm-wide{% if form.person_name.errors %} cm-has-error{% endif %}"><label for="{{ form.person_name.id_for_label }}">Name *</label>{{ form.person_name }}</div>
+    <div class="cm-field"><label for="{{ form.designation.id_for_label }}">Designation</label>{{ form.designation }}</div>
+    <div class="cm-field"><label for="{{ form.department.id_for_label }}">Department</label>{{ form.department }}</div>
+    <div class="cm-field cm-wide"><label for="{{ form.category.id_for_label }}">Award category</label>{{ form.category }}<small class="cm-help">For example Spot Reward, Kaizen Star / Process Improver.</small></div>
+    <div class="cm-field cm-wide"><label for="{{ form.description.id_for_label }}">Description</label>{{ form.description }}<small class="cm-help">Optional. What did they do?</small></div>
+    <div class="cm-field cm-wide{% if form.image.errors %} cm-has-error{% endif %}"><label for="{{ form.image.id_for_label }}">Photo</label>{% if obj and obj.image %}<img class="cm-thumb" src="{{ obj.image.url }}" alt="">{% endif %}{{ form.image }}<small class="cm-help">Optional. JPG or PNG, up to 5 MB. Without a photo the card shows a gold rosette.</small></div>
+    <div class="cm-field cm-wide"><label class="cm-radio">{{ form.is_published }} <span>Show to employees</span></label></div>
+  </div>
+  <div class="cm-form-footer"><button class="cm-btn cm-btn-primary" type="submit">Save</button> <a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:recognition_admin' %}">Cancel</a></div>
+</form>
+{% endblock %}

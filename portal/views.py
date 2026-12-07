@@ -48,6 +48,15 @@ def _thought_for_today():
     return item
 
 
+def _recent_awards(user):
+    """The latest recognition cards for the home page (never breaks the home page)."""
+    try:
+        from . import recognition
+        return recognition.decorate(recognition.published()[:3], user)
+    except Exception:
+        return []
+
+
 def home(request):
     from datetime import timedelta
     data = context()
@@ -76,6 +85,7 @@ def home(request):
         engage_open=_engage_open(request.user),
         bday=birthday_helpers.window(request.user, days=7),
         recognitions=Announcement.objects.visible().filter(category='recognition')[:6],
+        awards_recent=_recent_awards(request.user),
         portal_notices=notices, ticker_seconds=max(18, 14 * len(notices[:8])), has_urgent=any(n.priority == 'urgent' for n in notices),
         featured_policies=Resource.objects.visible().filter(kind='policy')[:3],
         gallery_photos=list(Announcement.objects.visible().filter(category='gallery').exclude(image='').order_by('-published_at')[:8]),
@@ -217,6 +227,8 @@ def profile(request):
                 messages.success(request, 'Your photo has been updated.')
                 return redirect('portal:profile')
             open_panel = 'photo'
+            for err in photo_form.errors.get('photo', []):
+                messages.error(request, err)          # shown even when the browser script is off
         elif action == 'remove_photo' and employee_profile:
             if employee_profile.photo:
                 employee_profile.photo.delete(save=False)

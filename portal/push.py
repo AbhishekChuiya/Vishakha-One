@@ -135,3 +135,48 @@ def send_due_notices():
         if notice_is_due(a):
             total += 1 if push_company_notice(a) else 0
     return total
+
+
+def send_test(user):
+    """Send one test to the person's own devices RIGHT NOW and say exactly what happened.
+
+    Returns {"ok": bool, "sent": n, "error": code, "detail": text}. Used by the "Send me a test" button so a
+    problem (missing library, blocked network, rejected keys) is shown instead of silently doing nothing.
+    """
+    from .models import PushSubscription
+    try:
+        from pywebpush import webpush, WebPushException
+    except ImportError:
+        return {"ok": False, "sent": 0, "error": "library", "detail": "pywebpush is not installed"}
+    data = json.dumps({"title": "Vishakha One test notification", "body": "Notifications are working on this device.",
+                       "url": "/profile/", "tag": "vone-test"}, ensure_ascii=False)
+    sent, problems = 0, []
+    for sub in PushSubscription.objects.filter(user=user):
+        try:
+            webpush(subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}}, data=data,
+                    vapid_private_key=settings.VONE_VAPID_PRIVATE_KEY, vapid_claims={"sub": settings.VONE_VAPID_SUBJECT},
+                    ttl=60 * 10, timeout=10)
+            sub.last_success_at = timezone.now()
+            sub.save(update_fields=["last_success_at"])
+            sent += 1
+        except WebPushException as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status in (404, 410):
+                sub.delete()
+                problems.append("expired")
+            else:
+                body = ""
+                try:
+                    body = (exc.response.text or "")[:160]
+                except Exception:
+                    pass
+                problems.append(f"push service said {status or '?'} {body}".strip())
+        except Exception as exc:          # network down, DNS, proxy, bad key format ...
+            problems.append(f"{type(exc).__name__}: {str(exc)[:160]}")
+    if sent:
+        return {"ok": True, "sent": sent}
+    kind = "expired" if problems and all(p == "expired" for p in problems) else "push_service"
+    if any(("Connection" in p or "Timeout" in p or "Max retries" in p or "Name or service" in p) for p in problems):
+        kind = "network"
+    logger.warning("Push test failed for user %s: %s", user.pk, "; ".join(problems))
+    return {"ok": False, "sent": 0, "error": kind, "detail": "; ".join(problems)[:300]}

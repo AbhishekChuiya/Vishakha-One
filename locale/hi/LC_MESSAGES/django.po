@@ -830,3 +830,103 @@ msgid ""
 msgstr ""
 "आज और आने वाले हफ़्तों में जन्मदिन मनाने वाले सहकर्मी। शुभकामना देने के लिए "
 "दिल पर टैप करें।"
+
+msgid "A few specific words about what someone did can make their week."
+msgstr ""
+"किसी ने क्या किया, इस बारे में कुछ खास शब्द उनका पूरा हफ़्ता बना सकते हैं।"
+
+msgid "All badges"
+msgstr "सभी बैज"
+
+msgid "Cancel"
+msgstr "रद्द करें"
+
+msgid "Cheer"
+msgstr "सराहें"
+
+msgid "Everyone"
+msgstr "सभी"
+
+msgid "Filter by badge"
+msgstr "बैज के अनुसार छानें"
+
+msgid "For me"
+msgstr "मेरे लिए"
+
+msgid "Given by me"
+msgstr "मेरी ओर से"
+
+msgid "Most recognised this month"
+msgstr "इस महीने सबसे ज़्यादा सराहे गए"
+
+msgid "Newer"
+msgstr "नए"
+
+msgid "Older"
+msgstr "पुराने"
+
+msgid "No recognitions yet. Be the first to say thank you!"
+msgstr "अभी कोई सराहना नहीं है। सबसे पहले धन्यवाद कहें!"
+
+msgid "Nobody has recognised you yet. Keep up the great work!"
+msgstr "अभी तक किसी ने आपको सराहा नहीं है। बढ़िया काम जारी रखें!"
+
+msgid "Nobody yet this month."
+msgstr "इस महीने अभी कोई नहीं।"
+
+msgid "Please fix the following:"
+msgstr "कृपया ये ठीक करें:"
+
+msgid "Post recognition"
+msgstr "सराहना पोस्ट करें"
+
+msgid "Recognise a colleague"
+msgstr "किसी सहकर्मी को सराहें"
+
+msgid "Recognition wall"
+msgstr "सराहना की दीवार"
+
+msgid "Rewards & Recognition"
+msgstr "पुरस्कार और सराहना"
+
+msgid "Say thank you to a colleague and celebrate great work across Vishakha."
+msgstr "किसी सहकर्मी को धन्यवाद कहें और विशाखा में अच्छे काम का जश्न मनाएँ।"
+
+msgid "Say thank you to a colleague."
+msgstr "किसी सहकर्मी को धन्यवाद कहें।"
+
+msgid "Show"
+msgstr "दिखाएँ"
+
+msgid "Type a name or Employee ID"
+msgstr "नाम या कर्मचारी आईडी लिखें"
+
+msgid "What are you recognising?"
+msgstr "आप किस बात की सराहना कर रहे हैं?"
+
+msgid "Who do you want to recognise?"
+msgstr "आप किसे सराहना चाहते हैं?"
+
+msgid "You can send up to %(daily_limit)s a day."
+msgstr "आप एक दिन में अधिकतम %(daily_limit)s सराहनाएँ भेज सकते हैं।"
+
+msgid "You have not recognised anyone yet."
+msgstr "आपने अभी तक किसी को नहीं सराहा है।"
+
+msgid "Your message"
+msgstr "आपका संदेश"
+
+msgid "Celebrating great work across Vishakha."
+msgstr "विशाखा में बेहतरीन काम का जश्न।"
+
+msgid "Designation"
+msgstr "पदनाम"
+
+msgid "Award Category"
+msgstr "पुरस्कार श्रेणी"
+
+msgid "Filter by award category"
+msgstr "पुरस्कार श्रेणी के अनुसार छानें"
+
+msgid "No recognitions have been added yet."
+msgstr "अभी तक कोई सराहना नहीं जोड़ी गई है।"

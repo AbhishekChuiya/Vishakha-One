@@ -1,6 +1,6 @@
 {% extends 'content_manager/base.html' %}{% block content %}
 <div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
-  <h1>🧩 Applications</h1>
+  <h1>Applications</h1>
   <p>Change the name, link, display order, visibility and logo of each application tile. Lower order numbers appear first. Use a sharp square logo (at least 256 × 256 px, up to 3 MB).</p></div></div>
 {% if can_add %}<details class="cm-card cm-addbox"><summary class="cm-btn cm-btn-primary">+ Add an application</summary>
   <form method="post" enctype="multipart/form-data" class="cm-rowform">{% csrf_token %}<input type="hidden" name="action" value="add">

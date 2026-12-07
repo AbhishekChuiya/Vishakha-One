@@ -1,6 +1,6 @@
 {% extends 'content_manager/base.html' %}{% block content %}
 <div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:list' 'activities' %}">← Polls, Quizzes &amp; Surveys</a>
-  <h1>📊 {{ act.title }}</h1><p>{{ act.get_kind_display }}{% if act.anonymous %} &middot; answers are anonymous{% endif %}{% if act.closes_at %} &middot; closes {{ act.closes_at|date:'d M Y, h:i A' }}{% endif %}</p></div>
+  <h1>{{ act.title }}</h1><p>{{ act.get_kind_display }}{% if act.anonymous %} &middot; answers are anonymous{% endif %}{% if act.closes_at %} &middot; closes {{ act.closes_at|date:'d M Y, h:i A' }}{% endif %}</p></div>
   <a class="cm-btn cm-btn-secondary" href="?format=csv">Download results (CSV)</a></div>
 <div class="cm-overview-grid" style="margin-bottom:18px">
   <div class="cm-overview-stat"><span>Participants</span><strong>{{ agg.total }}</strong></div>

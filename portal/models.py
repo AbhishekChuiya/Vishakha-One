@@ -147,3 +147,35 @@ class SecuritySettings(models.Model):
         self.pk = self.pk or 1
         super().save(*args, **kwargs)
         cache.delete("vone:security")
+
+
+class Award(models.Model):
+    """One recognition card on the Rewards & Recognition wall. Only administrators add these (Content Manager)."""
+    person_name = models.CharField("Name", max_length=150)
+    designation = models.CharField(max_length=150, blank=True)
+    department = models.CharField(max_length=100, blank=True)
+    category = models.CharField("Award category", max_length=100, blank=True, help_text="For example Spot Reward or Kaizen Star.")
+    description = models.TextField(blank=True, help_text="What the person did. Optional.")
+    image = models.ImageField(upload_to="content/recognition/", blank=True, help_text="Optional photo shown on the card.")
+    is_published = models.BooleanField(default=True, db_index=True, help_text="Untick to hide it from employees without deleting it.")
+    created_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+        verbose_name = "recognition"
+        verbose_name_plural = "recognitions"
+
+    def __str__(self):
+        return f"{self.person_name} ({self.category or 'recognition'})"
+
+
+class AwardLike(models.Model):
+    """An employee liking a recognition card. Likes are the only thing employees can do on the wall."""
+    user = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="+")
+    award = models.ForeignKey(Award, on_delete=models.CASCADE, related_name="likes")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "award"], name="unique_award_like")]

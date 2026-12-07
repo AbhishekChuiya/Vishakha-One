@@ -62,6 +62,9 @@ def push_test(request):
     devices = PushSubscription.objects.filter(user=request.user).count()
     if not devices:
         return JsonResponse({"ok": False, "error": "no_device"}, status=409)
-    push.send_to_users([request.user], "Vishakha One test notification",
-                       "Notifications are working on this device.", url="/profile/", tag="vone-test")
-    return JsonResponse({"ok": True, "devices": devices})
+    try:
+        result = push.send_test(request.user)
+    except Exception as exc:                 # always answer with JSON so the page can explain
+        return JsonResponse({"ok": False, "error": "server", "detail": f"{type(exc).__name__}: {str(exc)[:160]}"}, status=500)
+    result["devices"] = devices
+    return JsonResponse(result, status=200 if result["ok"] else 502)

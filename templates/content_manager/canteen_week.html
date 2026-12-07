@@ -1,7 +1,7 @@
 {% extends 'content_manager/base.html' %}{% load static %}
 {% block content %}
 <div class="cm-canteen">
-<div class="cm-canteen-head"><div><h1>🍽 Canteen Menu</h1><p>Fill in <b>this week</b> and <b>next week</b> together. Employees see only the current week; next week appears by itself when it begins. Holiday clears the day's menu.</p></div>
+<div class="cm-canteen-head"><div><h1>Canteen Menu</h1><p>Fill in <b>this week</b> and <b>next week</b> together. Employees see only the current week; next week appears by itself when it begins. Holiday clears the day's menu.</p></div>
 <nav class="cm-canteen-nav"><a class="cm-btn cm-btn-secondary" href="?week={{ previous|date:'Y-m-d' }}">← Earlier</a><a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:canteen_menu' %}">This week + next</a><a class="cm-btn cm-btn-secondary" href="?week={{ following|date:'Y-m-d' }}">Later →</a></nav></div>
 <section class="canteen-upload" aria-label="Fill the menu from a file">
 <div><h2>Fill from a file</h2><p>Download the sample (it already has this week's and next week's dates), fill in one row per day, then upload it. The form below is filled in for you to check. <strong>Nothing is saved until you press "Save menu".</strong></p></div>

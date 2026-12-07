@@ -57,6 +57,7 @@ Employees sign in with **Microsoft single sign-on** (Entra ID) or with Employee 
 <tr>
 <td><b>Usage reports</b> with Excel and CSV export<br><img src="docs/screenshots/12-usage-report.jpg" alt="Usage report"></td>
 <td><b>Send or schedule a notification</b><br><img src="docs/screenshots/14-send-notification.jpg" alt="Send notification"></td>
+<td><b>Rewards &amp; Recognition</b><br><img src="docs/screenshots/15-recognition.jpg" alt="Rewards and Recognition"></td>
 </tr>
 <tr>
 <td colspan="2"><b>Sign-in security</b> (lock-out, idle sign-out, unlock)<br><img src="docs/screenshots/13-security.jpg" alt="Sign-in security" width="600"></td>
@@ -73,6 +74,8 @@ Employees sign in with **Microsoft single sign-on** (Entra ID) or with Employee 
 - **Video Library**: link to YouTube, OneDrive, SharePoint and others; YouTube thumbnails are shown automatically.
 - **Events & Activities**: one-off and repeating events, Going / Not going, reminders.
 - **Polls, Quizzes & Surveys**: take part and see results.
+- **Voice search**: tap the microphone in the search box, speak, and the search runs when you stop talking (Chrome and Edge, English and Hindi).
+- **Rewards & Recognition**: a wall of recognition cards (name, designation, department, award category, short description, optional photo). Only administrators add them, in the Content Manager.
 - **Careers, New Joiners, Birthdays** (with likes), **Benefits & bank offers**, **Weekly canteen menu**.
 - **Search everything**: forgiving of typing mistakes, grouped by type, opens the exact item.
 - **Notifications**: in-app bell plus **browser push notifications** (Chrome, Edge, Firefox, Android).
@@ -203,7 +206,7 @@ The production setup is documented in [`deployment/SERVER_UPDATE_STEPS.md`](depl
 
 ## Status
 
-Phase 1 of the Vishakha One scope is in progress. Parked or planned: Rewards and Recognition, Vishakha AI assistant integration.
+Phase 1 of the Vishakha One scope is in progress. Planned: Vishakha AI assistant integration.
 
 ---
 

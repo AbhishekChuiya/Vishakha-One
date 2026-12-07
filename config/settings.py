@@ -175,6 +175,9 @@ MEDIA_URL = "media/"
 MEDIA_ROOT = Path(os.getenv("VONE_MEDIA_ROOT")) if os.getenv("VONE_MEDIA_ROOT") else BASE_DIR / "media"
 
 CSRF_FAILURE_VIEW = "portal.csrf_views.csrf_failure"
+# Own cookie names, so another app on the same address (for example Shiksha on localhost) can never clash with these.
+SESSION_COOKIE_NAME = os.getenv("VONE_SESSION_COOKIE_NAME", "vone_sessionid")
+CSRF_COOKIE_NAME = os.getenv("VONE_CSRF_COOKIE_NAME", "vone_csrftoken")
 
 LOGIN_URL = "/content-manager/login/"
 LOGIN_REDIRECT_URL = "/content-manager/"

@@ -91,3 +91,71 @@ button,[role=button],a{-webkit-tap-highlight-color:transparent}
   .apps:not(.list) .tile .soon{position:static;margin:0 auto 10px}
   .apps:not(.list) .tile::after{content:"";display:block;height:8px}
 }
+
+/* ---------- Rewards & Recognition ---------- */
+.award-bar{margin:18px 0 6px}
+.award-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:18px;margin-top:16px}
+.award-home{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.award{position:relative;display:flex;flex-direction:column;gap:14px;padding:20px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--card);box-shadow:var(--sh-1);overflow:hidden;transition:transform .18s,box-shadow .18s}
+.award::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--brand),#f2a33a)}
+@media (hover:hover){.award:hover{transform:translateY(-2px);box-shadow:var(--sh-2,var(--sh-1))}}
+.award-head{display:flex;gap:14px;align-items:center;padding-right:44px;min-height:56px}
+.award-av{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;overflow:hidden;color:#fff;font-weight:800;font-size:1.05rem;border:3px solid #f6dfa6;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.award-av img{width:100%;height:100%;object-fit:cover}
+.award-av.h1{background:linear-gradient(135deg,#f25a50,#c8202c)}.award-av.h2{background:linear-gradient(135deg,#fbbf24,#ea8a0c)}.award-av.h3{background:linear-gradient(135deg,#34d27b,#15803d)}.award-av.h4{background:linear-gradient(135deg,#60a5fa,#1d4ed8)}.award-av.h5{background:linear-gradient(135deg,#a78bfa,#6d28d9)}
+.award-who{min-width:0}
+.award-who h3{margin:0;font-size:1.1rem;line-height:1.25;color:var(--ink);overflow-wrap:anywhere}
+.award-who p{margin:3px 0 0;font-size:.88rem;line-height:1.35;color:var(--muted)}
+.award-medal{position:absolute;top:16px;right:14px;width:34px;height:40px}
+.award-cat{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;background:var(--brand-50);color:var(--brand);font-size:.82rem;font-weight:700;line-height:1.2}
+.award-cat svg{width:14px;height:14px}
+.award-text{margin:0;font-size:.95rem;line-height:1.6;color:var(--ink-2);flex:1;overflow-wrap:anywhere}
+.award-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--line-2);margin-top:auto}
+.award-foot time{font-size:.82rem;color:var(--muted)}
+.award-pager{display:flex;gap:10px;justify-content:center;margin-top:20px}
+@media (max-width:560px){.award-grid,.award-home{grid-template-columns:1fr}.award{padding:18px}}
+.cm-thumb{width:44px;height:44px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px}
+.cm-field textarea{font:inherit}
+
+/* Voice search button */
+.vx-mic{flex:none;display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;transition:background .15s,color .15s}
+.vx-mic:hover{background:var(--brand-50);color:var(--brand)}
+.vx-mic:focus-visible{outline:none;box-shadow:var(--ring)}
+.vx-mic .vi{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vx-mic.on{background:var(--brand);color:#fff;animation:vxmic 1.2s ease-in-out infinite}
+@keyframes vxmic{0%,100%{box-shadow:0 0 0 0 rgba(224,38,47,.45)}50%{box-shadow:0 0 0 9px rgba(224,38,47,0)}}
+@media (prefers-reduced-motion:reduce){.vx-mic.on{animation:none}}
+.banner-form .vx-mic{margin-right:2px}
+
+/* ---------- Consistency pass (update 30): spacing, type and overlap fixes on every screen ---------- */
+/* Sidebar: the list scrolls under a soft fade so items are never cut off behind the tip card; the tip hides on short windows */
+.vx-nav{padding-bottom:30px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent)}
+@media (max-height:860px){.vx-tip{display:none}.vx-nav{padding-bottom:12px;-webkit-mask-image:none;mask-image:none}}
+/* One rhythm below every page banner and for every filter / chip row */
+.vx-main .banner+*,.vx-main .vx-banner+*{margin-top:18px}
+.chips.hscroll,.vx-main .chips.award-bar{margin:18px 0 8px!important}
+.chips.hscroll .chip,.chips .chip{font-size:.9rem;padding:8px 16px;line-height:1.3}
+.toolbar{margin-top:18px!important}
+/* Section headings: icon sits at the top-left, title never wraps under it */
+.sec-head{align-items:flex-start;gap:12px}
+.sec-title{align-items:flex-start;gap:12px;min-width:0}
+.sec-title h2{margin:0;line-height:1.25}
+.sec-title p{margin:3px 0 0;font-size:.9rem;color:var(--muted)}
+.sec-ico{flex:none}
+/* Notices: the action never squeezes the title */
+.notice{align-items:flex-start;gap:14px}
+.notice p{margin:4px 0 0;line-height:1.5}
+@media (max-width:640px){.notice{flex-wrap:wrap}.notice>div{flex:1 1 calc(100% - 58px)!important}.notice>form,.notice>.pill{margin-left:58px}}
+/* Filters (New Joiners and similar) stack neatly on phones */
+@media (max-width:640px){.filters{display:grid;grid-template-columns:1fr 1fr;gap:12px}.filters label{min-width:0}.filters input,.filters select{min-width:0;width:100%}.filters .btn,.filters .chip{justify-content:center;width:100%}}
+/* Content Manager */
+.cm-top-title b{font-size:1rem}
+@media (max-width:520px){.cm-top-title b{font-size:.92rem}.cm-intro{gap:12px}.cm-intro .cm-btn{width:100%;justify-content:center}}
+.cm-intro h1{display:block}
+.cm-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0}
+.cm-filters input[type=search]{flex:1 1 240px;min-width:0}
+.cm-link-btn{background:none;border:0;padding:0;color:var(--brand);font:inherit;font-weight:700;cursor:pointer;margin-left:10px}
+.cm-link-btn:hover{text-decoration:underline}
+.cm-actions{white-space:nowrap}
+/* Never let the floating assistant button hide the last line of a page */
+.vx-main{padding-bottom:96px}

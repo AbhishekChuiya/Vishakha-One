@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
+{% include 'portal/_banner.html' with title='Rewards & Recognition' icon='award' eyebrow='Celebrate together' lead='Celebrating great work across Vishakha.' %}
+{% if categories %}<div class="chips award-bar" aria-label="{% trans 'Filter by award category' %}">
+  <a class="chip {% if not category %}on{% endif %}" href="?">{% trans "All" %}</a>
+  {% for c in categories %}<a class="chip {% if category == c %}on{% endif %}" href="?category={{ c|urlencode }}">{{ c }}</a>{% endfor %}
+</div>{% endif %}
+<section class="award-grid" aria-label="{% trans 'Rewards & Recognition' %}">
+  {% for a in awards %}{% include 'portal/_award_card.html' %}{% empty %}
+  <div class="empty">{% icon 'award' %}<p>{% trans "No recognitions have been added yet." %}</p></div>{% endfor %}
+</section>
+<div class="award-pager">{% if page > 1 %}<a class="btn secondary sm" href="?{% if category %}category={{ category|urlencode }}&{% endif %}page={{ page|add:'-1' }}">&larr; {% trans "Newer" %}</a>{% endif %}{% if more %}<a class="btn secondary sm" href="?{% if category %}category={{ category|urlencode }}&{% endif %}page={{ page|add:'1' }}">{% trans "Older" %} &rarr;</a>{% endif %}</div>
+{% endblock %}
