@@ -74,6 +74,9 @@ Employees sign in with **Microsoft single sign-on** (Entra ID) or with Employee 
 - **Video Library**: link to YouTube, OneDrive, SharePoint and others; YouTube thumbnails are shown automatically.
 - **Events & Activities**: one-off and repeating events, Going / Not going, reminders.
 - **Polls, Quizzes & Surveys**: take part and see results.
+- **Privacy notice and consent**: every employee accepts the privacy notice once (and again when it changes). Admins edit the English and Hindi text and download who accepted.
+- **Pinned updates**: admins can pin a news item to the top of Home and News.
+- **Spreadsheet downloads**: usage, most-opened content, polls and quizzes, event participants, recognitions and consent can all be downloaded as Excel or CSV.
 - **Voice search**: tap the microphone in the search box, speak, and the search runs when you stop talking (Chrome and Edge, English and Hindi).
 - **Rewards & Recognition**: a wall of recognition cards (name, designation, department, award category, short description, optional photo). Only administrators add them, in the Content Manager.
 - **Careers, New Joiners, Birthdays** (with likes), **Benefits & bank offers**, **Weekly canteen menu**.
@@ -119,8 +122,8 @@ pip install -r requirements.txt
 Create your settings file from the template (real `.env.*` files are git-ignored and must never be committed):
 
 ```bash
-copy .env.example .env.development      # Windows
-# cp .env.example .env.development      # macOS / Linux
+copy .env.example .env      # Windows
+# cp .env.example .env      # macOS / Linux
 ```
 
 Then set up the database and start the server:
@@ -211,3 +214,13 @@ Phase 1 of the Vishakha One scope is in progress. Planned: Vishakha AI assistant
 ---
 
 <div align="center">Built for Vishakha Group employees. Internal use.</div>
+
+
+## Hindi content entry and translation (P1-44)
+
+Every content form (news, circulars, documents, events, jobs, new joiners, thoughts, polls) has an optional **Hindi version** section
+(title, summary, and full text for announcements). Content Manager -> **Hindi translation** works like Project Shiksha: with
+`AUTO_TRANSLATE=local` (free, offline IndicTrans2; `pip install -r requirements-translate.txt`, `HF_TOKEN` in `.env`) the empty Hindi fields
+are filled automatically after content is saved, or on demand with **Translate everything that is missing now**. Hindi you type yourself is
+never overwritten. Employees who switch the portal to Hindi see the Hindi text where it exists, English otherwise.
+Run by hand: `python manage.py translate_pending`. Azure (`AUTO_TRANSLATE=azure`) and Google (`google`) engines are also supported.

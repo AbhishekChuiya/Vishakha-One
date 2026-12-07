@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 
 from .engagement import aggregate
+from .exports import table_response
 from .manager_views import allowed, manager_context
 from .models import Activity, ActivityAnswer, ActivityParticipation, ActivityResponse
 
@@ -40,24 +41,19 @@ def results(request, pk):
     average = None
     if act.kind == 'quiz':
         average = ActivityResponse.objects.filter(activity=act, max_score__gt=0).aggregate(a=Avg('score'))['a']
-    if request.GET.get('format') == 'csv':
-        return _csv(act, agg, people)
+    if request.GET.get('format') in ('csv', 'xlsx'):
+        return _export(act, request.GET['format'])
     data = manager_context(request)
     data.update(act=act, agg=agg, people=people, eligible=eligible, average=average,
                 rate=round(100 * agg['total'] / eligible) if eligible else 0)
     return render(request, 'content_manager/activity_results.html', data)
 
 
-def _csv(act, agg, people):
-    resp = HttpResponse(content_type='text/csv; charset=utf-8')
-    resp['Content-Disposition'] = f'attachment; filename="{act.get_kind_display().lower()}_{act.pk}_results.csv"'
-    resp.write('\ufeff')
-    w = csv.writer(resp)
+def _table(act):
     questions = list(act.questions.all())
     head = ([] if act.anonymous else ['Employee', 'Employee ID']) + (['Score', 'Out of'] if act.kind == 'quiz' else []) + [q.text for q in questions]
-    w.writerow([_safe(h) for h in head])
-    qs = ActivityResponse.objects.filter(activity=act).select_related('user', 'user__employee_profile').order_by('id')
-    for r in qs:
+    body = []
+    for r in ActivityResponse.objects.filter(activity=act).select_related('user', 'user__employee_profile').order_by('id'):
         given = {a.question_id: (a.option.text if a.option_id else a.text) for a in ActivityAnswer.objects.filter(response=r).select_related('option')}
         row = []
         if not act.anonymous:
@@ -66,5 +62,10 @@ def _csv(act, agg, people):
         if act.kind == 'quiz':
             row += [r.score, r.max_score]
         row += [given.get(q.pk, '') for q in questions]
-        w.writerow([_safe(c) for c in row])
-    return resp
+        body.append(row)
+    return head, body
+
+
+def _export(act, fmt):
+    head, body = _table(act)
+    return table_response(fmt, f'{act.get_kind_display().lower()}_{act.pk}_results', head, body, 'Results')

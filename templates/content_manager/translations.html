@@ -1,0 +1,28 @@
+{% extends 'content_manager/base.html' %}{% load vone_ui %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">&larr; Overview</a>
+  <h1>Hindi translation</h1><p>How much of the portal content already has a Hindi version. Anything missing is shown to employees in English.</p></div></div>
+<section class="cm-card">
+  <h3>Automatic translation {% if engine %}<span class="cm-status cm-published">ON &mdash; {{ engine }}</span>{% else %}<span class="cm-status cm-draft">OFF</span>{% endif %}</h3>
+  <p class="cm-help">Whenever content is saved, the Hindi title, summary and text are filled in automatically (only the empty ones &mdash; Hindi you wrote yourself is never changed). Please have a Hindi speaker glance over important notices.</p>
+  {% if status.state %}<div class="cm-card" style="background:var(--vx-soft,#f4f6fb);margin:12px 0"><b>Translator status:</b> <span class="cm-status {% if status.state == 'idle' %}cm-published{% else %}cm-draft{% endif %}">{{ status.state|title }}</span> &mdash; {{ status.message }} <small>({{ status.updated }})</small>
+    {% if status.state == "working" %}<meta http-equiv="refresh" content="10">{% endif %}
+    {% if status.error %}<pre style="white-space:pre-wrap;font-size:.8rem;margin:8px 0 0">{{ status.error }}</pre>{% endif %}</div>{% endif %}
+  {% if engine %}<form method="post" action="{% url 'content_manager:translations_run' %}">{% csrf_token %}<button class="cm-btn cm-btn-primary" type="submit">{% icon 'globe' %} Translate everything that is missing now</button></form>
+  {% else %}
+  <h4>Switch it on (free, runs on your own server &mdash; nothing is sent outside)</h4>
+  <ol class="cm-help">
+    <li>On the server run (about 2 GB, once; needs ~3 GB RAM): <code>pip install -r requirements-translate.txt</code></li>
+    <li>The model is free but &ldquo;gated&rdquo;: sign in (free) at <b>huggingface.co</b>, open <code>huggingface.co/ai4bharat/indictrans2-en-indic-dist-200M</code> and press <b>Agree and access repository</b>. Then go to Settings &rarr; Access Tokens &rarr; create a token of type <b>Read</b>.</li>
+    <li>Add these lines to the <code>.env</code> file and restart the application: <code>AUTO_TRANSLATE=local</code> and <code>HF_TOKEN=your_token</code>. (Keep the token private.)</li>
+    <li>Come back to this page and press &ldquo;Translate everything that is missing now&rdquo;.</li>
+  </ol>
+  <p class="cm-help">Prefer a cloud service? Use <code>AUTO_TRANSLATE=azure</code> with <code>TRANSLATOR_KEY</code> + <code>TRANSLATOR_REGION</code> (Azure AI Translator) or <code>AUTO_TRANSLATE=google</code> with <code>GOOGLE_TRANSLATE_KEY</code>. These send the text to Microsoft / Google.</p>
+  {% endif %}
+  <p class="cm-help">Or type it by hand: every content form has a <b>Hindi version</b> section &mdash; whatever you type there is kept.</p>
+</section>
+<section class="cm-card" style="margin-top:16px"><h3>Hindi coverage</h3>
+  <div class="cm-table-wrap"><table><thead><tr><th>Content</th><th>Items</th><th>Hindi</th></tr></thead><tbody>
+  {% for label, n, pct in rows %}<tr><td data-label="Content">{{ label }}</td><td data-label="Items">{{ n }}</td><td data-label="Hindi">{{ pct }}%</td></tr>{% empty %}<tr><td colspan="3" class="cm-empty">No content yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

@@ -87,7 +87,7 @@
       {% if messages %}{% for message in messages %}<div class="alert {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}{% endif %}
       {% block content %}{% endblock %}
     </main>
-    <footer class="vx-foot">&copy; Vishakha Group &middot; Vishakha One &middot; One company. One workplace.</footer>
+    <footer class="vx-foot">&copy; Vishakha Group &middot; Vishakha One &middot; One company. One workplace. &middot; <a href="{% url 'portal:privacy' %}">{% trans 'Privacy notice' %}</a></footer>
   </div>
 </div>
 <nav class="vx-bottom" aria-label="Quick navigation">

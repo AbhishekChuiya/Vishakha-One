@@ -365,3 +365,14 @@
   }
   document.querySelectorAll("#vx-q, .banner-form input[name=q]").forEach(function (i) { var f = i.closest("form"); if (f) attach(f); });
 })();
+
+// ---- count the first play of an uploaded video (P1-45) ----
+;(function () {
+  document.addEventListener("play", function (e) {
+    var v = e.target; if (!v || v.tagName !== "VIDEO" || !v.hasAttribute("data-track") || v.__counted) return;
+    v.__counted = true;
+    fetch("/csrf/", {credentials: "same-origin"}).then(function (r) { return r.json(); }).then(function (d) {
+      return fetch("/open/" + v.getAttribute("data-track") + "/", {method: "POST", credentials: "same-origin", headers: {"X-CSRFToken": d.token || d.csrfToken || ""}});
+    }).catch(function () {});
+  }, true);
+})();

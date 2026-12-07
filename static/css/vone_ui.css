@@ -512,7 +512,7 @@ html[lang="hi"] body{font-family:var(--font),"Nirmala UI","Noto Sans Devanagari"
 .mcard.prio-urgent{border:1.5px solid var(--brand);box-shadow:0 12px 30px -14px rgba(224,38,47,.55)}
 .mcard.prio-important{border:1.5px solid #e9b949;box-shadow:0 12px 30px -14px rgba(180,120,0,.45)}
 .prio-tag{align-self:flex-start;padding:2px 10px;border-radius:99px;font-size:.66rem;font-weight:800;letter-spacing:.08em}
-.prio-tag.urgent{background:var(--brand);color:#fff}.prio-tag.important{background:#fde68a;color:#7a4a00}
+.prio-tag.pinned{display:inline-flex;gap:4px;align-items:center;background:var(--brand-50);color:var(--brand)}.prio-tag.pinned svg{width:12px;height:12px}.prio-tag.urgent{background:var(--brand);color:#fff}.prio-tag.important{background:#fde68a;color:#7a4a00}
 /* ---- thought of the day ---- */
 .thought{display:flex;gap:16px;align-items:flex-start;margin:20px 0 0;padding:20px 22px;border-radius:var(--r);background:linear-gradient(135deg,#fff8e6,#fdecc0);border:1px solid #f0d28a;color:#4a3300}
 :root[data-theme="dark"] .thought{background:linear-gradient(135deg,#2b2110,#3a2b0e);border-color:#6d5214;color:#f6e7c0}

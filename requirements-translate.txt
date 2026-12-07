@@ -1,0 +1,7 @@
+# Optional: free, offline Hindi + Gujarati translation (AI4Bharat IndicTrans2, MIT licence). Needs ~3 GB RAM and ~2 GB disk.
+# Install on the server:  pip install -r requirements-translate.txt
+torch
+transformers>=4.40,<4.50
+sentencepiece
+sacremoses
+IndicTransToolkit

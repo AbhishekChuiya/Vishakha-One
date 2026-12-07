@@ -930,3 +930,33 @@ msgstr "पुरस्कार श्रेणी के अनुसार �
 
 msgid "No recognitions have been added yet."
 msgstr "अभी तक कोई सराहना नहीं जोड़ी गई है।"
+
+msgid "PINNED"
+msgstr "पिन किया गया"
+
+msgid "Privacy notice"
+msgstr "गोपनीयता सूचना"
+
+msgid "Review and accept"
+msgstr "पढ़ें और स्वीकार करें"
+
+msgid "I have read and understood this privacy notice."
+msgstr "मैंने यह गोपनीयता सूचना पढ़ और समझ ली है।"
+
+msgid "Accept and continue"
+msgstr "स्वीकार करें और आगे बढ़ें"
+
+msgid "Your data, your choices"
+msgstr "आपका डेटा, आपकी पसंद"
+
+msgid "What Vishakha One collects, why, and what you can do."
+msgstr "विशाखा वन क्या जानकारी लेता है, क्यों, और आप क्या कर सकते हैं।"
+
+msgid "One quick step"
+msgstr "बस एक छोटा कदम"
+
+msgid "Please read this once before you continue."
+msgstr "आगे बढ़ने से पहले कृपया इसे एक बार पढ़ें।"
+
+msgid "You accepted this notice on %(d)s."
+msgstr "आपने यह सूचना %(d)s को स्वीकार की थी।"

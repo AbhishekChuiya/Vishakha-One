@@ -3,7 +3,7 @@
   <h1>Rewards & Recognition</h1><p>Add the people you want to recognise. Each one appears as a card on the Rewards & Recognition page for all employees.</p></div>
   <a class="cm-btn cm-btn-primary" href="{% url 'content_manager:recognition_add' %}">+ Add recognition</a></div>
 <div class="cm-stats"><div class="cm-stat"><small>Total</small><b>{{ total }}</b></div><div class="cm-stat"><small>Hidden</small><b>{{ hidden_count }}</b></div></div>
-<form method="get" class="cm-filters"><input type="search" name="q" value="{{ query }}" placeholder="Search by name, department or category"><button class="cm-btn cm-btn-secondary" type="submit">Search</button></form>
+<form method="get" class="cm-filters"><input type="search" name="q" value="{{ query }}" placeholder="Search by name, department or category"><button class="cm-btn cm-btn-secondary" type="submit">Search</button><span class="cm-grow"></span><a class="cm-btn cm-btn-secondary" href="?q={{ query|urlencode }}&export=xlsx">Download Excel</a><a class="cm-btn cm-btn-secondary" href="?q={{ query|urlencode }}&export=csv">Download CSV</a></form>
 <div class="cm-table-wrap"><table><thead><tr><th>Name</th><th>Designation / Department</th><th>Category</th><th>Status</th><th>Action</th></tr></thead><tbody>
 {% for a in rows %}<tr><td data-label="Name">{% if a.image %}<img class="cm-thumb" src="{{ a.image.url }}" alt="">{% endif %}<strong>{{ a.person_name }}</strong>{% if a.description %}<br><small>{{ a.description|truncatechars:80 }}</small>{% endif %}</td>
 <td data-label="Designation / Department">{{ a.designation }}{% if a.designation and a.department %}<br>{% endif %}<small>{{ a.department }}</small></td><td data-label="Category">{{ a.category }}</td>

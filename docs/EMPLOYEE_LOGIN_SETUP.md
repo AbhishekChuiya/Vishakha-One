@@ -15,14 +15,14 @@ This update adds employee authentication to the complete Vishakha One portal.
 
 ## 1. Prepare the local environment
 
-If this is a fresh checkout, copy `.env.example` to `.env.development` and replace `DJANGO_SECRET_KEY` with a long random development-only value. Keep `.env.development` private; it is ignored by Git. Install dependencies if required:
+If this is a fresh checkout, copy `.env.example` to `.env` and replace `DJANGO_SECRET_KEY` with a long random development-only value. Keep `.env` private; it is ignored by Git. Install dependencies if required:
 
 ```powershell
-Copy-Item .env.example .env.development
+Copy-Item .env.example .env
 python -m pip install -r requirements.txt
 ```
 
-If your existing local `.env.development` is already configured, keep using it.
+If your existing local `.env` is already configured, keep using it.
 
 ## 2. Apply the database migration
 

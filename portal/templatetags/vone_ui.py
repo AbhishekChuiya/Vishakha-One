@@ -147,3 +147,14 @@ def get_item(mapping, key):
         return mapping.get(key, "")
     except AttributeError:
         return ""
+
+
+@register.filter
+def loc(obj, field):
+    """The Hindi text of a content field when the portal is in Hindi and a Hindi version exists, otherwise the English text.
+    Use as {{ item|loc:"title" }}."""
+    from django.utils.translation import get_language
+    en = getattr(obj, field, '') or ''
+    if (get_language() or 'en').startswith('hi'):
+        return getattr(obj, field + '_hi', '') or en
+    return en

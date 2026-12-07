@@ -1,0 +1,16 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
+  <h1>Privacy &amp; Consent</h1><p>The privacy notice every employee accepts once. This is a starting text: please have Legal review it before you rely on it.</p></div>
+  <div class="cm-actions-row"><a class="cm-btn cm-btn-secondary" href="?export=xlsx">Download Excel</a> <a class="cm-btn cm-btn-secondary" href="?export=csv">Download CSV</a></div></div>
+<div class="cm-stats"><div class="cm-stat"><small>Notice version</small><b>{{ notice.version }}</b></div><div class="cm-stat"><small>Accepted</small><b>{{ accepted }}</b></div><div class="cm-stat"><small>Not yet</small><b>{{ pending }}</b></div><div class="cm-stat"><small>Active employees</small><b>{{ total }}</b></div></div>
+<form method="post" class="cm-card" novalidate>{% csrf_token %}
+  {% if form.errors %}<section class="cm-error-summary" role="alert"><b>Not saved. Please fix the following:</b><ul>{% for field in form %}{% for e in field.errors %}<li>{{ field.label }} – {{ e }}</li>{% endfor %}{% endfor %}</ul></section>{% endif %}
+  <div class="cm-form-grid">
+    <div class="cm-field cm-wide"><label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>{{ form.title }}</div>
+    <div class="cm-field cm-wide"><label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>{{ form.body }}</div>
+    <div class="cm-field cm-wide"><label for="{{ form.body_hi.id_for_label }}">{{ form.body_hi.label }}</label>{{ form.body_hi }}</div>
+    <div class="cm-field cm-wide"><label class="cm-radio">{{ form.ask_again }} <span>{{ form.ask_again.label }}</span></label><small class="cm-help">{{ form.ask_again.help_text }}</small></div>
+  </div>
+  <div class="cm-form-footer"><button class="cm-btn cm-btn-primary" type="submit">Save</button></div>
+</form>
+{% endblock %}

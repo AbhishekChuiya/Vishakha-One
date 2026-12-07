@@ -60,11 +60,13 @@ class VideoLibraryPageTests(TestCase):
         html = self.client.get("/videos/").content.decode()
         yt = self.card(html, "Safety induction")
         self.assertIn("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", yt)
-        self.assertIn('href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer"', yt)
+        pk = re.search(r'href="/open/(\d+)/" target="_blank" rel="noopener noreferrer"', yt).group(1)       # opens through the counter ...
+        self.assertRedirects(self.client.get(f"/open/{pk}/"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ", fetch_redirect_response=False)  # ... then on to YouTube
         self.assertIn("playbadge", yt); self.assertIn("YouTube", yt)
         od = self.card(html, "Plant tour")
         self.assertNotIn("ytimg", od); self.assertIn("playbadge", od); self.assertIn("OneDrive", od)
-        self.assertIn('href="https://1drv.ms/v/s!plant" target="_blank"', od)
+        pk = re.search(r'href="/open/(\d+)/" target="_blank"', od).group(1)
+        self.assertRedirects(self.client.get(f"/open/{pk}/"), "https://1drv.ms/v/s!plant", fetch_redirect_response=False)
 
     def test_uploaded_cover_is_used_for_onedrive_videos(self):
         Resource.objects.filter(pk=self.od.pk).update(cover_image="content/resource_covers/plant.jpg")

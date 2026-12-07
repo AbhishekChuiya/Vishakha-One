@@ -203,7 +203,7 @@ class UsageTests(Base):
         self.assertIn('spreadsheetml', x['Content-Type'])
         from openpyxl import load_workbook
         wb = load_workbook(io.BytesIO(x.content))
-        self.assertEqual(wb.sheetnames, ['Summary', 'By section', 'By day', 'Top news', 'Page views'])
+        self.assertEqual(wb.sheetnames, ['Summary', 'By section', 'By day', 'Most opened content', 'Page views'])
 
     def test_report_is_admin_only(self):
         c = Client(); c.force_login(person('91000026', roles.APPROVER_ROLE))

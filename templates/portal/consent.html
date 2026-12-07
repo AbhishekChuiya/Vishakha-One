@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
+{% include 'portal/_banner.html' with title='Privacy notice' icon='lock' eyebrow='One quick step' lead='Please read this once before you continue.' %}
+<form method="post" class="card privacy-card" novalidate>{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+  <h2>{{ notice.title }}</h2><div class="privacy-text">{{ text|linebreaks }}</div>
+  {% if error %}<div class="perr" role="alert">{{ error }}</div>{% endif %}
+  <label class="consent-check"><input type="checkbox" name="agree"> <span>{% trans "I have read and understood this privacy notice." %}</span></label>
+  <div class="prow"><button class="btn" type="submit">{% trans "Accept and continue" %}</button></div>
+</form>
+{% endblock %}

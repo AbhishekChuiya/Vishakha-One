@@ -78,8 +78,14 @@
 
 {% elif section == 'careers' %}
 {% include 'portal/_banner.html' with title='Internal Careers' icon='briefcase' eyebrow='Grow with Vishakha' lead='Open positions across the group. Apply internally.' search_action=request.path placeholder='Search title, department or location…' %}
-<section class="sec" style="margin-top:22px"><div class="rows">
-  {% for job in items %}<div class="row"><span class="ico">{% icon 'briefcase' %}</span><div style="flex:1;min-width:0"><b>{{ job.title }}</b><p>{{ job.summary|truncatechars:180 }}</p><div class="chips" style="margin-top:8px">{% if job.department %}<span class="pill grey">{{ job.department }}</span>{% endif %}{% if job.location %}<span class="pill grey">{% icon 'pin' 'sm' %} {{ job.location }}</span>{% endif %}{% if job.employment_type %}<span class="pill grey">{{ job.employment_type }}</span>{% endif %}{% if job.deadline %}<span class="pill warn">Apply by {{ job.deadline|date:'d M Y' }}</span>{% endif %}</div></div>{% if job.apply_url %}<a class="btn sm" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply {% icon 'external' 'sm' %}</a>{% endif %}</div>
+<form class="filters" method="get" action="{% url 'portal:section' 'careers' %}">
+  <label>{% trans "Department" %}<select name="department"><option value="">{% trans "All departments" %}</option>{% for value in job_departments %}<option value="{{ value }}" {% if selected_department == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+  <label>{% trans "Location" %}<select name="location"><option value="">{% trans "All locations" %}</option>{% for value in job_locations %}<option value="{{ value }}" {% if selected_location == value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></label>
+  {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+  <button class="btn sm" type="submit">{% trans "Apply filters" %}</button><a class="chip" href="{% url 'portal:section' 'careers' %}">{% trans "Reset" %}</a>
+</form>
+<section class="sec"><div class="rows">
+  {% for job in items %}<div class="row"><span class="ico">{% icon 'briefcase' %}</span><div style="flex:1;min-width:0"><b>{{ job|loc:"title" }}</b><p>{{ job|loc:"summary"|truncatechars:180 }}</p><div class="chips" style="margin-top:8px">{% if job.department %}<span class="pill grey">{{ job.department }}</span>{% endif %}{% if job.location %}<span class="pill grey">{% icon 'pin' 'sm' %} {{ job.location }}</span>{% endif %}{% if job.employment_type %}<span class="pill grey">{{ job.employment_type }}</span>{% endif %}{% if job.deadline %}<span class="pill warn">Apply by {{ job.deadline|date:'d M Y' }}</span>{% endif %}</div></div>{% if job.apply_url %}<a class="btn sm" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply {% icon 'external' 'sm' %}</a>{% endif %}</div>
   {% empty %}<div class="empty">{% icon 'briefcase' %}<p>{% trans "No openings are published right now. Check back soon." %}</p></div>{% endfor %}
 </div></section>
 

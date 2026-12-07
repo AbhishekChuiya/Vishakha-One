@@ -1,6 +1,6 @@
 from django.db.models import Q, Case, When, Value, IntegerField
-from django.http import Http404, HttpResponseBadRequest
-from django.shortcuts import render
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib.auth.decorators import login_required
 from django.urls import reverse
 from urllib.parse import quote
@@ -21,9 +21,9 @@ NAV = [
 
 
 def by_priority(qs):
-    """Urgent first, then important, then the rest; newest first inside each group."""
+    """Pinned first, then urgent, then important, then the rest; newest first inside each group."""
     return qs.annotate(_prio=Case(When(priority='urgent', then=Value(0)), When(priority='important', then=Value(1)),
-                                  default=Value(2), output_field=IntegerField())).order_by('_prio', '-published_at', '-pk')
+                                  default=Value(2), output_field=IntegerField())).order_by('-is_pinned', '_prio', '-published_at', '-pk')
 
 
 def context():
@@ -161,7 +161,17 @@ def section(request, slug):
         if q:
             data['items'] = data['items'].filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(department__icontains=q))
     elif slug == 'careers':
-        data['items'] = JobOpening.objects.visible().filter(Q(deadline__isnull=True) | Q(deadline__gte=timezone.localdate()))
+        open_jobs = JobOpening.objects.visible().filter(Q(deadline__isnull=True) | Q(deadline__gte=timezone.localdate()))
+        data['items'] = open_jobs
+        department = request.GET.get('department', '').strip()[:120]
+        location = request.GET.get('location', '').strip()[:120]
+        data.update(job_departments=list(open_jobs.exclude(department='').order_by('department').values_list('department', flat=True).distinct()),
+                    job_locations=list(open_jobs.exclude(location='').order_by('location').values_list('location', flat=True).distinct()),
+                    selected_department=department, selected_location=location)
+        if department:
+            data['items'] = data['items'].filter(department=department)
+        if location:
+            data['items'] = data['items'].filter(location=location)
         if q:
             data['items'] = data['items'].filter(Q(title__icontains=q) | Q(department__icontains=q) | Q(location__icontains=q))
     elif slug == 'joiners':
@@ -535,3 +545,33 @@ def birthday_like(request, pk):
     if not created:
         obj.delete()
     return JsonResponse({'ok': True, 'liked': created, 'count': BirthdayLike.objects.filter(birthday=person, year=today.year).count()})
+
+
+SECTION_FOR_KIND = {'policy': 'Policies', 'document': 'Documents', 'brochure': 'Brochures & Brand', 'presentation': 'Brochures & Brand', 'brand': 'Brochures & Brand',
+                    'bank_benefit': 'Benefits & Offers', 'benefit': 'Benefits & Offers', 'guidance': 'Benefits & Offers'}
+
+
+def _log_open(request, item):
+    """Count one open of a document, video or brochure. Never breaks the open itself."""
+    try:
+        from .models import PageView
+        profile = getattr(request.user, 'employee_profile', None)
+        eid = getattr(profile, 'employee_id', '') or request.user.get_username()
+        section = 'Video Library' if item.is_video else SECTION_FOR_KIND.get(item.kind, 'Documents')
+        PageView.objects.create(user=request.user, employee_id=str(eid)[:32], path=f'/open/{item.pk}/'[:200], section=section, ref=f'resource:{item.pk}',
+                                mobile='mobi' in request.META.get('HTTP_USER_AGENT', '').lower())
+    except Exception:
+        pass
+
+
+def open_resource(request, pk):
+    """GET: count the open and send the person to the document or link. POST: count a video played in the page."""
+    from contenthub.models import Resource
+    item = get_object_or_404(Resource.objects.visible(), pk=pk)
+    _log_open(request, item)
+    if request.method == 'POST':
+        return HttpResponse(status=204)
+    target = item.file.url if (item.file and request.GET.get('dl')) else item.access_url
+    if not target:
+        raise Http404()
+    return redirect(target)

@@ -11,7 +11,7 @@
 <form method="post" enctype="multipart/form-data" class="cm-editor" novalidate>{% csrf_token %}<div class="cm-editor-note">Your content will appear on the employee portal only after an authorized approver approves it.</div>
 {% if form.non_field_errors %}<div class="cm-error-box">{{ form.non_field_errors }}</div>{% endif %}
 <div class="cm-form-grid">
-{% for field in form %}{% if field.name != 'is_published' %}
+{% for field in form %}{% if field.name != 'is_published' and field.name != 'title_hi' and field.name != 'summary_hi' and field.name != 'body_hi' %}
 <div class="cm-field {% if field.name == 'summary' or field.name == 'body' %}cm-wide{% endif %}{% if field.name == 'published_at' or field.name == 'display_order' %} cm-advanced-field{% endif %}">
 <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="cm-required">*</span>{% endif %}</label>
 {{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
@@ -19,6 +19,8 @@
 {% if field.name == 'file' %}<p class="cm-upload-name" data-preview-for="{{ field.auto_id }}" aria-live="polite"></p>{% endif %}
 {% for error in field.errors %}<div class="cm-error">{{ error }}</div>{% endfor %}
 </div>{% endif %}{% endfor %}</div>
+<details class="cm-advanced cm-hindi" {% if form.title_hi.value or form.summary_hi.value or form.body_hi.value %}open{% endif %}><summary>Hindi version (optional)</summary><p>Leave empty to have it translated automatically (Content Manager &rarr; Hindi translation). Type here only if you want your own Hindi wording.</p>
+<div class="cm-form-grid">{% for field in form %}{% if field.name == 'title_hi' or field.name == 'summary_hi' or field.name == 'body_hi' %}<div class="cm-field cm-wide"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="cm-error">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div></details>
 {% if formset %}{% include 'content_manager/_questions.html' %}{% elif questions_locked %}<div class="cm-editor-note" style="margin-top:18px">People have already taken part, so the questions are locked to keep the results meaningful. To change the questions, archive this one and create a new one.</div>{% endif %}
 <details class="cm-advanced"><summary>Advanced options (schedule and display order)</summary><p>Use these only when you need to schedule content or change its order.</p><div id="cm-advanced-fields"></div></details>
 <div class="cm-form-footer"><a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:list' slug %}">Cancel</a><button class="cm-btn cm-btn-secondary" type="submit" name="save_action" value="draft">💾 Save draft</button>{% if can_submit %}<button class="cm-btn cm-btn-primary" type="submit" name="save_action" value="submit">📨 Submit for approval</button>{% endif %}{% if can_publish %}<button class="cm-btn cm-btn-secondary" type="submit" name="save_action" value="schedule">🗓 Schedule (IST)</button><button class="cm-btn cm-btn-primary" type="submit" name="save_action" value="publish" data-confirm-publish="true">🚀 Publish now</button>{% endif %}</div>

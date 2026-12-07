@@ -23,7 +23,7 @@ SECTION_LABELS = {
     "documents": "Documents", "videos": "Video Library", "collateral": "Brochures & Brand", "bookmarks": "My Bookmarks",
     "careers": "Careers", "birthdays": "Birthdays", "joiners": "New Joiners", "canteen-menu": "Canteen Menu", "services": "Employee Services",
     "benefits": "Benefits & Offers", "help": "Help & support", "profile": "My profile", "notifications": "Notifications",
-    "engage": "Polls, Quizzes & Surveys", "recognition": "Rewards & Recognition", "search": "Search",
+    "engage": "Polls, Quizzes & Surveys", "recognition": "Rewards & Recognition", "privacy": "Privacy notice", "search": "Search",
 }
 DETAIL = re.compile(r"^/(news|engage)/(\d+)/?$")
 

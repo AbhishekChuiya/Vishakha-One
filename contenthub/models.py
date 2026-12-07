@@ -15,6 +15,8 @@ class PublishedQuerySet(models.QuerySet):
 class ContentBase(models.Model):
     title = models.CharField(max_length=220)
     summary = models.TextField(blank=True)
+    title_hi = models.CharField('Title in Hindi', max_length=400, blank=True, help_text='Optional. Filled in automatically by Translate; you can edit it.')
+    summary_hi = models.TextField('Summary in Hindi', blank=True)
     APPROVAL_CHOICES = [
         ('draft', 'Draft'), ('pending', 'Pending approval'),
         ('approved', 'Approved'), ('rejected', 'Changes requested'),
@@ -54,11 +56,13 @@ class Announcement(ContentBase):
     image = models.ImageField(upload_to='content/announcements/', blank=True)
     attachment = models.FileField(upload_to='content/announcement_files/', blank=True, help_text='Optional document to attach, for example the circular itself (PDF or Office file, up to 10 MB).')
     body = models.TextField(blank=True)
+    body_hi = models.TextField('Full text in Hindi', blank=True)
     event_at = models.DateTimeField(null=True, blank=True, help_text='Optional event date and time (local timezone).')
     event_location = models.CharField(max_length=180, blank=True, help_text='Optional venue or location.')
     PRIORITY_CHOICES = [('normal', 'Normal'), ('important', 'Important'), ('urgent', 'Urgent')]
     priority = models.CharField(max_length=12, choices=PRIORITY_CHOICES, default='normal', db_index=True)
     expires_at = models.DateTimeField(null=True, blank=True, help_text='Optional. Announcement disappears automatically after this time.')
+    is_pinned = models.BooleanField(default=False, db_index=True, help_text='Pin to the top of the home page and the news page.')
     push_sent_at = models.DateTimeField(null=True, blank=True, editable=False)
 
 

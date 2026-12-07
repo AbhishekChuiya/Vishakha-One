@@ -13,7 +13,7 @@ class ActivityForm(FriendlyForm):
     class Meta:
         model = Activity
         fields = ('title', 'kind', 'summary', 'anonymous', 'results_visibility', 'show_correct_answers', 'closes_at',
-                  'is_published', 'published_at', 'display_order')
+                  'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

@@ -17,15 +17,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 import os
 from dotenv import load_dotenv
 
+# One settings file for everything: ".env" in the project folder. (Old per-environment files such as ".env.development" are still read
+# if there is no ".env", so nothing breaks while you switch over.) VONE_ENV defaults to "development"; the server sets it to
+# "production" in its service file.
+load_dotenv(BASE_DIR / ".env", override=False)
 VONE_ENV = os.getenv("VONE_ENV", "development").lower()
 
 if VONE_ENV not in ("development", "staging", "production"):
     raise ValueError(f"Invalid environment: {VONE_ENV}")
 
-load_dotenv(
-    BASE_DIR / f".env.{VONE_ENV}",
-    override=False,
-)
+if not (BASE_DIR / ".env").exists():
+    load_dotenv(BASE_DIR / f".env.{VONE_ENV}", override=False)
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
@@ -37,7 +39,7 @@ DEBUG = os.getenv("DJANGO_DEBUG", "false").lower() == "true"
 
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "").split(",")
+    for host in os.getenv("DJANGO_ALLOWED_HOSTS", "*" if VONE_ENV == "development" else "").split(",")
     if host.strip()
 ]
 
@@ -83,6 +85,7 @@ MIDDLEWARE = [
     'employees.middleware.EmployeePortalAccessMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'portal.usage.UsageMiddleware',
+    'portal.consent.ConsentMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -296,3 +299,12 @@ if DEBUG and VONE_ENV == "development" and not (VONE_VAPID_PUBLIC_KEY and VONE_V
 # The usual evening snacks. Shown on days marked "Regular snacks" so admins never have to type them.
 # Set to an empty value in the environment to show only the words "Regular snacks".
 VONE_REGULAR_SNACKS = os.getenv("VONE_REGULAR_SNACKS", "Maggie, Bhel, Sandwich").strip()
+
+
+# Privacy notice and consent (P1-49): signed-in employees must accept the current notice once. Off while running the test suite
+# (the consent tests switch it on) and can be turned off with VONE_REQUIRE_CONSENT=0.
+import sys as _sys
+VONE_REQUIRE_CONSENT = os.getenv("VONE_REQUIRE_CONSENT", "0" if "test" in _sys.argv else "1") == "1"
+
+# Folder for the translator's status/log files (Hindi translation page).
+VAR_DIR = Path(os.getenv('VONE_VAR_DIR') or BASE_DIR)

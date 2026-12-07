@@ -2,8 +2,8 @@
 <article class="detail">
   <a class="back" href="{% url 'portal:engage' %}">{% icon 'arrow-left' 'sm' %} Polls, Quizzes &amp; Surveys</a>
   <div class="d-meta"><span class="pill">{{ act.get_kind_display }}</span>{% if act.anonymous %}<span class="pill grey">{% trans "Anonymous" %}</span>{% endif %}{% if act.closes_at %}<span>{% if closed %}Closed {% else %}Closes {% endif %}{{ act.closes_at|date:'d M Y, h:i A' }}</span>{% endif %}</div>
-  <h1>{{ act.title }}</h1>
-  {% if act.summary %}<p class="d-lead">{{ act.summary }}</p>{% endif %}
+  <h1>{{ act|loc:"title" }}</h1>
+  {% if act.summary %}<p class="d-lead">{{ act|loc:"summary" }}</p>{% endif %}
 
   {% if participated %}
     <div class="alert success">{% icon 'award' %}<div><b>{% trans "Thank you, you have taken part." %}</b>{% if mine %} Your score: <b>{{ mine.score }} / {{ mine.max_score }}</b>.{% endif %}</div></div>

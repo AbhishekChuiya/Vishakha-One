@@ -7,6 +7,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.cache import never_cache
 
+from .exports import table_response
 from .manager_views import allowed, manager_context
 from .models import Event, EventRSVP
 
@@ -23,17 +24,13 @@ def participants(request, pk):
         profile = getattr(r.user, 'employee_profile', None)
         return (r.user.get_full_name() or r.user.get_username(), profile.employee_id if profile else r.user.get_username())
 
-    if request.GET.get('format') == 'csv':
-        resp = HttpResponse(content_type='text/csv; charset=utf-8')
-        resp['Content-Disposition'] = f'attachment; filename="event_{event.pk}_participants.csv"'
-        resp.write('\ufeff')
-        w = csv.writer(resp)
-        w.writerow(['Event', 'Date', 'Employee', 'Employee ID', 'Answer', 'Updated'])
+    fmt = request.GET.get('format')
+    if fmt in ('csv', 'xlsx'):
+        body = []
         for r in rows:
             name, emp = label(r)
-            safe = lambda s: ("'" + s) if str(s).lstrip().startswith(('=', '+', '-', '@')) else s
-            w.writerow([safe(event.title), r.occurrence.isoformat(), safe(name), emp, r.get_status_display(), r.updated_at.strftime('%Y-%m-%d %H:%M')])
-        return resp
+            body.append([event.title, r.occurrence.isoformat(), name, emp, r.get_status_display(), r.updated_at.strftime('%Y-%m-%d %H:%M')])
+        return table_response(fmt, f'event_{event.pk}_participants', ['Event', 'Date', 'Employee', 'Employee ID', 'Answer', 'Updated'], body, 'Participants')
     groups = {}
     for r in rows:
         g = groups.setdefault(r.occurrence, {'date': r.occurrence, 'going': [], 'declined': []})

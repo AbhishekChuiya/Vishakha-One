@@ -106,13 +106,13 @@ class AnnouncementForm(FriendlyForm):
 
     class Meta:
         model = Announcement
-        fields = ('title', 'category', 'summary', 'body', 'image', 'attachment', 'event_at', 'event_location', 'priority', 'expires_at', 'is_published', 'published_at', 'display_order')
+        fields = ('title', 'category', 'summary', 'body', 'image', 'attachment', 'event_at', 'event_location', 'priority', 'is_pinned', 'expires_at', 'title_hi', 'summary_hi', 'body_hi', 'is_published', 'published_at', 'display_order')
 
 
 class ResourceForm(FriendlyForm):
     class Meta:
         model = Resource
-        fields = ('title', 'kind', 'department', 'summary', 'cover_image', 'file', 'external_url', 'expires_at', 'is_published', 'published_at', 'display_order')
+        fields = ('title', 'kind', 'department', 'summary', 'cover_image', 'file', 'external_url', 'expires_at', 'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -140,7 +140,7 @@ class ResourceForm(FriendlyForm):
 class JobOpeningForm(FriendlyForm):
     class Meta:
         model = JobOpening
-        fields = ('title', 'department', 'location', 'employment_type', 'apply_url', 'deadline', 'summary', 'is_published', 'published_at', 'display_order')
+        fields = ('title', 'department', 'location', 'employment_type', 'apply_url', 'deadline', 'summary', 'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
 
 
 class NewJoinerForm(FriendlyForm):
@@ -158,7 +158,7 @@ class NewJoinerForm(FriendlyForm):
 
     class Meta:
         model = NewJoiner
-        fields = ('employee_name', 'designation', 'department', 'location', 'joining_date', 'photo', 'introduction_document', 'title', 'summary', 'is_published', 'published_at', 'display_order')
+        fields = ('employee_name', 'designation', 'department', 'location', 'joining_date', 'photo', 'introduction_document', 'title', 'summary', 'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
 
 
 class EventForm(FriendlyForm):
@@ -182,13 +182,13 @@ class EventForm(FriendlyForm):
     class Meta:
         model = Event
         fields = ('title', 'starts_at', 'location', 'meeting_link', 'summary', 'image', 'recurrence', 'recurrence_until',
-                  'remind_before_minutes', 'remind_audience', 'is_published', 'published_at', 'display_order')
+                  'remind_before_minutes', 'remind_audience', 'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
 
 
 class DailyThoughtForm(FriendlyForm):
     class Meta:
         model = DailyThought
-        fields = ('title', 'author', 'show_on', 'summary', 'is_published', 'published_at', 'display_order')
+        fields = ('title', 'author', 'show_on', 'summary', 'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

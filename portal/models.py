@@ -179,3 +179,56 @@ class AwardLike(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "award"], name="unique_award_like")]
+
+
+DEFAULT_PRIVACY_TITLE = "Your privacy on Vishakha One"
+DEFAULT_PRIVACY_BODY = """Vishakha One is the employee app of Vishakha Group. This notice explains what we collect when you use it, why, and what your choices are.
+
+What we collect
+- Your name, employee ID, company e-mail address, and the profile photo you choose to add.
+- Which pages and documents you open, when, and on what kind of device (phone or computer), so we can see which content is useful.
+- Your answers to polls, quizzes and event invitations, and the push notification settings of your browser if you allow them.
+
+Why we collect it
+- To sign you in and show you the right content.
+- To send notices and reminders you asked for.
+- To improve the app and report overall usage to the company.
+
+Who can see it
+- Only authorised administrators of Vishakha One. Your data is not sold or shared outside the company, except with service providers who run the app for us under agreement.
+
+How long we keep it
+- Usage records are kept for a limited period and then removed. Your account stays while you are an employee.
+
+Your choices
+- You can turn browser notifications off at any time in your browser settings.
+- You can ask HR to correct your details, or to explain what is held about you.
+
+By continuing you confirm that you have read this notice."""
+
+
+class PrivacyNotice(models.Model):
+    """The privacy notice employees accept. Raising the version asks everyone to accept again."""
+    title = models.CharField(max_length=150, default=DEFAULT_PRIVACY_TITLE)
+    body = models.TextField(default=DEFAULT_PRIVACY_BODY, help_text="English text.")
+    body_hi = models.TextField(blank=True, help_text="Optional Hindi text. Shown when the portal is in Hindi.")
+    version = models.PositiveIntegerField(default=1)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    @classmethod
+    def current(cls):
+        obj = cls.objects.order_by("id").first()
+        return obj or cls.objects.create()
+
+
+class ConsentRecord(models.Model):
+    """One employee accepting one version of the privacy notice."""
+    user = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="+")
+    version = models.PositiveIntegerField()
+    accepted_at = models.DateTimeField(auto_now_add=True)
+    language = models.CharField(max_length=5, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "version"], name="unique_consent_per_version")]
+        ordering = ["-accepted_at"]

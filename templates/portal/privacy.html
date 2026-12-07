@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
+{% include 'portal/_banner.html' with title='Privacy notice' icon='lock' eyebrow='Your data, your choices' lead='What Vishakha One collects, why, and what you can do.' %}
+<article class="card privacy-card"><h2>{{ notice.title }}</h2><div class="privacy-text">{{ text|linebreaks }}</div>
+  <p class="muted">{% if accepted %}{% blocktrans with d=accepted.accepted_at|date:"d M Y" %}You accepted this notice on {{ d }}.{% endblocktrans %}{% else %}<a class="btn" href="{% url 'portal:consent' %}">{% trans "Review and accept" %}</a>{% endif %}</p></article>
+{% endblock %}

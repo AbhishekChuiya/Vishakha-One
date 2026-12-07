@@ -17,6 +17,7 @@ from django.views.decorators.http import require_POST
 
 from portal import lockout
 from portal.models import LoginAttempt, PageView, SecuritySettings
+from .exports import table_response
 from .manager_views import manager_context
 from .models import Announcement
 from .roles import ADMIN_ROLE
@@ -76,16 +77,25 @@ def _usage(request):
     mobile = qs.filter(mobile=True).count()
     by_section = list(qs.values('section').annotate(views=Count('id'), people=Count('employee_id', distinct=True)).order_by('-views'))
     daily = list(qs.annotate(d=TruncDate('at')).values('d').annotate(views=Count('id'), people=Count('employee_id', distinct=True)).order_by('d'))
-    news_ids = {}
-    top_refs = list(qs.exclude(ref='').values('ref').annotate(views=Count('id'), people=Count('employee_id', distinct=True)).order_by('-views')[:10])
+    top_refs = list(qs.exclude(ref='').values('ref').annotate(views=Count('id'), people=Count('employee_id', distinct=True)).order_by('-views')[:15])
+    ids = {'news': set(), 'resource': set(), 'engage': set()}
     for row in top_refs:
         kind, _, pk = row['ref'].partition(':')
-        if kind == 'news' and pk.isdigit():
-            news_ids[row['ref']] = int(pk)
-    titles = dict(Announcement.objects.filter(pk__in=news_ids.values()).values_list('pk', 'title'))
+        if kind in ids and pk.isdigit():
+            ids[kind].add(int(pk))
+    from .models import Activity, Resource
+    names = {'news': dict(Announcement.objects.filter(pk__in=ids['news']).values_list('pk', 'title')),
+             'resource': {r.pk: (r.title, r.get_kind_display()) for r in Resource.objects.filter(pk__in=ids['resource'])},
+             'engage': dict(Activity.objects.filter(pk__in=ids['engage']).values_list('pk', 'title'))}
+    labels = {'news': 'News', 'engage': 'Poll / quiz / survey'}
     for row in top_refs:
-        pk = news_ids.get(row['ref'])
-        row['title'] = titles.get(pk, row['ref']) if pk else row['ref']
+        kind, _, pk = row['ref'].partition(':')
+        pk = int(pk) if pk.isdigit() else None
+        hit = names.get(kind, {}).get(pk)
+        if kind == 'resource' and hit:
+            row['title'], row['kind'] = hit
+        else:
+            row['title'], row['kind'] = (hit or row['ref']), labels.get(kind, '')
     top_users = list(qs.values('employee_id').annotate(views=Count('id'), last=Max('at')).order_by('-views')[:15])
     names = {}
     from employees.models import EmployeeProfile
@@ -155,7 +165,7 @@ def _export_usage(data, fmt):
             s.column_dimensions[col[0].column_letter].width = min(48, max(12, max(len(str(c.value or '')) for c in col) + 2))
     sheet('By section', ['Section', 'Page views', 'People'], [[_safe(r['section']), r['views'], r['people']] for r in data['by_section']])
     sheet('By day', ['Date', 'Page views', 'People'], [[r['d'].strftime('%Y-%m-%d'), r['views'], r['people']] for r in data['daily']])
-    sheet('Top news', ['Item', 'Page views', 'People'], [[_safe(r['title']), r['views'], r['people']] for r in data['top_refs']])
+    sheet('Most opened content', ['Item', 'Type', 'Views', 'People'], [[_safe(r['title']), r['kind'], r['views'], r['people']] for r in data['top_refs']])
     sheet('Page views', raw_head, raw)
     buf = io.BytesIO()
     wb.save(buf)
@@ -290,6 +300,12 @@ def recognition_admin(request):
     q = (request.GET.get('q') or '').strip()
     if q:
         qs = qs.filter(Q(person_name__icontains=q) | Q(department__icontains=q) | Q(category__icontains=q) | Q(description__icontains=q))
+    fmt = request.GET.get('export')
+    if fmt in ('csv', 'xlsx'):
+        from django.db.models import Count as _C
+        body = [[timezone.localtime(a.created_at).strftime('%Y-%m-%d'), a.person_name, a.designation, a.department, a.category, a.description, a.likes_n, 'Yes' if a.is_published else 'No']
+                for a in qs.annotate(likes_n=_C('likes'))[:EXPORT_LIMIT]]
+        return table_response(fmt, 'vishakha_one_recognitions', ['Date added', 'Name', 'Designation', 'Department', 'Award category', 'Description', 'Likes', 'Visible to employees'], body, 'Recognitions')
     ctx = manager_context(request)
     ctx.update({'rows': qs[:200], 'query': q, 'total': Award.objects.count(), 'hidden_count': Award.objects.filter(is_published=False).count(), 'page': 'recognition_admin'})
     return render(request, 'content_manager/recognition_admin.html', ctx)
@@ -333,3 +349,80 @@ def recognition_delete(request, pk):
         a.delete()
         messages.success(request, 'Recognition deleted.')
     return redirect('content_manager:recognition_admin')
+
+
+# ------------------------------------------------------------------ privacy notice and consent (admin only)
+class PrivacyForm(forms.ModelForm):
+    ask_again = forms.BooleanField(required=False, label='Ask everyone to accept again', help_text='Tick this after a real change to the notice. Everyone is shown it again at their next visit.')
+
+    class Meta:
+        from portal.models import PrivacyNotice as _P
+        model = _P
+        fields = ['title', 'body', 'body_hi']
+        labels = {'title': 'Heading', 'body': 'Notice (English)', 'body_hi': 'Notice (Hindi, optional)'}
+        widgets = {'body': forms.Textarea(attrs={'rows': 16}), 'body_hi': forms.Textarea(attrs={'rows': 12})}
+
+
+@admin_required
+def privacy_admin(request):
+    from employees.models import EmployeeProfile
+    from portal.models import ConsentRecord, PrivacyNotice
+    notice = PrivacyNotice.current()
+    fmt = request.GET.get('export')
+    if fmt in ('csv', 'xlsx'):
+        recs = ConsentRecord.objects.select_related('user', 'user__employee_profile').order_by('-accepted_at')[:EXPORT_LIMIT]
+        body = [[getattr(getattr(r.user, 'employee_profile', None), 'employee_id', '') or r.user.get_username(), r.user.get_full_name() or r.user.get_username(),
+                 r.version, timezone.localtime(r.accepted_at).strftime('%Y-%m-%d %H:%M'), r.language] for r in recs]
+        return table_response(fmt, 'vishakha_one_consent', ['Employee ID', 'Name', 'Notice version', 'Accepted on (IST)', 'Language'], body, 'Consent')
+    form = PrivacyForm(request.POST or None, instance=notice)
+    if request.method == 'POST' and form.is_valid():
+        saved = form.save(commit=False)
+        if form.cleaned_data.get('ask_again'):
+            saved.version = notice.version + 1
+        saved.updated_by = request.user
+        saved.save()
+        messages.success(request, 'Privacy notice saved. Everyone will be asked to accept it again.' if form.cleaned_data.get('ask_again') else 'Privacy notice saved.')
+        return redirect('content_manager:privacy_admin')
+    total = EmployeeProfile.objects.filter(is_active=True, user__is_active=True).count()
+    accepted = ConsentRecord.objects.filter(version=notice.version, user__employee_profile__is_active=True, user__is_active=True).count()
+    ctx = manager_context(request)
+    ctx.update({'form': form, 'notice': notice, 'total': total, 'accepted': accepted, 'pending': max(total - accepted, 0), 'page': 'privacy_admin'})
+    return render(request, 'content_manager/privacy_admin.html', ctx)
+
+
+# ---------------------------------------------------------------- Hindi translation (same model as Project Shiksha)
+@admin_required
+def translations(request):
+    """Status, the Translate button and how much content already has Hindi."""
+    from . import translation
+    ctx = manager_context(request)
+    ctx.update({'engine': translation.auto_engine(), 'status': translation.get_status(), 'rows': translation.coverage(), 'page': 'translations'})
+    return render(request, 'content_manager/translations.html', ctx)
+
+
+@admin_required
+@require_POST
+def translation_run(request):
+    """Start translating every empty Hindi field in the background."""
+    from . import translation
+    name = translation.auto_engine()
+    if not name:
+        messages.error(request, "Translation is switched off. Add AUTO_TRANSLATE=local to the .env file and restart (see the steps on this page).")
+        return redirect('content_manager:translations')
+    try:
+        cls = translation.ENGINES[name]
+        if hasattr(cls, 'check'):
+            cls.check()                       # quick: is it installed? (the model itself loads in the background)
+        else:
+            cls()                             # cloud engines: fails fast when the key is missing
+    except translation.TranslationError as exc:
+        messages.error(request, str(exc))
+        return redirect('content_manager:translations')
+    except Exception as exc:
+        messages.error(request, 'The translator could not start: %s' % str(exc)[:200])
+        return redirect('content_manager:translations')
+    if translation.start_background():
+        messages.success(request, 'Translation started in the background. The status box below updates by itself; the percentages go up as it finishes.')
+    else:
+        messages.info(request, 'The translator is already working - see the status box below.')
+    return redirect('content_manager:translations')

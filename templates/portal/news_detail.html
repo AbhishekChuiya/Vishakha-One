@@ -2,11 +2,11 @@
 <article class="detail">
   <a class="back" href="{% url 'portal:section' 'news' %}">{% icon 'arrow-left' 'sm' %} Back to News &amp; Announcements</a>
   <div class="d-meta"><span class="pill">{{ item.get_category_display }}</span>{% if item.priority == 'urgent' %}<span class="prio-tag urgent">{% trans "URGENT" %}</span>{% elif item.priority == 'important' %}<span class="prio-tag important">{% trans "IMPORTANT" %}</span>{% endif %}<time datetime="{{ item.published_at|date:'c' }}">{{ item.published_at|date:'d M Y' }}</time></div>
-  <h1>{{ item.title }}</h1>
-  {% if item.summary %}<p class="d-lead">{{ item.summary }}</p>{% endif %}
+  <h1>{{ item|loc:"title" }}</h1>
+  {% if item.summary %}<p class="d-lead">{{ item|loc:"summary" }}</p>{% endif %}
   {% if item.event_at or item.event_location %}<div class="d-event">{% if item.event_at %}{% icon 'calendar' 'sm' %} {{ item.event_at|date:'D, d M Y, h:i A' }}{% endif %}{% if item.event_location %} &middot; {{ item.event_location }}{% endif %}</div>{% endif %}
-  {% if item.image %}<figure class="d-img"><img src="{{ item.image.url }}" alt="{{ item.title }}"></figure>{% endif %}
-  {% if item.body %}<div class="d-body">{{ item.body|linebreaks }}</div>{% endif %}
+  {% if item.image %}<figure class="d-img"><img src="{{ item.image.url }}" alt="{{ item|loc:"title" }}"></figure>{% endif %}
+  {% if item.body %}<div class="d-body">{{ item|loc:"body"|linebreaks }}</div>{% endif %}
   {% if item.attachment %}<a class="d-file" href="{{ item.attachment.url }}" target="_blank" rel="noopener noreferrer" download>{% icon 'file' %}<span><b>{{ item.attachment.name|cut:'content/announcement_files/' }}</b><small>{% trans "Open or download the attached document" %}</small></span>{% icon 'download' %}</a>{% endif %}
 </article>
 {% endblock %}

@@ -1,10 +1,10 @@
 {% load vone_ui i18n %}<article id="event-{{ i.event.pk }}" class="evcard {% if i.my_status == 'going' %}going{% elif i.my_status == 'declined' %}declined{% endif %}">
   <span class="date"><b>{{ i.start|date:'d' }}</b><small>{{ i.start|date:'M' }}</small></span>
   <div class="ev-main">
-    <h3>{{ i.event.title }}</h3>
+    <h3>{{ i.event|loc:"title" }}</h3>
     <p class="ev-when">{{ i.start|date:'D, d M' }} &middot; {{ i.start|date:'h:i A' }}{% if i.event.location %} &middot; {{ i.event.location }}{% endif %}</p>
     <div class="ev-tags">{% if i.event.recurrence != 'none' %}<span class="pill grey">{% icon 'clock' 'sm' %} {{ i.event.get_recurrence_display }}</span>{% endif %}{% if i.going %}<span class="pill ok">{{ i.going }} going</span>{% endif %}{% if i.my_status == 'going' %}<span class="pill ok">{% trans "You are going" %}</span>{% elif i.my_status == 'declined' %}<span class="pill warn">{% trans "You declined" %}</span>{% endif %}</div>
-    {% if i.event.summary %}<p class="ev-sum">{{ i.event.summary|truncatechars:140 }}</p>{% endif %}
+    {% if i.event.summary %}<p class="ev-sum">{{ i.event|loc:"summary"|truncatechars:140 }}</p>{% endif %}
   </div>
   <div class="ev-acts">
     {% if i.event.meeting_link %}<a class="btn sm secondary" href="{{ i.event.meeting_link }}" target="_blank" rel="noopener noreferrer">Join link {% icon 'external' 'sm' %}</a>{% endif %}

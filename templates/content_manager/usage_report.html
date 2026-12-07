@@ -34,8 +34,8 @@
 <div class="cm-two">
   <div class="cm-table-wrap"><table><caption class="cm-cap">Most used sections</caption><thead><tr><th>Section</th><th>Views</th><th>People</th></tr></thead><tbody>
     {% for r in by_section %}<tr><td data-label="Section">{{ r.section }}</td><td data-label="Views">{{ r.views }}</td><td data-label="People">{{ r.people }}</td></tr>{% endfor %}</tbody></table></div>
-  <div class="cm-table-wrap"><table><caption class="cm-cap">Most read news and polls</caption><thead><tr><th>Item</th><th>Views</th><th>People</th></tr></thead><tbody>
-    {% for r in top_refs %}<tr><td data-label="Item">{{ r.title }}</td><td data-label="Views">{{ r.views }}</td><td data-label="People">{{ r.people }}</td></tr>{% empty %}<tr><td colspan="3" class="cm-empty">No single item has been opened yet.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="cm-table-wrap"><table><caption class="cm-cap">Most opened news, documents, videos and polls</caption><thead><tr><th>Item</th><th>Type</th><th>Views</th><th>People</th></tr></thead><tbody>
+    {% for r in top_refs %}<tr><td data-label="Item">{{ r.title }}</td><td data-label="Type">{{ r.kind }}</td><td data-label="Views">{{ r.views }}</td><td data-label="People">{{ r.people }}</td></tr>{% empty %}<tr><td colspan="4" class="cm-empty">No single item has been opened yet.</td></tr>{% endfor %}</tbody></table></div>
 </div>
 
 <div class="cm-table-wrap cm-report-block"><table><caption class="cm-cap">Most active people</caption><thead><tr><th>Employee ID</th><th>Name</th><th>Views</th><th>Last visit</th></tr></thead><tbody>
