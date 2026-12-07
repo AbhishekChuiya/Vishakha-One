@@ -22,6 +22,7 @@ staticfiles/
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Tests and tooling
 .coverage
@@ -52,3 +53,7 @@ db_backup_*.sqlite3
 
 # Local push keys
 .vapid_dev.json
+
+# Translator runtime files
+translation.log
+translation_status.json

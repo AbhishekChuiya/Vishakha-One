@@ -17,17 +17,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 import os
 from dotenv import load_dotenv
 
-# One settings file for everything: ".env" in the project folder. (Old per-environment files such as ".env.development" are still read
-# if there is no ".env", so nothing breaks while you switch over.) VONE_ENV defaults to "development"; the server sets it to
-# "production" in its service file.
-load_dotenv(BASE_DIR / ".env", override=False)
+# Two settings files, both git-ignored:
+#   .env             - your PC (VONE_ENV defaults to "development")
+#   .env.production  - the server (the service sets VONE_ENV=production; variables set by systemd win over this file)
+# (An old ".env.development" is still read on a PC that has no ".env".)
 VONE_ENV = os.getenv("VONE_ENV", "development").lower()
 
 if VONE_ENV not in ("development", "staging", "production"):
     raise ValueError(f"Invalid environment: {VONE_ENV}")
 
-if not (BASE_DIR / ".env").exists():
-    load_dotenv(BASE_DIR / f".env.{VONE_ENV}", override=False)
+_env_files = [".env", ".env.development"] if VONE_ENV == "development" else [f".env.{VONE_ENV}"]
+for _name in _env_files:
+    if (BASE_DIR / _name).exists():
+        load_dotenv(BASE_DIR / _name, override=False)
+        break
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/

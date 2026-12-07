@@ -122,7 +122,7 @@ pip install -r requirements.txt
 Create your settings file from the template (real `.env.*` files are git-ignored and must never be committed):
 
 ```bash
-copy .env.example .env      # Windows
+copy .env.example .env      # Windows  (your PC; the server uses .env.production - see deployment/production.env.example)
 # cp .env.example .env      # macOS / Linux
 ```
 
