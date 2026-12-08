@@ -102,3 +102,30 @@ document.addEventListener('DOMContentLoaded', () => {
   const add = box.querySelector('[data-add-question]'); if (add) add.addEventListener('click', () => { shown = Math.min(shown + 1, qs.length); refresh(); });
   refresh(); sync();
 });
+
+
+// ---- bulk select: tick rows (shift-click ticks a range), act on all ticked items ----
+document.addEventListener('DOMContentLoaded', () => {
+  const bar = document.querySelector('[data-bulk]'); if (!bar) return;
+  const items = Array.from(document.querySelectorAll('[data-bulk-item]'));
+  const all = document.querySelector('[data-bulk-all]');
+  const count = bar.querySelector('[data-bulk-count]');
+  let last = null;
+  const refresh = () => {
+    const ticked = items.filter(i => i.checked);
+    count.textContent = ticked.length; bar.hidden = ticked.length === 0;
+    items.forEach(i => { const tr = i.closest('tr'); if (tr) tr.classList.toggle('is-selected', i.checked); });
+    if (all) { all.checked = ticked.length > 0 && ticked.length === items.length; all.indeterminate = ticked.length > 0 && ticked.length < items.length; }
+  };
+  items.forEach((i, n) => i.addEventListener('click', e => {
+    if (e.shiftKey && last !== null) { const [a, b] = [Math.min(last, n), Math.max(last, n)]; for (let k = a; k <= b; k++) items[k].checked = i.checked; }
+    last = n; refresh();
+  }));
+  if (all) all.addEventListener('change', () => { items.forEach(i => { i.checked = all.checked; }); refresh(); });
+  const clear = bar.querySelector('[data-bulk-clear]'); if (clear) clear.addEventListener('click', () => { items.forEach(i => { i.checked = false; }); refresh(); });
+  bar.addEventListener('submit', e => {
+    const btn = e.submitter; const msg = btn && btn.getAttribute('data-confirm');
+    if (msg && !window.confirm(msg)) e.preventDefault();
+  });
+  refresh();
+});

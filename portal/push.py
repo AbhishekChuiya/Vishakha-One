@@ -33,50 +33,100 @@ def endpoint_allowed(endpoint):
     return parts.scheme == "https" and bool(host) and any(host.endswith(s) for s in ALLOWED_ENDPOINT_SUFFIXES)
 
 
+ATTEMPTS = 3                  # tries per device before giving up on a message
+WORKERS = 8                   # devices contacted in parallel
+RETRY_NOTICE_LIMIT = 3        # a company notice that reached nobody is re-queued this many times
+
+
+def _push_once(info, data, ttl):
+    """One device, with retries for the failures that are usually temporary. Returns (outcome, detail): ok / gone / mismatch / failed."""
+    import time
+    from pywebpush import webpush, WebPushException
+    last = ""
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            webpush(subscription_info=info, data=data, vapid_private_key=settings.VONE_VAPID_PRIVATE_KEY,
+                    vapid_claims={"sub": settings.VONE_VAPID_SUBJECT}, ttl=ttl, timeout=10,
+                    headers={"Urgency": "high"})      # "high" = deliver now, even when the device is idle or saving battery
+            return "ok", ""
+        except WebPushException as exc:
+            response = getattr(exc, "response", None)
+            status = getattr(response, "status_code", None)
+            text = ""
+            try:
+                text = (response.text or "").lower()
+            except Exception:
+                pass
+            if status in (404, 410):          # the browser dropped this subscription
+                return "gone", str(status)
+            if status == 403 and ("correspond" in text or "vapid" in text):
+                return "mismatch", text[:120]
+            last = f"{status or '?'} {text[:120]}".strip()
+            if status is not None and status < 500 and status not in (408, 429):
+                return "failed", last           # a refusal that retrying cannot fix
+            wait = 1.5 * attempt
+            try:
+                wait = min(10.0, float(response.headers.get("Retry-After"))) if response is not None and response.headers.get("Retry-After") else wait
+            except (TypeError, ValueError):
+                pass
+        except Exception as exc:               # timeout, DNS, connection reset: worth another go
+            last = f"{type(exc).__name__}: {str(exc)[:120]}"
+            wait = 1.5 * attempt
+        if attempt < ATTEMPTS:
+            time.sleep(wait)
+    return "failed", last
+
+
 def _deliver(subscription_ids, payload):
-    """Send one payload to the given subscriptions. Runs in a worker thread (or inline when VONE_PUSH_SYNC)."""
+    """Send one payload to the given subscriptions. Returns (sent, attempted). Runs in a worker thread (or inline when VONE_PUSH_SYNC)."""
+    from concurrent.futures import ThreadPoolExecutor
     from .models import PushSubscription
     try:
-        from pywebpush import webpush, WebPushException
+        import pywebpush  # noqa: F401
     except ImportError:  # library not installed on this machine
         logger.warning("Push skipped: pywebpush is not installed.")
-        return 0
-    sent = 0
+        return 0, 0
     data = json.dumps(payload, ensure_ascii=False)
-    for sub in PushSubscription.objects.filter(pk__in=subscription_ids):
-        try:
-            webpush(
-                subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
-                data=data,
-                vapid_private_key=settings.VONE_VAPID_PRIVATE_KEY,
-                vapid_claims={"sub": settings.VONE_VAPID_SUBJECT},
-                ttl=60 * 60 * 24,
-                timeout=10,
-            )
+    subs = list(PushSubscription.objects.filter(pk__in=subscription_ids))
+    infos = [{"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}} for sub in subs]
+    with ThreadPoolExecutor(max_workers=min(WORKERS, max(1, len(subs)))) as pool:
+        results = list(pool.map(lambda info: _push_once(info, data, 60 * 60 * 24), infos))
+    sent, failed = 0, []
+    for sub, (outcome, detail) in zip(subs, results):
+        if outcome == "ok":
             sub.last_success_at = timezone.now()
             sub.save(update_fields=["last_success_at"])
             sent += 1
-        except WebPushException as exc:
-            status = getattr(getattr(exc, "response", None), "status_code", None)
-            if status in (404, 410):          # the browser dropped this subscription
-                sub.delete()
-            else:
-                logger.warning("Push failed for subscription %s: %s", sub.pk, exc)
-        except Exception as exc:               # never let one bad device stop the rest
-            logger.warning("Push error for subscription %s: %s", sub.pk, exc)
-    return sent
+        elif outcome == "gone":
+            sub.delete()
+        elif outcome == "mismatch":
+            # Registered with a different push key than the server uses now. The browser registers again by itself on the next page load.
+            logger.warning("Push key mismatch for subscription %s: removing it so the device can register again.", sub.pk)
+            sub.delete()
+        else:
+            failed.append(f"{sub.pk}: {detail}")
+    if failed:
+        logger.warning("Push: %s of %s devices not reached (%s)", len(failed), len(subs), "; ".join(failed)[:400])
+    logger.info("Push '%s': %s sent, %s devices", payload.get("title", "")[:60], sent, len(subs))
+    return sent, len(subs)
 
 
-def _run(subscription_ids, payload):
+def _run(subscription_ids, payload, on_done=None):
     if not subscription_ids:
         return
     if getattr(settings, "VONE_PUSH_SYNC", False):
-        _deliver(subscription_ids, payload)
+        result = _deliver(subscription_ids, payload)
+        if on_done:
+            on_done(*result)
         return
 
     def worker():
         try:
-            _deliver(subscription_ids, payload)
+            result = _deliver(subscription_ids, payload)
+            if on_done:
+                on_done(*result)
+        except Exception:
+            logger.exception("Push worker crashed")
         finally:
             close_old_connections()
     threading.Thread(target=worker, name="vone-push", daemon=True).start()
@@ -92,12 +142,12 @@ def send_to_users(users, title, body, url="/", tag=""):
     return len(ids)
 
 
-def send_to_everyone(title, body, url="/", tag=""):
+def send_to_everyone(title, body, url="/", tag="", on_done=None):
     if not enabled():
         return 0
     from .models import PushSubscription
     ids = list(PushSubscription.objects.filter(user__is_active=True).values_list("pk", flat=True))
-    _run(ids, {"title": title[:120], "body": body[:240], "url": url, "tag": tag})
+    _run(ids, {"title": title[:120], "body": body[:240], "url": url, "tag": tag}, on_done=on_done)
     return len(ids)
 
 
@@ -115,8 +165,20 @@ def push_company_notice(announcement):
     elif announcement.priority in ("urgent", "important"):
         prefix = f"{announcement.get_priority_display()}: {prefix}"
     url = f"/news/{announcement.pk}/"
+
+    def finished(sent, attempted):
+        # Nobody got it (push service down, network blip): let the one-minute check try again, a few times at most.
+        if attempted and not sent:
+            from django.core.cache import cache
+            key = f"vone:push-retry:{announcement.pk}"
+            tries = cache.get(key, 0) + 1
+            cache.set(key, tries, 3600)
+            if tries <= RETRY_NOTICE_LIMIT:
+                Announcement.objects.filter(pk=announcement.pk).update(push_sent_at=None)
+                logger.warning("Notice %s reached no device; it will be tried again (%s of %s).", announcement.pk, tries, RETRY_NOTICE_LIMIT)
+
     return send_to_everyone(f"{prefix}: {announcement.title}", announcement.summary or announcement.body or "Tap to read it.",
-                            url=url, tag=f"notice-{announcement.pk}")
+                            url=url, tag=f"notice-{announcement.pk}", on_done=finished)
 
 
 def notice_is_due(a, now=None):

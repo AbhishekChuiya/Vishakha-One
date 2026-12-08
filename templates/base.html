@@ -31,6 +31,7 @@
       <a class="vx-link {% if section == 'recognition' %}on{% endif %}" href="{% url 'portal:recognition' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">{% trans "Rewards & Recognition" %}</span></a>
       <a class="vx-link {% if section == 'joiners' %}on{% endif %}" href="{% url 'portal:section' 'joiners' %}"><span class="ico">{% icon 'users' %}</span><span class="lbl">{% trans "New Joiners" %}</span></a>
       <a class="vx-link {% if section == 'engage' %}on{% endif %}" href="{% url 'portal:engage' %}"><span class="ico">{% icon 'sparkles' %}</span><span class="lbl">{% trans "Polls & Quizzes" %}</span></a>
+      <a class="vx-link {% if section == 'feedback' %}on{% endif %}" href="{% url 'portal:feedback' %}"><span class="ico">{% icon 'mail' %}</span><span class="lbl">{% trans "Feedback" %}</span></a>
       <div class="vx-group">{% trans "Services" %}</div>
       <a class="vx-link {% if section == 'canteen' %}on{% endif %}" href="{% url 'portal:canteen_menu' %}"><span class="ico">{% icon 'utensils' %}</span><span class="lbl">{% trans "Canteen Menu" %}</span></a>
       <a class="vx-link {% if section == 'benefits' %}on{% endif %}" href="{% url 'portal:section' 'benefits' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">{% trans "Benefits &amp; Offers" %}</span></a>

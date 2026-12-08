@@ -5,7 +5,7 @@ from django.shortcuts import redirect
 from django.utils.http import urlencode
 
 EXEMPT = ("/static/", "/media/", "/push/", "/csrf/", "/healthz", "/i18n/", "/pwa-check", "/service-worker.js", "/favicon", "/saml/", "/sso/",
-          "/accounts/", "/content-manager/", "/admin/", "/consent/", "/privacy/", "/notifications/feed", "/search/suggest")
+          "/accounts/", "/content-manager/", "/admin/", "/consent/", "/privacy/", "/notifications/feed", "/search/suggest", "/presence/")
 
 
 def needs_consent(user):

@@ -44,6 +44,8 @@ def sub_body(endpoint=GOOD):
 @override_settings(**ON)
 class PushTests(TestCase):
     def setUp(self):
+        patcher = mock.patch("django.db.transaction.on_commit", side_effect=lambda fn, *a, **k: fn())    # TestCase never commits: run the after-commit push right away
+        patcher.start(); self.addCleanup(patcher.stop)
         self.u = emp("90004001"); self.v = emp("90004002")
         self.c = Client(); self.c.force_login(self.u)
 
@@ -242,3 +244,115 @@ class PushTestButtonTests(TestCase):
         with override_settings(VONE_VAPID_PRIVATE_KEY=""):
             out = StringIO(); call_command("push_status", stdout=out)
             self.assertIn("NO", out.getvalue())
+
+
+@override_settings(**ON)
+class PushKeyAndPublishTests(TestCase):
+    """Update 36: a registration made with an old push key is dropped (the browser registers again), and publishing from the Content Manager pushes."""
+    def setUp(self):
+        patcher = mock.patch("django.db.transaction.on_commit", side_effect=lambda fn, *a, **k: fn())    # TestCase never commits: run the after-commit push right away
+        patcher.start(); self.addCleanup(patcher.stop)
+        self.u = emp("90004101")
+        PushSubscription.objects.create(user=self.u, endpoint=GOOD + "/old", p256dh="BPk" + "x" * 40, auth="a" * 16)
+
+    def test_key_mismatch_removes_the_old_registration(self):
+        from pywebpush import WebPushException
+        resp = mock.Mock(status_code=403, text="the VAPID credentials in the authorization header do not correspond to the credentials used to create the subscriptions.")
+        with mock.patch("pywebpush.webpush", side_effect=WebPushException("403", response=resp)):
+            push.send_to_users([self.u], "t", "b")
+        self.assertEqual(PushSubscription.objects.count(), 0)
+
+    def test_other_refusals_keep_the_registration(self):
+        from pywebpush import WebPushException
+        resp = mock.Mock(status_code=500, text="server error")
+        with mock.patch("pywebpush.webpush", side_effect=WebPushException("500", response=resp)):
+            push.send_to_users([self.u], "t", "b")
+        self.assertEqual(PushSubscription.objects.count(), 1)
+
+    @mock.patch("pywebpush.webpush")
+    def test_publishing_from_the_content_manager_pushes_once(self, wp):
+        from portal.test_batchb import person
+        adm = person("90004102", superuser=True)
+        c = Client(); c.force_login(adm)
+        a = Announcement.objects.create(title="Draft notice", category="circular", approval_status="draft")
+        c.post(reverse("content_manager:publish", args=["announcements", a.pk]))
+        self.assertEqual(wp.call_count, 1)
+        self.assertIn("Circular", json.loads(wp.call_args.kwargs["data"])["title"])
+        b = Announcement.objects.create(title="Another", category="news", approval_status="draft")
+        c.post(reverse("content_manager:bulk", args=["announcements"]), {"action": "publish", "ids": [b.pk]})
+        self.assertEqual(wp.call_count, 2)
+
+    def test_push_script_replaces_a_registration_made_with_another_key(self):
+        js = open("static/pwa/push.js", encoding="utf8").read()
+        self.assertIn("sameKey(existing, want)", js); self.assertIn("existing.unsubscribe()", js)
+
+
+@override_settings(**ON)
+class PushReliabilityTests(TestCase):
+    """Update 39: a message is not lost to a short network or push-service hiccup."""
+    def setUp(self):
+        patcher = mock.patch("django.db.transaction.on_commit", side_effect=lambda fn, *a, **k: fn())
+        patcher.start(); self.addCleanup(patcher.stop)
+        sleeper = mock.patch("time.sleep"); sleeper.start(); self.addCleanup(sleeper.stop)
+        from django.core.cache import cache
+        cache.clear()
+        self.u = emp("90004201")
+        self.sub = PushSubscription.objects.create(user=self.u, endpoint=GOOD + "/r", p256dh="BPk" + "x" * 40, auth="a" * 16)
+
+    def _err(self, status):
+        from pywebpush import WebPushException
+        return WebPushException(str(status), response=mock.Mock(status_code=status, text="busy", headers={}))
+
+    def test_a_temporary_failure_is_retried_and_then_delivered(self):
+        with mock.patch("pywebpush.webpush", side_effect=[self._err(503), ConnectionError("blip"), "ok"]) as wp:
+            sent, attempted = push._deliver([self.sub.pk], {"title": "t", "body": "b"})
+        self.assertEqual((sent, attempted), (1, 1)); self.assertEqual(wp.call_count, 3)
+        self.assertTrue(PushSubscription.objects.filter(pk=self.sub.pk).exists())
+
+    def test_a_refusal_that_retrying_cannot_fix_is_not_retried(self):
+        with mock.patch("pywebpush.webpush", side_effect=self._err(400)) as wp:
+            sent, _ = push._deliver([self.sub.pk], {"title": "t"})
+        self.assertEqual(sent, 0); self.assertEqual(wp.call_count, 1)
+        self.assertTrue(PushSubscription.objects.filter(pk=self.sub.pk).exists())        # kept: it may work next time
+
+    def test_gives_up_after_three_tries(self):
+        with mock.patch("pywebpush.webpush", side_effect=self._err(500)) as wp:
+            sent, _ = push._deliver([self.sub.pk], {"title": "t"})
+        self.assertEqual((sent, wp.call_count), (0, 3))
+
+    def test_messages_ask_the_push_service_to_deliver_now(self):
+        with mock.patch("pywebpush.webpush") as wp:
+            push._deliver([self.sub.pk], {"title": "t"})
+        self.assertEqual(wp.call_args.kwargs["headers"], {"Urgency": "high"})
+
+    def test_one_dead_device_does_not_stop_the_others(self):
+        other = PushSubscription.objects.create(user=self.u, endpoint=GOOD + "/r2", p256dh="BPk" + "y" * 40, auth="b" * 16)
+        gone = self._err(410)
+        def fake(subscription_info, **kw):
+            if subscription_info["endpoint"].endswith("/r"):
+                raise gone
+            return "ok"
+        with mock.patch("pywebpush.webpush", side_effect=fake):
+            sent, attempted = push._deliver([self.sub.pk, other.pk], {"title": "t"})
+        self.assertEqual((sent, attempted), (1, 2))
+        self.assertFalse(PushSubscription.objects.filter(pk=self.sub.pk).exists()); self.assertTrue(PushSubscription.objects.filter(pk=other.pk).exists())
+
+    def test_a_notice_that_reached_nobody_is_queued_again_a_few_times_only(self):
+        a = Announcement.objects.create(title="Retry me", category="announcement", is_published=True, approval_status="approved",
+                                        published_at=timezone.now() - timedelta(minutes=1))
+        with mock.patch("pywebpush.webpush", side_effect=self._err(500)):
+            a.refresh_from_db()
+            self.assertIsNone(a.push_sent_at)                                              # first try failed everywhere: back in the queue
+            for _ in range(3):
+                push.send_due_notices(); a.refresh_from_db()
+        self.assertIsNotNone(a.push_sent_at)                                               # after 3 re-tries it stops, so it can never loop forever
+
+    def test_a_notice_that_was_delivered_is_not_queued_again(self):
+        with mock.patch("pywebpush.webpush"):
+            a = Announcement.objects.create(title="Fine", category="announcement", is_published=True, approval_status="approved",
+                                            published_at=timezone.now() - timedelta(minutes=1))
+        a.refresh_from_db(); self.assertIsNotNone(a.push_sent_at)
+
+    def test_the_service_worker_recovers_a_replaced_subscription_and_always_alerts(self):
+        c = Client(); js = c.get("/service-worker.js").content.decode()
+        self.assertIn("pushsubscriptionchange", js); self.assertIn("renotify", js)

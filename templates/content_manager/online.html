@@ -1,0 +1,41 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">&larr; Overview</a>
+  <h1>Who is online</h1><p>Every person with an account, with when they were last active. <b>Online</b> means they have Vishakha One open right now (seen in the last 2&frac12; minutes). The list refreshes by itself every 20 seconds. Only the Super Admin can see it.</p></div></div>
+<div class="cm-stats">
+  <div class="cm-stat"><small>Online now</small><b>{{ counts.online }}</b></div>
+  <div class="cm-stat"><small>Offline</small><b>{{ counts.offline }}</b></div>
+  <div class="cm-stat"><small>Never opened it</small><b>{{ counts.never }}</b></div>
+  <div class="cm-stat"><small>Online on phone / tablet</small><b>{{ counts.phones }}</b></div>
+</div>
+<form method="get" class="cm-filters cm-online-filters">
+  <select name="show" aria-label="Show" onchange="this.form.submit()">
+    <option value="all" {% if show == 'all' %}selected{% endif %}>Everyone ({{ counts.total }})</option>
+    <option value="online" {% if show == 'online' %}selected{% endif %}>Online now ({{ counts.online }})</option>
+    <option value="offline" {% if show == 'offline' %}selected{% endif %}>Offline ({{ counts.offline }})</option>
+    <option value="never" {% if show == 'never' %}selected{% endif %}>Never opened it ({{ counts.never }})</option>
+  </select>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search by name or employee ID" aria-label="Search people">
+  <button class="cm-btn cm-btn-secondary" type="submit">Search</button>
+</form>
+<div class="cm-table-wrap"><table><thead><tr><th>Name</th><th>Employee ID</th><th>Role</th><th>Status</th><th>Last active</th><th>Looking at</th><th>Device</th></tr></thead>
+  <tbody id="online-body">{% include 'content_manager/online_rows.html' %}</tbody></table></div>
+{% if page_obj.paginator.num_pages > 1 %}<nav class="cm-pager" aria-label="Pages">
+  {% if page_obj.has_previous %}<a class="cm-btn cm-btn-secondary" href="?show={{ show }}&q={{ q|urlencode }}&page={{ page_obj.previous_page_number }}">&larr; Previous</a>{% endif %}
+  <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a class="cm-btn cm-btn-secondary" href="?show={{ show }}&q={{ q|urlencode }}&page={{ page_obj.next_page_number }}">Next &rarr;</a>{% endif %}</nav>{% endif %}
+<script>
+(function () {
+  var body = document.getElementById('online-body');
+  function refresh() {
+    if (document.hidden) return;
+    var qs = new URLSearchParams(location.search); qs.set('partial', '1');
+    fetch(location.pathname + '?' + qs.toString(), {credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}})
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+      .then(function (h) { body.innerHTML = h; })
+      .catch(function () {});
+  }
+  setInterval(refresh, 20000);
+  document.addEventListener('visibilitychange', refresh);
+})();
+</script>
+{% endblock %}

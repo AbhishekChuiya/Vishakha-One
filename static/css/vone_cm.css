@@ -172,12 +172,6 @@ a.cm-danger,.cm-danger{color:#b3261e!important;font-weight:600}
 .cm-top-title{display:flex;flex-direction:column;line-height:1.2}
 .cm-top-title small{font-size:.68rem;font-weight:800;letter-spacing:.12em;color:var(--brand)}
 .cm-top-title b{font-family:var(--font-display);font-size:1.05rem}
-.vx-bellpop .cm-n{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:inherit;cursor:pointer}
-.vx-bellpop .cm-n:hover{background:var(--fill)}
-.vx-bellpop .cm-n b{display:block;font-size:.9rem}.vx-bellpop .cm-n small{display:block;color:var(--muted);font-size:.78rem}
-.vx-bellpop .cm-n.cm-unread{background:var(--brand-50)}
-.vx-bellpop p{padding:12px;color:var(--muted);font-size:.9rem}
-.vx-bellpop .bh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line-2);margin-bottom:6px}
 .cm-body .vx-pop{min-width:300px}
 
 /* ---------- sign-in ---------- */
@@ -324,3 +318,34 @@ button.cm-danger,.cm-danger[type=submit]{display:inline-flex;align-items:center;
 [data-theme="dark"] .cm-error-summary{background:#3a1218;border-color:#7c2330;color:#ffb4bd}
 
 .cm-error-summary{scroll-margin-top:84px}
+
+/* ---- Content Manager notification pop-up (same look as the employee portal's) ---- */
+.vx-bellpop .bl form{margin:0}
+.vx-bellpop .cm-n{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:13px 16px;border:0;border-bottom:1px solid var(--line-2);border-radius:0;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.vx-bellpop .cm-n:hover{background:var(--brand-50)}
+.vx-bellpop .cm-n.cm-unread{background:var(--brand-50)}
+.vx-bellpop .cm-n-dot{flex:0 0 8px;height:8px;margin-top:7px;border-radius:50%;background:transparent}
+.vx-bellpop .cm-n.cm-unread .cm-n-dot{background:var(--brand)}
+.vx-bellpop .cm-n-body{display:block;min-width:0;flex:1}
+.vx-bellpop .cm-n b{display:block;font-size:.9rem;line-height:1.35;overflow-wrap:anywhere}
+.vx-bellpop .cm-n small{display:block;margin-top:2px;color:var(--muted);font-size:.8rem;line-height:1.4;overflow-wrap:anywhere}
+.vx-bellpop .cm-n time{display:block;margin-top:4px;color:var(--muted);font-size:.74rem}
+.vx-bellpop .bl form:last-child .cm-n{border-bottom:0}
+
+/* ---- bulk select ---- */
+.cm-pick{width:44px;padding-right:0!important}
+.cm-pick input{width:18px;height:18px;accent-color:var(--brand);cursor:pointer}
+.cm-bulk{position:sticky;top:76px;z-index:20;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 12px;padding:10px 14px;border:1px solid var(--brand);border-radius:var(--r);background:var(--card);box-shadow:var(--sh-2)}
+.cm-bulk[hidden]{display:none}
+.cm-bulk-count{margin-right:auto;font-size:.92rem;color:var(--ink)}
+.cm-bulk .cm-btn{min-height:38px}
+.cm-btn-danger{background:#b3261e;color:#fff;border:0}
+.cm-btn-danger:hover{filter:brightness(1.08)}
+.cm-table-wrap tr.is-selected{background:var(--brand-50)}
+@media (max-width:700px){.cm-bulk{top:64px}.cm-bulk-count{flex-basis:100%}}
+
+/* keep the action cell a real table cell on desktop so every cell in a row shares the same height and divider line */
+@media (min-width:761px){
+  .cm-table-wrap td.cm-actions{display:table-cell;white-space:normal}
+  .cm-table-wrap td.cm-actions>*{display:inline-flex;vertical-align:middle;margin:0 12px 8px 0}
+}

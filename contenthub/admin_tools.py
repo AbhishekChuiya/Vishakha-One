@@ -20,20 +20,33 @@ from portal.models import LoginAttempt, PageView, SecuritySettings
 from .exports import table_response
 from .manager_views import manager_context
 from .models import Announcement
-from .roles import ADMIN_ROLE
 
 EXPORT_LIMIT = 50000
 
 
 def is_admin(user):
-    return bool(user.is_authenticated and user.is_active and (user.is_superuser or user.groups.filter(name=ADMIN_ROLE).exists()))
+    return bool(user.is_authenticated and user.is_active and user.is_superuser)       # Super Admin only
+
+
+def perm_required(*perms):
+    """For tools a department (not only the Super Admin) may use: needs every listed permission."""
+    def deco(view):
+        @login_required
+        def wrapper(request, *args, **kwargs):
+            u = request.user
+            if not (u.is_active and (u.is_superuser or all(u.has_perm(p) for p in perms))):
+                raise PermissionDenied('You do not have access to this page.')
+            return view(request, *args, **kwargs)
+        wrapper.__name__ = view.__name__
+        return never_cache(wrapper)
+    return deco
 
 
 def admin_required(view):
     @login_required
     def wrapper(request, *args, **kwargs):
         if not is_admin(request.user):
-            raise PermissionDenied('This page is for administrators.')
+            raise PermissionDenied('This page is for the Super Admin.')
         return view(request, *args, **kwargs)
     wrapper.__name__ = view.__name__
     return never_cache(wrapper)
@@ -293,7 +306,7 @@ class AwardForm(forms.ModelForm):
         return img
 
 
-@admin_required
+@perm_required('portal.view_award')
 def recognition_admin(request):
     from portal.models import Award
     qs = Award.objects.all()
@@ -311,7 +324,7 @@ def recognition_admin(request):
     return render(request, 'content_manager/recognition_admin.html', ctx)
 
 
-@admin_required
+@perm_required('portal.change_award')
 def recognition_edit(request, pk=None):
     from portal.models import Award
     obj = get_object_or_404(Award, pk=pk) if pk else None
@@ -328,7 +341,7 @@ def recognition_edit(request, pk=None):
     return render(request, 'content_manager/recognition_form.html', ctx)
 
 
-@admin_required
+@perm_required('portal.change_award')
 @require_POST
 def recognition_toggle(request, pk):
     from portal.models import Award
@@ -340,7 +353,7 @@ def recognition_toggle(request, pk):
     return redirect('content_manager:recognition_admin')
 
 
-@admin_required
+@perm_required('portal.delete_award')
 @require_POST
 def recognition_delete(request, pk):
     from portal.models import Award
@@ -426,3 +439,117 @@ def translation_run(request):
     else:
         messages.info(request, 'The translator is already working - see the status box below.')
     return redirect('content_manager:translations')
+
+
+# ---------------------------------------------------------------- Who is online (Super Admin only) ----------------------
+def _people_page(request):
+    """Everyone with an account, newest activity first, with online / offline status. Filter: ?show=online|offline|never and ?q=."""
+    from django.contrib.auth import get_user_model
+    from django.core.paginator import Paginator
+    from django.db.models import F
+    from portal import presence
+    from . import roles
+    User = get_user_model()
+    now = timezone.now()
+    since = presence.online_since()
+    base = User.objects.filter(is_active=True)
+    online_q = Q(presence__last_seen__gte=since, presence__signed_out=False)
+    show = request.GET.get('show', 'all')
+    q = (request.GET.get('q') or '').strip()[:60]
+    qs = base
+    if show == 'online':
+        qs = qs.filter(online_q)
+    elif show == 'offline':
+        qs = qs.exclude(online_q).filter(presence__isnull=False)
+    elif show == 'never':
+        qs = qs.filter(presence__isnull=True)
+    else:
+        show = 'all'
+    if q:
+        qs = qs.filter(Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(username__icontains=q) | Q(employee_profile__employee_id__icontains=q))
+    qs = qs.select_related('presence', 'employee_profile').prefetch_related('groups').order_by(F('presence__last_seen').desc(nulls_last=True), 'first_name', 'username')
+    page = Paginator(qs, 40).get_page(request.GET.get('page'))
+    rows = []
+    for u in page:
+        p = getattr(u, 'presence', None)
+        profile = getattr(u, 'employee_profile', None)
+        online = presence.is_online(p)
+        rows.append({'name': u.get_full_name() or u.get_username(), 'employee_id': getattr(profile, 'employee_id', '') or u.get_username(),
+                     'role': roles.role_label(u) if (u.is_superuser or u.groups.all()) else 'Employee',
+                     'online': online, 'where': (p.where if p and online else ''), 'mobile': bool(p and p.mobile),
+                     'last': presence.humanize(p.last_seen if p else None, now), 'signed_out': bool(p and p.signed_out and not online),
+                     'never': p is None})
+    from portal.models import UserPresence
+    counts = {'online': UserPresence.objects.filter(last_seen__gte=since, signed_out=False, user__is_active=True).count(),
+              'total': base.count(), 'never': base.filter(presence__isnull=True).count(),
+              'phones': UserPresence.objects.filter(last_seen__gte=since, signed_out=False, user__is_active=True, mobile=True).count()}
+    counts['offline'] = counts['total'] - counts['online'] - counts['never']
+    return rows, page, counts, show, q
+
+
+@admin_required
+def online_now(request):
+    rows, page, counts, show, q = _people_page(request)
+    data = manager_context(request)
+    data.update(rows=rows, page_obj=page, counts=counts, show=show, q=q, page='online')
+    template = 'content_manager/online_rows.html' if request.GET.get('partial') else 'content_manager/online.html'
+    return render(request, template, data)
+
+
+# ---------------------------------------------------------------- Team access (Super Admin only) -------------------------
+def _access_of(user):
+    from . import roles
+    names = set(user.groups.values_list('name', flat=True))
+    return {'depts': [d for d in roles.DEPARTMENTS if d in names], 'approver': roles.APPROVER_ROLE in names}
+
+
+def _person_row(user):
+    profile = getattr(user, 'employee_profile', None)
+    return {'user': user, 'name': user.get_full_name() or user.get_username(), 'employee_id': getattr(profile, 'employee_id', '') or user.get_username(),
+            'email': user.email or getattr(profile, 'company_email', ''), 'is_super': user.is_superuser, **_access_of(user)}
+
+
+@admin_required
+def team_access(request):
+    from django.contrib.auth import get_user_model
+    from . import roles
+    User = get_user_model()
+    with_access = User.objects.filter(is_active=True).filter(Q(groups__name__in=roles.ROLE_GROUPS) | Q(is_superuser=True)).distinct() \
+        .select_related('employee_profile').prefetch_related('groups').order_by('-is_superuser', 'first_name', 'username')
+    q = (request.GET.get('q') or '').strip()[:60]
+    found = []
+    if q:
+        found = list(User.objects.filter(is_active=True).filter(
+            Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(username__icontains=q) | Q(email__icontains=q)
+            | Q(employee_profile__employee_id__icontains=q)).exclude(pk__in=[u.pk for u in with_access]).select_related('employee_profile').distinct()[:15])
+    data = manager_context(request)
+    data.update(page='team_access', people=[_person_row(u) for u in with_access], found=[_person_row(u) for u in found], q=q,
+                departments=roles.DEPARTMENTS, matrix=[{'section': s, 'depts': [d in ds for d in roles.DEPARTMENTS]} for s, ds in roles.ACCESS_MATRIX])
+    return render(request, 'content_manager/team_access.html', data)
+
+
+@admin_required
+@require_POST
+def team_access_save(request):
+    from django.contrib.auth import get_user_model
+    from django.contrib.auth.models import Group
+    from . import roles
+    user = get_object_or_404(get_user_model(), pk=request.POST.get('user_id') or 0)
+    if user.is_superuser:
+        messages.error(request, 'A Super Admin already has full access, and that role cannot be changed from the portal.')
+        return redirect('content_manager:team_access')
+    roles.sync_groups()
+    name = user.get_full_name() or user.get_username()
+    if request.POST.get('superadmin'):
+        user.is_superuser = user.is_staff = True
+        user.save(update_fields=['is_superuser', 'is_staff'])
+        messages.success(request, f'{name} is now a Super Admin. This cannot be undone from the portal.')
+        return redirect('content_manager:team_access')
+    depts = [d for d in roles.DEPARTMENTS if d in request.POST.getlist('dept')]
+    wanted = depts + ([roles.APPROVER_ROLE] if request.POST.get('approver') and depts else [])
+    user.groups.remove(*Group.objects.filter(name__in=roles.ROLE_GROUPS))
+    user.groups.add(*Group.objects.filter(name__in=wanted))
+    if request.POST.get('approver') and not depts:
+        messages.warning(request, f'{name}: pick a department first. Approver only works together with a department.')
+    messages.success(request, f"{name} now has: {', '.join(wanted)}." if wanted else f'{name} no longer has Content Manager access.')
+    return redirect('content_manager:team_access')

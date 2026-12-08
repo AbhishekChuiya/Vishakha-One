@@ -1,4 +1,6 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin
 from .models import EmailDelivery, EmployeeProfile
 
 
@@ -27,3 +29,28 @@ class EmailDeliveryAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         return False
+
+
+User = get_user_model()
+admin.site.unregister(User)
+
+
+@admin.register(User)
+class GuardedUserAdmin(UserAdmin):
+    """Django's user screen, except that a Super Admin's 'superuser' and 'active' boxes are locked and the account cannot be deleted."""
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = list(super().get_readonly_fields(request, obj))
+        if obj is not None and obj.is_superuser:
+            fields += ["is_superuser", "is_active"]
+        return fields
+
+    def has_delete_permission(self, request, obj=None):
+        if obj is not None and obj.is_superuser:
+            return False
+        return super().has_delete_permission(request, obj)
+
+    def get_actions(self, request):
+        actions = super().get_actions(request)
+        actions.pop("delete_selected", None)                         # a bulk delete could include a Super Admin
+        return actions

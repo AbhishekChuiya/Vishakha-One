@@ -101,7 +101,7 @@ class LockoutTests(Base):
         self.assertFalse(lockout.is_locked('91000006'))
 
     def test_security_page_is_admin_only(self):
-        req = person('91000008', roles.REQUESTER)
+        req = person('91000008', roles.HR)
         c = Client(); c.force_login(req)
         self.assertEqual(c.get(reverse('content_manager:security')).status_code, 403)
 
@@ -206,7 +206,7 @@ class UsageTests(Base):
         self.assertEqual(wb.sheetnames, ['Summary', 'By section', 'By day', 'Most opened content', 'Page views'])
 
     def test_report_is_admin_only(self):
-        c = Client(); c.force_login(person('91000026', roles.APPROVER_ROLE))
+        c = Client(); c.force_login(person('91000026', roles.HR, roles.APPROVER_ROLE))
         self.assertEqual(c.get(reverse('content_manager:usage_report')).status_code, 403)
 
     def test_formula_in_export_is_neutralised(self):
@@ -227,7 +227,7 @@ class UsageTests(Base):
 class SendNotificationTests(Base):
     def setUp(self):
         super().setUp()
-        self.admin = person('91000031', roles.ADMIN_ROLE)
+        self.admin = person('91000031', superuser=True)
         self.c = Client(); self.c.force_login(self.admin)
         self.url = reverse('content_manager:send_notification')
 
@@ -274,7 +274,7 @@ class SendNotificationTests(Base):
         self.assertContains(r, 'Choose the date and time')
 
     def test_admin_only(self):
-        c = Client(); c.force_login(person('91000033', roles.REQUESTER))
+        c = Client(); c.force_login(person('91000033', roles.HR))
         self.assertEqual(c.get(self.url).status_code, 403)
         self.assertEqual(c.post(self.url, {'title': 'x', 'message': 'y', 'priority': 'normal', 'when': 'now'}).status_code, 403)
 

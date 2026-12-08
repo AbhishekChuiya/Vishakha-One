@@ -32,7 +32,7 @@ def manifest(request):
 def service_worker(request):
     # Intentionally no CacheStorage: avoids offline copies of employee information.
     icon = static("pwa/icon-192.png")
-    code = '''/* Vishakha One online-first service worker v17.0 (push enabled) */
+    code = '''/* Vishakha One online-first service worker v18.0 (push enabled) */
 self.addEventListener('install', event => { self.skipWaiting(); });
 self.addEventListener('activate', event => { event.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', event => {
@@ -43,9 +43,24 @@ self.addEventListener('push', event => {
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = {body: event.data ? event.data.text() : ''}; }
   const title = data.title || 'Vishakha One';
   event.waitUntil(self.registration.showNotification(title, {
-    body: data.body || '', icon: '__ICON__', badge: '__ICON__', tag: data.tag || undefined,
+    body: data.body || '', icon: '__ICON__', badge: '__ICON__', tag: data.tag || undefined, renotify: !!data.tag,
     data: {url: data.url || '/'}
   }));
+});
+// The browser can replace a device's push registration by itself. Register the new one so notifications keep arriving.
+self.addEventListener('pushsubscriptionchange', event => {
+  event.waitUntil((async () => {
+    try {
+      const cfg = await (await fetch('/push/key/', {credentials: 'same-origin'})).json();
+      if (!cfg.enabled) return;
+      const pad = '='.repeat((4 - cfg.publicKey.length % 4) % 4);
+      const raw = atob((cfg.publicKey + pad).replace(/-/g, '+').replace(/_/g, '/'));
+      const key = Uint8Array.from(raw, c => c.charCodeAt(0));
+      const sub = await self.registration.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: key});
+      const tok = (await (await fetch('/csrf/', {credentials: 'same-origin'})).json()).token;
+      await fetch('/push/subscribe/', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': tok}, body: JSON.stringify({subscription: sub.toJSON()})});
+    } catch (e) { /* the page registers again on the next visit */ }
+  })());
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();

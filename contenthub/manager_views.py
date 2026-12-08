@@ -8,7 +8,7 @@ from datetime import timedelta
 from statistics import mean
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.http import Http404, HttpResponseNotAllowed, HttpResponse
+from django.http import Http404, HttpResponseNotAllowed, HttpResponse, JsonResponse
 from django.core.paginator import Paginator
 import csv
 from django.shortcuts import get_object_or_404, redirect, render
@@ -110,16 +110,24 @@ def _is_admin(user):
     return is_admin(user)
 
 
+def _feedback_new(user):
+    if not (user.is_superuser or user.has_perm('portal.view_feedback')):
+        return 0
+    from portal.models import Feedback
+    return Feedback.objects.filter(status='new').count()
+
+
 def manager_context(request):
     from .archiving import run_if_due
     run_if_due()          # keeps finished content filed away even without the daily cron job
     return {
-        'notifications': ContentNotification.objects.filter(recipient=request.user)[:8],
+        'notifications': ContentNotification.objects.filter(recipient=request.user, is_read=False)[:8],
         'unread_count': ContentNotification.objects.filter(recipient=request.user, is_read=False).count(),
         'sections': [{**config, 'slug': slug, 'can_view': any(allowed(request.user, config['model'], a) for a in ('view', 'add', 'change'))} for slug, config in SECTIONS.items()],
         'employee_portal_url': reverse('portal:home'),
         'cm_role': role_label(request.user),
         'cm_is_admin': _is_admin(request.user),
+        'feedback_new': _feedback_new(request.user),
     }
 
 
@@ -135,7 +143,7 @@ def dashboard(request):
         raise PermissionDenied('Your account has not been given Content Manager access. Please contact IT.')
     data = manager_context(request)
     data['cards'] = cards
-    data['approval_queue_access'] = any(can_approve(request.user, cfg['model']) for cfg in SECTIONS.values())
+    data['approval_queue_access'] = any(can_approve(request.user, cfg['model']) and allowed(request.user, cfg['model'], 'change') for cfg in SECTIONS.values())
     return render(request, 'content_manager/dashboard.html', data)
 
 
@@ -178,7 +186,8 @@ def listing(request, slug):
     data.update(config=config, slug=slug, can_approve=can_approve(request.user, model), records=records[:150], query=query, status=status,
                 can_add=allowed(request.user, model, 'add'), can_change=allowed(request.user, model, 'change'),
                 can_delete=allowed(request.user, model, 'delete'), now=timezone.now(), has_expiry=has_expiry,
-                archived_count=scoped_queryset(request.user, model).filter(is_archived=True).count())
+                archived_count=scoped_queryset(request.user, model).filter(is_archived=True).count(),
+                can_bulk=(can_approve(request.user, model) and allowed(request.user, model, 'change')) or allowed(request.user, model, 'delete'))
     return render(request, 'content_manager/list.html', data)
 
 
@@ -370,10 +379,27 @@ def review(request, slug, pk):
 @never_cache
 @login_required
 @require_POST
+def dismiss_notification(request, pk):
+    """The X in the bell: mark one of my notifications as read so it leaves the pop-up (it stays in the notification center)."""
+    notification = get_object_or_404(ContentNotification, pk=pk, recipient=request.user)
+    if not notification.is_read:
+        notification.is_read = True
+        notification.save(update_fields=['is_read'])
+    unread = ContentNotification.objects.filter(recipient=request.user, is_read=False).count()
+    if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+        return JsonResponse({'ok': True, 'unread': unread})
+    return redirect('content_manager:dashboard')
+
+
+@never_cache
+@login_required
+@require_POST
 def mark_notification_read(request, pk):
     notification = get_object_or_404(ContentNotification, pk=pk, recipient=request.user)
     notification.is_read = True
     notification.save(update_fields=['is_read'])
+    if notification.section == 'feedback' and (request.user.is_superuser or request.user.has_perm('portal.view_feedback')):
+        return redirect('content_manager:feedback')
     config = SECTIONS.get(notification.section)
     if config and any(allowed(request.user, config['model'], a) for a in ('view', 'add', 'change')):
         if scoped_queryset(request.user, config['model']).filter(pk=notification.object_id).exists():
@@ -426,7 +452,7 @@ def approval_history(request, slug, pk):
 def approval_queue(request):
     """Cross-module queue, scoped to modules this reviewer may approve."""
     permitted = [(slug, config) for slug, config in SECTIONS.items()
-                 if can_approve(request.user, config['model'])]
+                 if can_approve(request.user, config['model']) and allowed(request.user, config['model'], 'change')]
     if not permitted:
         raise PermissionDenied('You do not have approval permissions.')
     section = request.GET.get('section', 'all')
@@ -466,7 +492,7 @@ def approval_queue(request):
 def approval_queue_export(request):
     """CSV export uses the same permission and policy-only scoping as the queue."""
     permitted = [(slug, config) for slug, config in SECTIONS.items()
-                 if can_approve(request.user, config['model'])]
+                 if can_approve(request.user, config['model']) and allowed(request.user, config['model'], 'change')]
     if not permitted:
         raise PermissionDenied('You do not have approval permissions.')
     section = request.GET.get('section', 'all')

@@ -1,0 +1,67 @@
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
+{% include 'portal/_banner.html' with title='Feedback' icon='mail' eyebrow='We are listening' lead='Tell us what is working, what is not, or what we should add. The team reads every message.' %}
+<section class="sec fb-wrap">
+  <form method="post" enctype="multipart/form-data" class="card fb-form" id="fb-form" novalidate>{% csrf_token %}<input type="hidden" name="from" value="{{ from_page }}">
+    <h2>{% trans "Send feedback" %}</h2>
+
+    <div class="fb-block"><div class="fb-label">{% trans "What is it about?" %}</div>
+      <div class="fb-cats" role="radiogroup" aria-label="{% trans 'What is it about?' %}">
+        {% for value, label in categories %}<label class="fb-cat"><input type="radio" name="category" value="{{ value }}" {% if form.category == value %}checked{% endif %}><span><i aria-hidden="true">{% if value == 'idea' %}&#128161;{% elif value == 'feature' %}&#10024;{% elif value == 'problem' %}&#128295;{% elif value == 'content' %}&#128196;{% elif value == 'question' %}&#10067;{% elif value == 'praise' %}&#128150;{% else %}&#128172;{% endif %}</i>{% trans label %}</span></label>{% endfor %}
+      </div>{% if errors.category %}<p class="fb-err" role="alert">{{ errors.category }}</p>{% endif %}</div>
+
+    <div class="fb-row2">
+      <label class="fb-field" for="fb-area"><span>{% trans "Which part of the portal?" %} <em>{% trans "(optional)" %}</em></span>
+        <select id="fb-area" name="area"><option value="">{% trans "Not sure / the whole portal" %}</option>{% for v, l in areas %}<option value="{{ v }}" {% if form.area == v %}selected{% endif %}>{% trans l %}</option>{% endfor %}</select>
+        {% if errors.area %}<small class="fb-err" role="alert">{{ errors.area }}</small>{% endif %}</label>
+      <div class="fb-field fb-impact" id="fb-impact" data-show-for="problem"><span>{% trans "How much does it affect your work?" %}</span>
+        <div class="fb-seg">{% for v, l in impacts %}<label><input type="radio" name="impact" value="{{ v }}" {% if form.impact == v %}checked{% endif %}><span>{% trans l %}</span></label>{% endfor %}</div>
+        {% if errors.impact %}<small class="fb-err" role="alert">{{ errors.impact }}</small>{% endif %}</div>
+    </div>
+
+    <label class="fb-field" for="fb-subject"><span>{% trans "Title" %} <em>{% trans "(optional)" %}</em></span>
+      <input id="fb-subject" type="text" name="subject" maxlength="120" value="{{ form.subject }}" placeholder="{% trans 'A few words that sum it up' %}">
+      {% if errors.subject %}<small class="fb-err" role="alert">{{ errors.subject }}</small>{% endif %}</label>
+
+    <label class="fb-field" for="fb-msg"><span>{% trans "Your message" %}</span>
+      <textarea id="fb-msg" name="message" rows="6" maxlength="2000" required placeholder="{% trans 'Write here, in English or Hindi.' %}">{{ form.message }}</textarea>
+      <small class="fb-count"><span id="fb-n">0</span> / 2000</small></label>
+    {% if errors.message %}<p class="fb-err" role="alert">{{ errors.message }}</p>{% endif %}
+
+    <div class="fb-field"><span>{% trans "Add a screenshot" %} <em>{% trans "(optional)" %}</em></span>
+      <label class="fb-file" for="fb-shot"><span id="fb-shot-name">{% icon 'image' 'sm' %} {% trans "Choose a picture (PNG, JPG, WEBP up to 3 MB)" %}</span></label>
+      <input id="fb-shot" class="sr" type="file" name="screenshot" accept="image/png,image/jpeg,image/webp,image/gif">
+      {% if errors.screenshot %}<small class="fb-err" role="alert">{{ errors.screenshot }}</small>{% endif %}</div>
+
+    <div class="fb-field"><span>{% trans "How is your experience with Vishakha One? (optional)" %}</span>
+      <div class="fb-rate">{% for n in "54321" %}<input type="radio" id="fb-r{{ n }}" name="rating" value="{{ n }}" {% if form.rating == n %}checked{% endif %}><label for="fb-r{{ n }}" title="{{ n }}">&#9733;<span class="sr">{{ n }}</span></label>{% endfor %}</div>
+      {% if errors.rating %}<small class="fb-err" role="alert">{{ errors.rating }}</small>{% endif %}</div>
+
+    <div class="fb-opts">
+      <label class="fb-opt"><input type="checkbox" name="contact" value="1" {% if form.contact %}checked{% endif %}><span><b>{% trans "The team may contact me about this" %}</b><small>{% trans "They can reply here and send you a notification." %}</small></span></label>
+      <label class="fb-opt"><input type="checkbox" name="anonymous" value="1" id="fb-anon" {% if form.anonymous %}checked{% endif %}><span><b>{% trans "Send anonymously" %}</b><small>{% trans "Your name is not stored with this message. You will not see it under My feedback and cannot get a reply." %}</small></span></label>
+    </div>
+    <button class="btn fb-send" type="submit">{% icon 'mail' 'sm' %} {% trans "Send feedback" %}</button>
+  </form>
+
+  <div class="card fb-mine"><h2>{% trans "My feedback" %}</h2>
+    {% for f in mine %}<article class="fb-item"><header><span class="fb-chip">{{ f.get_category_display }}</span><span class="fb-status fb-{{ f.status }}">{{ f.get_status_display }}</span><time>{{ f.created_at|date:"d M Y" }}</time></header>
+      {% if f.subject %}<h3>{{ f.subject }}</h3>{% endif %}<p>{{ f.message|linebreaksbr }}</p>
+      {% if f.reply %}<div class="fb-reply"><b>{% trans "Reply from the team" %}</b><p>{{ f.reply|linebreaksbr }}</p></div>{% endif %}</article>
+    {% empty %}<p class="fb-none">{% trans "You have not sent any feedback yet." %}</p>{% endfor %}
+  </div>
+</section>
+<script>
+(function () {
+  var f = document.getElementById('fb-form'); if (!f) return;
+  var msg = document.getElementById('fb-msg'), n = document.getElementById('fb-n');
+  function count() { n.textContent = msg.value.length; } msg.addEventListener('input', count); count();
+  var imp = document.getElementById('fb-impact');
+  function cat() { var c = f.querySelector('input[name=category]:checked'); imp.hidden = !(c && c.value === imp.getAttribute('data-show-for')); }
+  f.addEventListener('change', function (e) { if (e.target.name === 'category') cat(); }); cat();
+  var shot = document.getElementById('fb-shot'), nm = document.getElementById('fb-shot-name'), first = nm.innerHTML;
+  shot.addEventListener('change', function () { nm.textContent = shot.files.length ? shot.files[0].name : ''; if (!shot.files.length) nm.innerHTML = first; });
+  var anon = document.getElementById('fb-anon'), contact = f.querySelector('input[name=contact]');
+  function an() { if (anon.checked) { contact.checked = false; } contact.disabled = anon.checked; } anon.addEventListener('change', an); an();
+})();
+</script>
+{% endblock %}

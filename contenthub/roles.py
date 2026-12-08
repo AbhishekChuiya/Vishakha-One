@@ -1,58 +1,68 @@
 """Content Manager groups and the permissions each one carries.
 
-`sync_groups()` is safe to run any number of times: it creates missing groups and ADDS permissions (it never takes
-one away), so permissions for newly added features reach the groups automatically after every `migrate`.
-Give people GROUPS in Django admin, not individual permissions - individual permissions miss new features.
+`sync_groups()` is safe to run any number of times. It creates the four groups (Administration, HR, Reception, Approver) and sets
+their permissions EXACTLY as `group_specs()` says, so access always matches the table on the Team access page.
+Give people GROUPS (Team access page or Django admin), never individual permissions.
 """
 from django.contrib.auth.models import Group, Permission
 from django.contrib.contenttypes.models import ContentType
 
-# The four Content Manager roles (Super Admin is a Django superuser, created with `python manage.py createsuperuser`).
-REQUESTER = 'Requester'            # creates and edits content, saves drafts, submits for approval; cannot publish
-APPROVER_ROLE = 'Approver'         # everything a requester can do, and also edits others' content, approves, requests changes, publishes, archives
-ADMIN_ROLE = 'Content Admin'       # everything an approver can do, plus delete, canteen menu, applications, helpful links, birthdays
-ROLE_GROUPS = (REQUESTER, APPROVER_ROLE, ADMIN_ROLE)
-LEGACY_NAMES = {'Content Authors': REQUESTER, 'Content Approvers': APPROVER_ROLE, 'Content Administrators': ADMIN_ROLE}
+# Content Manager access is deliberately small: THREE department groups decide WHAT a person can manage, and ONE extra group
+# (Approver) lets them approve and publish what their department group covers. Super Admin (a Django superuser) sees everything
+# and is the only role that deletes content, sees who is online, or opens the admin-only tools.
+ADMINISTRATION = 'Administration'
+HR = 'HR'
+RECEPTION = 'Reception'
+DEPARTMENTS = (ADMINISTRATION, HR, RECEPTION)
+APPROVER_ROLE = 'Approver'         # combine with a department group: approve, request changes, publish and archive that department's content
+ROLE_GROUPS = DEPARTMENTS + (APPROVER_ROLE,)
+
+# Groups from earlier releases that are no longer used: `tidy_groups` moves their members onto the groups above and deletes them.
+OBSOLETE_GROUPS = ('Requester', 'Content Admin', 'Canteen Managers', 'Site Settings Managers', 'Administration Approvers',
+                   'HR Approvers', 'Reception Approvers', 'Content Authors', 'Content Approvers', 'Content Administrators')
+
+# What each section is for: shown on the Team access page so the super admin sees exactly what a department covers.
+ACCESS_MATRIX = (
+    ('News & Announcements', (ADMINISTRATION, HR, RECEPTION)),
+    ('Policies & Documents', (ADMINISTRATION, HR, RECEPTION)),
+    ('Job Openings', (HR,)),
+    ('New Joiners', (HR,)),
+    ('Events', (ADMINISTRATION, HR, RECEPTION)),
+    ('Polls, Quizzes & Surveys', (ADMINISTRATION, HR, RECEPTION)),
+    ('Thought of the Day', (ADMINISTRATION, HR, RECEPTION)),
+    ('Birthdays', (HR,)),
+    ('Canteen Menu', (ADMINISTRATION,)),
+    ('Applications & Helpful links', (ADMINISTRATION, HR, RECEPTION)),
+    ('Rewards & Recognition', (HR,)),
+    ('Employee Feedback (read and reply)', (HR,)),
+)
 
 AUTHOR = ('view', 'add', 'change')
-APPROVER = ('view', 'change', 'approve')          # used by the department approver groups (combine with an authoring group)
-APPROVER_FULL = ('view', 'add', 'change', 'approve')   # the all-round approver can also create and publish directly
-EVERYTHING = ('view', 'add', 'change', 'delete', 'approve')
+FULL = ('view', 'add', 'change', 'delete')
 
 
 def _models():
     from contenthub.models import Activity, Announcement, Birthday, CanteenDay, DailyThought, Event, JobOpening, NewJoiner, Resource
-    from portal.models import CompanyApplication, HelpfulLink
+    from portal.models import Award, CompanyApplication, Feedback, HelpfulLink
     return dict(Birthday=Birthday, Activity=Activity, Announcement=Announcement, CanteenDay=CanteenDay, DailyThought=DailyThought, Event=Event,
                 JobOpening=JobOpening, NewJoiner=NewJoiner, Resource=Resource, CompanyApplication=CompanyApplication,
-                HelpfulLink=HelpfulLink)
+                HelpfulLink=HelpfulLink, Award=Award, Feedback=Feedback)
 
 
 def group_specs():
-    """name -> list of (model, (actions...)) or (model, 'codename') entries."""
+    """name -> list of (model, (actions...)) entries. Keep this in step with ACCESS_MATRIX above."""
     M = _models()
-    content = [M[k] for k in ('Announcement', 'Resource', 'JobOpening', 'NewJoiner', 'Event', 'DailyThought', 'Activity')]
+    shared = [(M[k], AUTHOR) for k in ('Announcement', 'Resource', 'Event', 'DailyThought', 'Activity')] + \
+             [(M['CompanyApplication'], AUTHOR), (M['HelpfulLink'], AUTHOR)]
     canteen = (M['CanteenDay'], ('manage_canteen_menu',))
-    settings_ = [(M['CompanyApplication'], ('view', 'add', 'change')), (M['HelpfulLink'], ('view', 'add', 'change', 'delete')),
-                 (M['Birthday'], ('view', 'add', 'change', 'delete'))]
+    content_models = [M[k] for k in ('Announcement', 'Resource', 'JobOpening', 'NewJoiner', 'Event', 'DailyThought', 'Activity')]
     return {
-        # ---- broad roles ----
-        REQUESTER: [(m, AUTHOR) for m in content],
-        APPROVER_ROLE: [(m, APPROVER_FULL) for m in content],
-        'Canteen Managers': [canteen],
-        'Site Settings Managers': settings_,
-        ADMIN_ROLE: [(m, EVERYTHING) for m in content] + [canteen] + settings_,
-        # ---- department roles (kept from earlier releases) ----
-        'Reception': [(M['Announcement'], AUTHOR), (M['Event'], AUTHOR), (M['Activity'], AUTHOR), canteen],
-        'HR': [(M['Birthday'], ('view', 'add', 'change', 'delete')), (M['Announcement'], AUTHOR), (M['JobOpening'], AUTHOR), (M['NewJoiner'], AUTHOR), (M['DailyThought'], AUTHOR), (M['Activity'], AUTHOR)],
-        'Administration': [(M['Announcement'], AUTHOR), (M['Resource'], AUTHOR), (M['Event'], AUTHOR), (M['DailyThought'], AUTHOR),
-                           (M['Activity'], AUTHOR), canteen] + settings_,
-        'Reception Approvers': [(M['Announcement'], APPROVER), (M['Event'], APPROVER), (M['Activity'], APPROVER)],
-        'HR Approvers': [(M['Announcement'], APPROVER), (M['JobOpening'], APPROVER), (M['NewJoiner'], APPROVER),
-                         (M['DailyThought'], APPROVER), (M['Activity'], APPROVER)],
-        'Administration Approvers': [(M['Announcement'], APPROVER), (M['Resource'], APPROVER), (M['Event'], APPROVER),
-                                     (M['DailyThought'], APPROVER), (M['Activity'], APPROVER)],
-        # Policy Editors (policies only, no approval) is created by setup_step11_roles and is deliberately NOT widened here.
+        ADMINISTRATION: shared + [canteen],
+        HR: shared + [(M['JobOpening'], AUTHOR), (M['NewJoiner'], AUTHOR), (M['Birthday'], FULL), (M['Award'], FULL),
+                (M['Feedback'], ('view', 'change'))],
+        RECEPTION: shared,
+        # Approver only adds the right to approve; WHAT can be approved is still decided by the department group.
+        APPROVER_ROLE: [(m, ('approve',)) for m in content_models],
     }
 
 
@@ -62,20 +72,42 @@ def _permission(model, name):
     return Permission.objects.filter(content_type=ContentType.objects.get_for_model(model), codename=codename).first()
 
 
-def rename_legacy_groups():
-    """Earlier releases called the roles Content Authors / Approvers / Administrators. Rename them in place so members keep their access."""
-    for old, new in LEGACY_NAMES.items():
-        legacy = Group.objects.filter(name=old).first()
-        if legacy is None:
+def tidy_groups(apply=False, log=print):
+    """Move people from the old groups onto the new ones and delete the old groups.
+
+    Old group           -> new groups
+    Requester / Content Authors            -> (nothing automatic: pick their department on the Team access page)
+    Content Admin / Content Administrators -> Administration + Approver
+    Canteen Managers                        -> Administration
+    Site Settings Managers                  -> Administration
+    <Dept> Approvers                        -> <Dept> + Approver
+    Content Approvers                       -> Approver (and they still need a department)
+    A group that still has members with nowhere to go is kept and reported; nothing is lost silently.
+    """
+    mapping = {
+        'Content Admin': (ADMINISTRATION, APPROVER_ROLE), 'Content Administrators': (ADMINISTRATION, APPROVER_ROLE),
+        'Canteen Managers': (ADMINISTRATION,), 'Site Settings Managers': (ADMINISTRATION,),
+        'Administration Approvers': (ADMINISTRATION, APPROVER_ROLE), 'HR Approvers': (HR, APPROVER_ROLE),
+        'Reception Approvers': (RECEPTION, APPROVER_ROLE), 'Content Approvers': (APPROVER_ROLE,),
+        'Requester': (), 'Content Authors': (),
+    }
+    sync_groups()
+    report = {'moved': [], 'needs_department': [], 'deleted': []}
+    for old_name in OBSOLETE_GROUPS:
+        old = Group.objects.filter(name=old_name).first()
+        if old is None:
             continue
-        target = Group.objects.filter(name=new).first()
-        if target is None:
-            legacy.name = new
-            legacy.save(update_fields=['name'])
-        else:                                         # both exist: move the members across, then drop the old one
-            for user in legacy.user_set.all():
-                user.groups.add(target)
-            legacy.delete()
+        targets = list(Group.objects.filter(name__in=mapping.get(old_name, ())))
+        for user in old.user_set.all():
+            if apply:
+                user.groups.add(*targets)
+            report['moved'].append((user.get_username(), old_name, [t.name for t in targets]))
+            if not any(t.name in DEPARTMENTS for t in targets) and not user.groups.filter(name__in=DEPARTMENTS).exists():
+                report['needs_department'].append((user.get_username(), old_name))
+        if apply:
+            old.delete()
+        report['deleted'].append(old_name)
+    return report
 
 
 def role_label(user):
@@ -85,18 +117,18 @@ def role_label(user):
     if user.is_superuser:
         return 'Super Admin'
     names = set(user.groups.values_list('name', flat=True))
-    if ADMIN_ROLE in names:
-        return 'Admin'
-    if APPROVER_ROLE in names or user.has_perm('contenthub.approve_announcement'):
+    depts = [d for d in DEPARTMENTS if d in names]
+    if APPROVER_ROLE in names and depts:
+        return f"{' / '.join(depts)} Approver"
+    if depts:
+        return ' / '.join(depts)
+    if APPROVER_ROLE in names:
         return 'Approver'
-    if REQUESTER in names or user.has_perm('contenthub.add_announcement') or user.has_perm('contenthub.add_resource'):
-        return 'Requester'
     return 'Content Manager'
 
 
 def sync_groups(log=None):
     """Create / top-up every group. Returns the list of permissions that did not exist yet (empty when all is well)."""
-    rename_legacy_groups()
     missing = []
     for name, specs in group_specs().items():
         perms = []
@@ -108,7 +140,7 @@ def sync_groups(log=None):
                 else:
                     perms.append(perm)
         group, created = Group.objects.get_or_create(name=name)
-        group.permissions.add(*perms)
+        group.permissions.set(perms)          # exact, so an old broad permission can never linger on a department group
         if log:
             log(f'{name}: {len(perms)} permissions' + (' (new group)' if created else ''))
     return missing

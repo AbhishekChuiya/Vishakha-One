@@ -960,3 +960,164 @@ msgstr "आगे बढ़ने से पहले कृपया इसे 
 
 msgid "You accepted this notice on %(d)s."
 msgstr "आपने यह सूचना %(d)s को स्वीकार की थी।"
+
+msgid "Feedback"
+msgstr "सुझाव और प्रतिक्रिया"
+
+msgid "We are listening"
+msgstr "हम सुन रहे हैं"
+
+msgid ""
+"Tell us what is working, what is not, or what we should add. The team reads "
+"every message."
+msgstr ""
+"बताइए क्या अच्छा चल रहा है, क्या नहीं, या हमें क्या जोड़ना चाहिए। टीम हर "
+"संदेश पढ़ती है।"
+
+msgid "Send feedback"
+msgstr "प्रतिक्रिया भेजें"
+
+msgid "What is it about?"
+msgstr "यह किस बारे में है?"
+
+msgid "An idea or suggestion"
+msgstr "कोई विचार या सुझाव"
+
+msgid "Something is not working"
+msgstr "कुछ ठीक से काम नहीं कर रहा"
+
+msgid "Content or information"
+msgstr "सामग्री या जानकारी"
+
+msgid "Appreciation"
+msgstr "सराहना"
+
+msgid "Something else"
+msgstr "कुछ और"
+
+msgid "Write here, in English or Hindi."
+msgstr "यहाँ अंग्रेज़ी या हिंदी में लिखें।"
+
+msgid "How is your experience with Vishakha One? (optional)"
+msgstr "विशाखा वन का आपका अनुभव कैसा है? (वैकल्पिक)"
+
+msgid "Send anonymously"
+msgstr "गुमनाम रूप से भेजें"
+
+msgid ""
+"Your name is not stored with this message. You will not see it under My "
+"feedback and cannot get a reply."
+msgstr ""
+"इस संदेश के साथ आपका नाम सहेजा नहीं जाता। यह \"मेरी प्रतिक्रिया\" में नहीं "
+"दिखेगा और आपको उत्तर नहीं मिल सकेगा।"
+
+msgid "My feedback"
+msgstr "मेरी प्रतिक्रिया"
+
+msgid "You have not sent any feedback yet."
+msgstr "आपने अभी तक कोई प्रतिक्रिया नहीं भेजी है।"
+
+msgid "Reply from the team"
+msgstr "टीम का उत्तर"
+
+msgid "Please choose what your feedback is about."
+msgstr "कृपया चुनें कि आपकी प्रतिक्रिया किस बारे में है।"
+
+msgid "Please write a little more (at least 10 characters)."
+msgstr "कृपया थोड़ा और लिखें (कम से कम 10 अक्षर)।"
+
+msgid "Please keep it under 2000 characters."
+msgstr "कृपया इसे 2000 अक्षरों से कम रखें।"
+
+msgid "Choose 1 to 5 stars."
+msgstr "1 से 5 स्टार चुनें।"
+
+msgid "You have sent a few already today. Please try again tomorrow."
+msgstr "आप आज कई भेज चुके हैं। कृपया कल फिर प्रयास करें।"
+
+msgid "Thank you! Your feedback has reached the team."
+msgstr "धन्यवाद! आपकी प्रतिक्रिया टीम तक पहुँच गई है।"
+
+msgid "A feature I need"
+msgstr "मुझे एक सुविधा चाहिए"
+
+msgid "A question"
+msgstr "एक प्रश्न"
+
+msgid "Which part of the portal?"
+msgstr "पोर्टल का कौन सा हिस्सा?"
+
+msgid "(optional)"
+msgstr "(वैकल्पिक)"
+
+msgid "Not sure / the whole portal"
+msgstr "पक्का नहीं / पूरा पोर्टल"
+
+msgid "How much does it affect your work?"
+msgstr "यह आपके काम को कितना प्रभावित करता है?"
+
+msgid "A small annoyance"
+msgstr "थोड़ी परेशानी"
+
+msgid "Slows my work down"
+msgstr "मेरा काम धीमा करता है"
+
+msgid "I cannot do my work"
+msgstr "मैं अपना काम नहीं कर पा रहा"
+
+msgid "Title"
+msgstr "शीर्षक"
+
+msgid "A few words that sum it up"
+msgstr "कुछ शब्दों में सार"
+
+msgid "Add a screenshot"
+msgstr "स्क्रीनशॉट जोड़ें"
+
+msgid "Choose a picture (PNG, JPG, WEBP up to 3 MB)"
+msgstr "एक तस्वीर चुनें (PNG, JPG, WEBP, अधिकतम 3 MB)"
+
+msgid "The team may contact me about this"
+msgstr "टीम इस बारे में मुझसे संपर्क कर सकती है"
+
+msgid "They can reply here and send you a notification."
+msgstr "वे यहीं उत्तर दे सकते हैं और आपको सूचना भेज सकते हैं।"
+
+msgid "Please keep the title under 120 characters."
+msgstr "कृपया शीर्षक 120 अक्षरों से कम रखें।"
+
+msgid "Please choose a part of the portal from the list."
+msgstr "कृपया सूची से पोर्टल का एक हिस्सा चुनें।"
+
+msgid "Please choose how much it affects you."
+msgstr "कृपया चुनें कि यह आपको कितना प्रभावित करता है।"
+
+msgid "The screenshot is too big (3 MB at most)."
+msgstr "स्क्रीनशॉट बहुत बड़ा है (अधिकतम 3 MB)।"
+
+msgid "Please attach a picture (PNG, JPG, WEBP or GIF)."
+msgstr "कृपया एक तस्वीर जोड़ें (PNG, JPG, WEBP या GIF)।"
+
+msgid "Home page"
+msgstr "होम पेज"
+
+msgid "News & Announcements"
+msgstr "समाचार और घोषणाएँ"
+
+msgid "Policies & Documents"
+msgstr "नीतियाँ और दस्तावेज़"
+
+msgid "Videos & Brochures"
+msgstr "वीडियो और ब्रोशर"
+
+msgid "Birthdays & New Joiners"
+msgstr "जन्मदिन और नए सदस्य"
+
+msgid "Search / Ask Vishakha AI"
+msgstr "खोज / विशाखा AI से पूछें"
+
+msgid "Hindi / language"
+msgstr "हिंदी / भाषा"
+
+msgid "Sign-in"
+msgstr "साइन-इन"

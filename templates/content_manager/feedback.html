@@ -1,0 +1,43 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">&larr; Overview</a>
+  <h1>Employee feedback</h1><p>What employees sent from the Feedback page. Set a status and write a short reply; the employee sees it under <i>My feedback</i> and gets a notification. Feedback sent anonymously has no name and cannot be answered.</p></div></div>
+<div class="cm-stats">
+  <div class="cm-stat"><small>New</small><b>{{ counts.new }}</b></div>
+  <div class="cm-stat"><small>In review</small><b>{{ counts.review }}</b></div>
+  <div class="cm-stat"><small>Resolved</small><b>{{ counts.done }}</b></div>
+</div>
+<form method="get" class="cm-filters cm-online-filters">
+  <select name="status" aria-label="Status" onchange="this.form.submit()">
+    <option value="open" {% if status == 'open' %}selected{% endif %}>Needs attention</option>
+    <option value="all" {% if status == 'all' %}selected{% endif %}>Everything</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <select name="category" aria-label="Category" onchange="this.form.submit()"><option value="">All categories</option>{% for v, l in categories %}<option value="{{ v }}" {% if category == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <select name="area" aria-label="Part of the portal" onchange="this.form.submit()"><option value="">All parts of the portal</option>{% for v, l in areas %}<option value="{{ v }}" {% if area == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  <label class="cm-inline"><input type="checkbox" name="with" value="screenshot" {% if with_shot %}checked{% endif %} onchange="this.form.submit()"> With screenshot</label>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search the messages" aria-label="Search">
+  <button class="cm-btn cm-btn-secondary" type="submit">Search</button>
+  <a class="cm-btn cm-btn-secondary" href="?status={{ status }}&category={{ category }}&area={{ area }}{% if with_shot %}&with=screenshot{% endif %}&q={{ q|urlencode }}&export=csv">Download CSV</a>
+</form>
+<div class="cm-fb-list">
+{% for f in rows %}<article class="cm-card cm-fb">
+  <header><span class="fb-chip">{{ f.get_category_display }}</span><span class="fb-status fb-{{ f.status }}">{{ f.get_status_display }}</span>
+    {% if f.impact %}<span class="fb-impact-chip fb-imp-{{ f.impact }}">{{ f.get_impact_display }}</span>{% endif %}{% if f.area %}<span class="fb-chip">{{ f.get_area_display }}</span>{% endif %}
+    {% if f.rating %}<span class="cm-fb-stars" title="{{ f.rating }} of 5">{% for i in "12345" %}{% if forloop.counter <= f.rating %}&#9733;{% else %}<i>&#9733;</i>{% endif %}{% endfor %}</span>{% endif %}
+    <span class="cm-fb-who">{% if f.is_anonymous %}<b>Anonymous</b>{% else %}<b>{{ f.name }}</b> &middot; {{ f.employee_id }}{% endif %} &middot; {{ f.created_at|date:"d M Y, H:i" }}</span></header>
+  {% if f.subject %}<h3 class="cm-fb-title">{{ f.subject }}</h3>{% endif %}
+  <p>{{ f.message|linebreaksbr }}</p>
+  {% if f.screenshot %}<a class="cm-fb-shot" href="{% url 'content_manager:feedback_image' f.pk %}" target="_blank" rel="noopener"><img src="{% url 'content_manager:feedback_image' f.pk %}" alt="Screenshot sent with this feedback" loading="lazy"></a>{% endif %}
+  <small class="cm-sub">{% if f.device %}{{ f.device }} &middot; {% endif %}{% if f.page %}from page {{ f.page }} &middot; {% endif %}{% if f.is_anonymous %}anonymous{% elif f.allow_contact %}OK to contact{% else %}prefers not to be contacted{% endif %}</small>
+  {% if can_reply %}<form method="post" action="{% url 'content_manager:feedback_update' f.pk %}" class="cm-fb-form">{% csrf_token %}<input type="hidden" name="back" value="{{ request.get_full_path }}">
+    <textarea name="reply" rows="2" maxlength="1000" placeholder="{% if f.is_anonymous %}Anonymous feedback cannot be answered{% else %}Write a reply (optional){% endif %}" {% if f.is_anonymous %}disabled{% endif %}>{{ f.reply }}</textarea>
+    <select name="status" aria-label="Status">{% for v, l in statuses %}<option value="{{ v }}" {% if f.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    <button class="cm-btn" type="submit">Save</button></form>
+  {% if f.handled_by %}<small class="cm-sub">Last handled by {{ f.handled_by.get_full_name|default:f.handled_by.get_username }}, {{ f.handled_at|date:"d M Y, H:i" }}</small>{% endif %}{% endif %}
+</article>{% empty %}<div class="cm-card cm-empty-card">No feedback here yet.</div>{% endfor %}
+</div>
+{% if rows.paginator.num_pages > 1 %}<nav class="cm-pager" aria-label="Pages">
+  {% if rows.has_previous %}<a class="cm-btn cm-btn-secondary" href="?status={{ status }}&category={{ category }}&area={{ area }}{% if with_shot %}&with=screenshot{% endif %}&q={{ q|urlencode }}&page={{ rows.previous_page_number }}">&larr; Previous</a>{% endif %}
+  <span>Page {{ rows.number }} of {{ rows.paginator.num_pages }}</span>
+  {% if rows.has_next %}<a class="cm-btn cm-btn-secondary" href="?status={{ status }}&category={{ category }}&area={{ area }}{% if with_shot %}&with=screenshot{% endif %}&q={{ q|urlencode }}&page={{ rows.next_page_number }}">Next &rarr;</a>{% endif %}</nav>{% endif %}
+{% endblock %}

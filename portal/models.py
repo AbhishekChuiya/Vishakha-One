@@ -232,3 +232,56 @@ class ConsentRecord(models.Model):
     class Meta:
         constraints = [models.UniqueConstraint(fields=["user", "version"], name="unique_consent_per_version")]
         ordering = ["-accepted_at"]
+
+
+class UserPresence(models.Model):
+    """The last moment each signed-in person was seen using the portal. Drives "Who is online" for the Super Admin."""
+    user = models.OneToOneField("auth.User", on_delete=models.CASCADE, related_name="presence")
+    last_seen = models.DateTimeField(db_index=True)
+    path = models.CharField(max_length=200, blank=True)
+    where = models.CharField(max_length=60, blank=True)
+    mobile = models.BooleanField(default=False)
+    signed_out = models.BooleanField(default=False, help_text="They signed out (or were signed out for being idle) after last_seen.")
+
+    class Meta:
+        ordering = ["-last_seen"]
+
+    def __str__(self):
+        return f"{self.user_id} @ {self.last_seen:%Y-%m-%d %H:%M}"
+
+
+class Feedback(models.Model):
+    """An employee's feedback about the portal or the company's content. Read and answered in Content Manager."""
+    CATEGORIES = [("idea", "An idea or suggestion"), ("feature", "A feature I need"), ("problem", "Something is not working"),
+                  ("content", "Content or information"), ("question", "A question"), ("praise", "Appreciation"), ("other", "Something else")]
+    AREAS = [("home", "Home page"), ("news", "News & Announcements"), ("events", "Events & Activities"), ("policies", "Policies & Documents"),
+             ("videos", "Videos & Brochures"), ("apps", "My Apps"), ("canteen", "Canteen Menu"), ("birthdays", "Birthdays & New Joiners"),
+             ("recognition", "Rewards & Recognition"), ("polls", "Polls, Quizzes & Surveys"), ("search", "Search / Ask Vishakha AI"),
+             ("notify", "Notifications"), ("language", "Hindi / language"), ("login", "Sign-in"), ("other", "Something else")]
+    IMPACTS = [("minor", "A small annoyance"), ("some", "Slows my work down"), ("blocked", "I cannot do my work")]
+    STATUSES = [("new", "New"), ("review", "In review"), ("done", "Resolved")]
+    user = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="feedback_given")
+    employee_id = models.CharField(max_length=32, blank=True, db_index=True)
+    name = models.CharField(max_length=150, blank=True)
+    is_anonymous = models.BooleanField(default=False, help_text="Anonymous feedback never stores who sent it.")
+    category = models.CharField(max_length=12, choices=CATEGORIES, default="idea")
+    rating = models.PositiveSmallIntegerField(null=True, blank=True)
+    subject = models.CharField(max_length=120, blank=True)
+    message = models.TextField(max_length=2000)
+    area = models.CharField(max_length=12, choices=AREAS, blank=True)
+    impact = models.CharField(max_length=8, choices=IMPACTS, blank=True)
+    screenshot = models.ImageField(upload_to="feedback/", blank=True)
+    allow_contact = models.BooleanField(default=True, help_text="The sender is happy to be contacted about this.")
+    device = models.CharField(max_length=20, blank=True)
+    page = models.CharField(max_length=200, blank=True)
+    status = models.CharField(max_length=8, choices=STATUSES, default="new", db_index=True)
+    reply = models.TextField(max_length=1000, blank=True)
+    handled_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    handled_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.get_category_display()} - {self.message[:40]}"

@@ -75,17 +75,66 @@
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closePops(); hideSuggest(); var ai = $("#vx-ai"); if (ai) ai.hidden = true; root.classList.remove("nav-open"); } });
 
   // ---- notifications bell ----
+  var X_ICON = '<svg class="vi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  function setBellCount(n) {                                                      // the number on the bell and the "N new" pill
+    $$('[data-pop-toggle$="bell"]').forEach(function (btn) {
+      var dot = btn.querySelector(".vx-dot");
+      if (n > 0) { if (!dot) { dot = document.createElement("span"); dot.className = "vx-dot"; btn.appendChild(dot); } dot.textContent = n; }
+      else if (dot) dot.remove();
+    });
+    $$(".vx-bellpop .bh").forEach(function (h) {
+      var pill = h.querySelector(".pill");
+      if (n > 0) { if (!pill) { pill = document.createElement("span"); pill.className = "pill"; h.appendChild(pill); } pill.textContent = n + " new"; }
+      else if (pill) pill.remove();
+    });
+  }
   function loadBell() {
     var list = $("#vx-bell-list"); if (!list) return;
     fetch("/notifications/feed/", {credentials: "same-origin", headers: {"X-Requested-With": "XMLHttpRequest"}})
       .then(function (r) { return r.json(); })
       .then(function (d) {
+        if (typeof d.unread_count === "number") setBellCount(d.unread_count);
         if (!d.items || !d.items.length) { list.innerHTML = '<div class="empty">You are all caught up. No unread notices.</div>'; return; }
         list.innerHTML = d.items.map(function (n) {
-          return '<a class="bi" href="' + esc(n.url || "/notifications/") + '"><b>' + esc(n.title) + '</b><small>' + esc(n.kind || "") + " &middot; " + esc(n.event_at || n.published_at) + (n.location ? ' &middot; ' + esc(n.location) : '') + '</small></a>';
+          return '<div class="bi-row"><a class="bi" href="' + esc(n.url || "/notifications/") + '"><b>' + esc(n.title) + '</b><small>' + esc(n.kind || "") + " &middot; " + esc(n.event_at || n.published_at) + (n.location ? ' &middot; ' + esc(n.location) : '') + '</small></a>' +
+            '<button type="button" class="bi-x" data-dismiss-url="/notifications/' + encodeURIComponent(n.id) + '/read/" aria-label="Dismiss this notification" title="Dismiss">' + X_ICON + '</button></div>';
         }).join("");
       }).catch(function () { list.innerHTML = '<div class="empty">Could not load notifications.</div>'; });
   }
+
+  // ---- the X on a bell notification: mark it read and take it out of the list ----
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-dismiss-url]"); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var row = b.closest(".bi-row, .cm-n-row"), pop = b.closest(".vx-bellpop"); b.disabled = true;
+    function send(tok) { return fetch(b.getAttribute("data-dismiss-url"), {method: "POST", credentials: "same-origin", headers: {"X-Requested-With": "XMLHttpRequest", "X-CSRFToken": tok}}); }
+    var tok = csrf();
+    (tok ? Promise.resolve(tok) : fetch("/csrf/", {credentials: "same-origin"}).then(function (r) { return r.json(); }).then(function (d) { return d.token || ""; }))
+      .then(send)
+      .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json().catch(function () { return {}; }); })
+      .then(function (j) {
+        if (row) row.remove();
+        if (typeof j.unread === "number") setBellCount(j.unread);
+        if ($("#vx-bell-list")) { loadBell(); return; }                              // employee side: refill from the feed
+        var bl = pop && pop.querySelector(".bl");
+        if (bl && !bl.querySelector(".cm-n-row")) bl.innerHTML = '<div class="empty">You are all caught up. No unread notifications.</div>';
+      })
+      .catch(function () { b.disabled = false; toast("Could not dismiss that notification. Please try again."); });
+  }, true);
+
+  // ---- presence: tell the server this tab is open (powers "Who is online" for the Super Admin) ----
+  (function () {
+    if (!$("#vx-bell") && !$("#cm-bell")) return;                                   // only for signed-in pages
+    var dead = false;
+    function ping() {
+      if (dead || document.hidden) return;
+      var body = new URLSearchParams(); body.set("p", location.pathname);
+      fetch("/presence/ping/", {method: "POST", credentials: "same-origin", body: body, headers: {"X-Requested-With": "XMLHttpRequest", "X-CSRFToken": csrf()}})
+        .then(function (r) { if (r.status === 401) dead = true; }).catch(function () {});
+    }
+    setInterval(ping, 60000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) ping(); });
+  })();
 
   // ---- search with live suggestions ----
   var q = $("#vx-q"), box = $("#vx-suggest"), timer = null, items = [], cursor = -1;

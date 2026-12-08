@@ -48,3 +48,29 @@
 It says whether the keys are set, how many devices are registered and whether reminders went out. It never prints a secret.
 Then open **My profile -> Notifications**, press **Turn on notifications**, allow it in the browser, and press **Send me a test**.
 If the browser never asks for permission, the keys are missing on the server (`push_status` says NO).
+
+## Testing push on a tablet or phone over your office network (before the real https address)
+Browsers only allow notifications on https:// pages or on localhost, so `http://192.168.21.155:8080` shows "your browser only allows notifications on a secure address".
+On an **Android tablet/phone with Chrome**, for testing only:
+1. Open `chrome://flags/#unsafely-treat-insecure-origin-as-secure` in Chrome on the tablet.
+2. Type the address exactly, for example `http://192.168.21.155:8080`, set the flag to **Enabled**, tap **Relaunch**.
+3. Open the site again, sign in, then My profile -> Notifications -> Turn on, and Send me a test.
+This works only on that device and only for that address. iPhones/iPads cannot do this; they need the https:// address (the live site) and the app added to the Home Screen.
+On the live site (https://one.vishakha.live:8443) none of this is needed: the certificate is trusted, so every device can turn notifications on.
+
+## "It works sometimes" - what was fixed in update 39, and what is still outside our control
+Fixed in the app:
+- A push that hit a short network or push-service problem used to be lost for good. Each device is now tried up to 3 times, and messages are sent as
+  high urgency so Chrome/Android deliver them right away instead of batching them while the device is idle.
+- A company notice that reached **nobody** is put back in the queue and tried again (up to 3 times, one minute apart).
+- The push is sent only after the notice is saved to the database.
+- The service worker re-registers the device by itself if the browser replaces its push registration, and a repeated notice (same tag) now always alerts.
+- Devices are contacted in parallel, so one slow phone no longer delays everyone behind it.
+
+Still decided by the device (check these first when one person does not get a notification):
+1. **The browser must be running.** Chrome on a PC receives push only while Chrome is open (or "Continue running background apps when Google Chrome is closed" is on).
+2. **Windows Focus assist / Do not disturb** hides pop-ups; they appear later in the notification centre.
+3. **Site permission**: the lock icon in the address bar > Notifications must be Allow. On a tablet also check Android > Settings > Apps > Chrome > Notifications.
+4. **Battery saver / "Pause app activity if unused"** on Android can delay or drop push for a Chrome that has not been opened for weeks.
+5. A device that stays offline for more than a day misses the notice (it is still in the bell and on the Notices page).
+6. Run `python manage.py push_status` on the server to see how many devices are registered and when each last received a message.

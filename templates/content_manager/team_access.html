@@ -1,0 +1,29 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">&larr; Overview</a>
+  <h1>Team access</h1><p>Choose who can manage what. Tick a department and that person sees exactly the sections of that department in Content Manager. Tick <b>Can approve</b> to let them approve and publish what their department covers. Only the Super Admin sees this page.</p></div></div>
+
+<section class="cm-card"><h3>What each department can manage</h3>
+  <div class="cm-table-wrap"><table class="cm-matrix"><thead><tr><th>Section</th>{% for d in departments %}<th>{{ d }}</th>{% endfor %}</tr></thead><tbody>
+    {% for m in matrix %}<tr><td data-label="Section">{{ m.section }}</td>{% for yes in m.depts %}<td>{% if yes %}<span class="cm-status cm-published">Yes</span>{% else %}<span class="cm-dash">&ndash;</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table></div>
+  <p class="cm-help">A <b>Super Admin</b> sees and does everything. Once someone is made Super Admin, nobody can remove that role from the portal or from Django admin (only IT on the server can).</p>
+  <p class="cm-help">Only the Super Admin can delete content, see who is online, send notifications and open reports, privacy, translation and sign-in security.</p>
+</section>
+
+<section class="cm-card"><h3>Give someone access</h3>
+  <form method="get" class="cm-filters"><input type="search" name="q" value="{{ q }}" placeholder="Search by name, employee ID or email" aria-label="Find a person"><button class="cm-btn cm-btn-secondary" type="submit">Search</button></form>
+  {% if q and not found %}<p class="cm-help">Nobody new matches &ldquo;{{ q }}&rdquo;. Anyone listed below already has access.</p>{% endif %}
+  {% if found %}<div class="cm-team">{% for p in found %}{% include 'content_manager/team_person.html' %}{% endfor %}</div>{% endif %}
+</section>
+
+<section class="cm-card"><h3>People with access ({{ people|length }})</h3>
+  <div class="cm-team">{% for p in people %}{% include 'content_manager/team_person.html' %}{% empty %}<p class="cm-help">Nobody yet.</p>{% endfor %}</div>
+</section>
+<script>
+document.addEventListener('submit', function (e) {
+  var f = e.target.closest('[data-super-confirm]'); if (!f) return;
+  var box = f.querySelector('input[name=superadmin]');
+  if (box && box.checked && !confirm('Make this person a Super Admin?\n\nThey will have full access to everything, and this role can NOT be removed from the portal afterwards.')) e.preventDefault();
+});
+</script>
+{% endblock %}

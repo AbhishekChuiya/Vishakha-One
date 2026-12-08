@@ -21,6 +21,7 @@ class EmployeePortalAccessMiddleware:
         "/accounts/activate/",
         "/accounts/password-reset/",
         "/content-manager/",
+        "/presence/",      # the page ping answers 401 itself when nobody is signed in
         "/admin/",
         "/static/",
         "/media/",

@@ -1,7 +1,7 @@
 """Every request -> approval workflow, for every Content Manager section.
 
-requester (Requester group)   : saves drafts, submits for approval, cannot publish
-approver (Approver group)     : sees the queue, approves or asks for changes, can archive
+author (HR group)             : saves drafts, submits for approval, cannot publish
+approver (HR + Approver)      : sees the queue, approves or asks for changes, can archive
 employee                         : sees content only after approval
 """
 from datetime import timedelta
@@ -51,8 +51,8 @@ class WorkflowTests(TestCase):
         roles.sync_groups()
 
     def setUp(self):
-        self.author = make_user('wf_author', 'Requester')
-        self.approver = make_user('wf_approver', 'Approver')
+        self.author = make_user('wf_author', 'HR')
+        self.approver = make_user('wf_approver', 'HR', 'Approver')
         self.a = Client(); self.a.force_login(self.author)
         self.p = Client(); self.p.force_login(self.approver)
 
@@ -142,21 +142,18 @@ class WorkflowTests(TestCase):
             self.assertEqual(c.get(reverse('content_manager:list', args=[slug])).status_code, 403, slug)
         self.assertEqual(c.get(reverse('content_manager:approval_queue')).status_code, 403)
 
-    def test_a_person_with_only_old_permissions_is_fixed_by_the_group_sync(self):
-        """The Thought of the Day bug: people given permissions one by one never received the new approve permission."""
+    def test_group_sync_resets_stray_permissions_on_a_department_group(self):
+        """A department group always matches the access table: a permission added by hand is taken away again."""
         from django.contrib.auth.models import Permission
-        old_admin = User.objects.create_user('wf_old_admin', password=PW)
-        old_admin.user_permissions.add(*Permission.objects.filter(codename__in=[
-            'view_dailythought', 'add_dailythought', 'change_dailythought', 'approve_announcement']))
-        c = Client(); c.force_login(old_admin)
-        self.assertEqual(c.get(reverse('content_manager:approval_queue') + '?section=thoughts').status_code, 404)   # cannot approve thoughts yet
-        from django.core.management import call_command
-        import io
-        call_command('make_content_admin', 'wf_old_admin', stdout=io.StringIO())
-        c = Client(); c.force_login(User.objects.get(username='wf_old_admin'))
-        self.assertEqual(c.get(reverse('content_manager:approval_queue') + '?section=thoughts').status_code, 200)
+        hr = Group.objects.get(name='HR')
+        hr.permissions.add(Permission.objects.get(codename='manage_canteen_menu'))      # HR must not manage the canteen
+        self.assertTrue(hr.permissions.filter(codename='manage_canteen_menu').exists())
+        roles.sync_groups()
+        self.assertFalse(hr.permissions.filter(codename='manage_canteen_menu').exists())
 
-    def test_group_sync_runs_without_error_and_creates_the_expected_groups(self):
+    def test_group_sync_runs_without_error_and_creates_only_the_four_groups(self):
         self.assertEqual(roles.sync_groups(), [])
-        for name in ('Requester', 'Approver', 'Canteen Managers', 'Site Settings Managers', 'Content Admin'):
+        for name in ('Administration', 'HR', 'Reception', 'Approver'):
             self.assertTrue(Group.objects.filter(name=name).exists(), name)
+        for name in roles.OBSOLETE_GROUPS:
+            self.assertFalse(Group.objects.filter(name=name).exists(), name)

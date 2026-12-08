@@ -52,5 +52,5 @@ def archive(request):
                              can_edit=allowed(request.user, model, 'change')))
     rows.sort(key=lambda r: r['record'].updated_at, reverse=True)
     data = manager_context(request)
-    data.update(page='archive', rows=rows[:300], query=query, show=show)
+    data.update(page='archive', rows=rows[:300], query=query, show=show, can_bulk=any(r['can_restore'] for r in rows), can_bulk_delete=any(allowed(request.user, SECTIONS[r['slug']]['model'], 'delete') for r in rows))
     return render(request, 'content_manager/archive.html', data)

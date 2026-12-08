@@ -4,10 +4,15 @@
 <form method="get" class="cm-filters"><input type="search" name="q" value="{{ query }}" placeholder="Search by title">
   <select name="show" aria-label="Show"><option value="all" {% if show == 'all' %}selected{% endif %}>Archived and expired</option><option value="expired" {% if show == 'expired' %}selected{% endif %}>Expired, not yet archived</option><option value="archived" {% if show == 'archived' %}selected{% endif %}>Archived</option></select>
   <button class="cm-btn cm-btn-secondary" type="submit">Filter</button></form>
-<div class="cm-table-wrap"><table><thead><tr><th>Content</th><th>Section</th><th>Status</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>
-{% for r in rows %}<tr><td data-label="Content"><strong>{{ r.name }}</strong></td><td data-label="Section">{{ r.icon }} {{ r.section }}</td>
+{% if can_bulk %}<form id="bulk-form" method="post" action="{% url 'content_manager:archive_bulk' %}" class="cm-bulk" data-bulk hidden>{% csrf_token %}
+  <span class="cm-bulk-count"><b data-bulk-count>0</b> selected</span>
+  <button class="cm-btn cm-btn-primary" name="action" value="restore" type="submit">Restore as drafts</button><button class="cm-btn cm-btn-secondary" name="action" value="archive" type="submit">Archive now</button>
+  {% if can_bulk_delete %}<button class="cm-btn cm-btn-danger" name="action" value="delete" type="submit" data-confirm="Delete the selected items for good? This cannot be undone.">Delete</button>{% endif %}
+  <button class="cm-btn cm-btn-secondary" type="button" data-bulk-clear>Clear</button></form>{% endif %}
+<div class="cm-table-wrap"><table><thead><tr>{% if can_bulk %}<th class="cm-pick"><input type="checkbox" data-bulk-all aria-label="Select all items on this page"></th>{% endif %}<th>Content</th><th>Section</th><th>Status</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>
+{% for r in rows %}<tr>{% if can_bulk %}<td class="cm-pick">{% if r.can_restore %}<input type="checkbox" name="items" value="{{ r.slug }}:{{ r.record.pk }}" form="bulk-form" data-bulk-item aria-label="Select {{ r.name }}">{% endif %}</td>{% endif %}<td data-label="Content"><strong>{{ r.name }}</strong></td><td data-label="Section">{{ r.icon }} {{ r.section }}</td>
 <td data-label="Status">{% if r.archived %}<span class="cm-status cm-draft">Archived</span>{% else %}<span class="cm-status cm-scheduled">Expired</span>{% endif %}</td>
 <td data-label="Last updated">{{ r.record.updated_at|date:'d M Y, H:i' }}</td>
 <td class="cm-actions" data-label="Actions">{% if r.can_edit %}<a href="{% url 'content_manager:edit' r.slug r.record.pk %}">Open</a>{% endif %}{% if r.can_restore %}<form method="post" action="{% url 'content_manager:archive' r.slug r.record.pk %}" style="display:inline">{% csrf_token %}<input type="hidden" name="next" value="archive"><button class="cm-btn cm-btn-secondary" type="submit">{% if r.archived %}Restore{% else %}Archive now{% endif %}</button></form>{% endif %}</td></tr>
-{% empty %}<tr><td colspan="5" class="cm-empty">Nothing archived or expired.</td></tr>{% endfor %}</tbody></table></div>
+{% empty %}<tr><td colspan="{% if can_bulk %}6{% else %}5{% endif %}" class="cm-empty">Nothing archived or expired.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

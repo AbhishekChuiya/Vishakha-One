@@ -1,0 +1,9 @@
+<form method="post" action="{% url 'content_manager:team_access_save' %}" class="cm-person"{% if not p.is_super %} data-super-confirm{% endif %}>{% csrf_token %}<input type="hidden" name="user_id" value="{{ p.user.pk }}">
+  <div class="cm-person-who"><b>{{ p.name }}</b><small>{{ p.employee_id }}{% if p.email %} &middot; {{ p.email }}{% endif %}</small></div>
+  {% if p.is_super %}<div class="cm-person-lock"><span class="cm-status cm-published">Super Admin &mdash; full access</span><small>Locked: this role cannot be removed from the portal.</small></div>
+  {% else %}<div class="cm-person-set">
+    {% for d in departments %}<label class="cm-chk"><input type="checkbox" name="dept" value="{{ d }}" {% if d in p.depts %}checked{% endif %}> {{ d }}</label>{% endfor %}
+    <label class="cm-chk cm-chk-approve"><input type="checkbox" name="approver" value="1" {% if p.approver %}checked{% endif %}> Can approve</label>
+    <label class="cm-chk cm-chk-super"><input type="checkbox" name="superadmin" value="1"> Make Super Admin</label></div>
+  <button class="cm-btn cm-person-save" type="submit">Save</button>{% endif %}
+</form>

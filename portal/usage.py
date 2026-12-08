@@ -15,7 +15,7 @@ logger = logging.getLogger("vone.usage")
 
 # Pages that are background calls or not employee pages: never counted, never extend a session.
 QUIET_PREFIXES = ("/static/", "/media/", "/push/", "/csrf/", "/healthz", "/i18n/", "/pwa-check", "/service-worker.js", "/favicon",
-                  "/notifications/feed", "/search/suggest", "/saml/", "/sso/")
+                  "/notifications/feed", "/search/suggest", "/presence/", "/saml/", "/sso/")
 NOT_EMPLOYEE_PREFIXES = ("/content-manager/", "/admin/", "/accounts/")
 
 SECTION_LABELS = {
@@ -86,6 +86,7 @@ class UsageMiddleware:
             return response
         try:
             self._count(request, response)
+            self._presence(request)
             self._tick()
         except Exception:
             logger.exception("usage tracking failed")
@@ -105,6 +106,12 @@ class UsageMiddleware:
         eid = getattr(profile, "employee_id", "") or user.get_username()
         PageView.objects.create(user=user, employee_id=str(eid)[:32], path=request.path[:200], section=section_for(request.path),
                                 ref=ref_for(request.path), mobile="mobi" in (request.META.get("HTTP_USER_AGENT", "").lower()))
+
+    def _presence(self, request):
+        user = getattr(request, "user", None)
+        if user and user.is_authenticated and request.method == "GET":
+            from . import presence
+            presence.record(user, request.path, mobile="mobi" in request.META.get("HTTP_USER_AGENT", "").lower())
 
     # ---- scheduled notifications: send any that have come due, at most once a minute ----
     def _tick(self):

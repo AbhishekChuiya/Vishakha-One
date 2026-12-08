@@ -30,11 +30,23 @@
   var cfg = null;
   function config() { if (cfg) return cfg; cfg = fetch("/push/key/", { credentials: "same-origin" }).then(function (r) { return r.json(); }).catch(function () { return { enabled: false }; }); return cfg; }
 
+  function sameKey(sub, want) {
+    var k = sub.options && sub.options.applicationServerKey; if (!k) return true;       // browser does not tell us: keep it
+    var a = new Uint8Array(k); if (a.length !== want.length) return false;
+    for (var i = 0; i < a.length; i++) if (a[i] !== want[i]) return false;
+    return true;
+  }
   function subscribe() {
     return config().then(function (c) {
       if (!c.enabled) throw new Error("disabled");
       return getRegistration().then(function (reg) {
-        return reg.pushManager.getSubscription().then(function (existing) { return existing || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(c.publicKey) }); });
+        return reg.pushManager.getSubscription().then(function (existing) {
+          var want = b64(c.publicKey);
+          if (existing && sameKey(existing, want)) return existing;
+          // The server's push key changed (new keys, or another environment): the old registration can never receive anything, so replace it.
+          var fresh = function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want }); };
+          return existing ? existing.unsubscribe().then(fresh, fresh) : fresh();
+        });
       });
     }).then(function (sub) { return post("/push/subscribe/", { subscription: sub.toJSON() }).then(function (r) { if (!r.ok) throw new Error("save"); return sub; }); });
   }

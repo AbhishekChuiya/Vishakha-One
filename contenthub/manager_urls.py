@@ -4,6 +4,8 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.cache import never_cache
 from . import manager_views as views
 from . import announcement_overview
+from . import bulk
+from . import feedback_admin
 from . import canteen_views
 from . import app_logos
 from . import site_settings
@@ -31,7 +33,14 @@ urlpatterns = [
     path('canteen-menu/upload/', canteen_views.upload_week, name='canteen_upload'),
     path('app-logos/', app_logos.app_logos, name='app_logos'),
     path('archive/', archive_admin.archive, name='archive_page'),
+    path('archive/bulk/', bulk.archive_bulk, name='archive_bulk'),
     path('reports/', admin_tools.usage_report, name='usage_report'),
+    path('feedback/', feedback_admin.feedback_list, name='feedback'),
+    path('feedback/<int:pk>/screenshot/', feedback_admin.feedback_image, name='feedback_image'),
+    path('feedback/<int:pk>/update/', feedback_admin.feedback_update, name='feedback_update'),
+    path('online/', admin_tools.online_now, name='online_now'),
+    path('team-access/', admin_tools.team_access, name='team_access'),
+    path('team-access/save/', admin_tools.team_access_save, name='team_access_save'),
     path('security/', admin_tools.security, name='security'),
     path('security/unlock/', admin_tools.security_unlock, name='security_unlock'),
     path('send-notification/', admin_tools.send_notification, name='send_notification'),
@@ -57,8 +66,10 @@ urlpatterns = [
     path('approval-analytics/export/', views.approval_analytics_export, name='approval_analytics_export'),
     path('approval-queue/export/', views.approval_queue_export, name='approval_queue_export'),
     path('', views.dashboard, name='dashboard'),
+    path('notifications/<int:pk>/dismiss/', views.dismiss_notification, name='notification_dismiss'),
     path('notifications/<int:pk>/open/', views.mark_notification_read, name='notification_open'),
     path('<slug:slug>/', views.listing, name='list'),
+    path('<slug:slug>/bulk/', bulk.bulk, name='bulk'),
     path('<slug:slug>/new/', views.edit, name='new'),
     path('<slug:slug>/<int:pk>/history/', views.approval_history, name='approval_history'),
     path('<slug:slug>/<int:pk>/edit/', views.edit, name='edit'),
