@@ -52,7 +52,7 @@ def _recent_awards(user):
     """The latest recognition cards for the home page (never breaks the home page)."""
     try:
         from . import recognition
-        return recognition.decorate(recognition.published()[:3], user)
+        return recognition.decorate(recognition.published()[:8], user)
     except Exception:
         return []
 
@@ -87,7 +87,7 @@ def home(request):
         recognitions=Announcement.objects.visible().filter(category='recognition')[:6],
         awards_recent=_recent_awards(request.user),
         portal_notices=notices, ticker_seconds=max(18, 14 * len(notices[:8])), has_urgent=any(n.priority == 'urgent' for n in notices),
-        featured_policies=Resource.objects.visible().filter(kind='policy')[:3],
+        featured_policies=Resource.objects.visible().filter(kind='policy').order_by('title')[:40],
         gallery_photos=list(Announcement.objects.visible().filter(category='gallery').exclude(image='').order_by('-published_at')[:8]),
         homepage_brochures=Resource.objects.visible().filter(kind='brochure')[:6],
         homepage_insiders=Resource.objects.visible().filter(kind='insider')[:20],
@@ -386,7 +386,7 @@ def search_suggest(request):
 def notifications(request):
     """Employee-facing published announcements with optional unread filter."""
     data = context()
-    notices = list(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES)
+    notices = list(Announcement.objects.visible().filter(category__in=_bell_cats())
                    .order_by('-published_at', '-pk')[:100])
     if request.user.is_authenticated:
         seen = dict(AnnouncementReceipt.objects.filter(
@@ -416,10 +416,16 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from contenthub.models import AnnouncementReceipt
 
+
+def _bell_cats():
+    from contenthub import notification_rules
+    return notification_rules.bell_categories()
+
+
 @require_GET
 def announcement_notification_feed(request):
     """Unread published announcements, scoped to the logged-in employee."""
-    notices = list(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES).order_by('-published_at')[:30])
+    notices = list(Announcement.objects.visible().filter(category__in=_bell_cats()).order_by('-published_at')[:30])
     if request.user.is_authenticated:
         read = dict(AnnouncementReceipt.objects.filter(
             recipient=request.user, announcement__in=notices
@@ -429,11 +435,23 @@ def announcement_notification_feed(request):
         read = {n.pk: n.updated_at for n in notices
                 if f'{n.pk}:{n.updated_at.isoformat()}' in dismissed}
     unread = [n for n in notices if read.get(n.pk) != n.updated_at]
-    return JsonResponse({'unread_count':len(unread), 'items':[{'id':n.pk, 'url':reverse('portal:news_detail', args=[n.pk]), 'kind':n.get_category_display(), 'title':n.title, 'summary':n.summary or '', 'event_at':timezone.localtime(n.event_at).strftime('%d %b %Y, %I:%M %p') if n.event_at else '', 'location':n.event_location or '', 'published_at':timezone.localtime(n.published_at).strftime('%d %b %Y') if n.published_at else ''} for n in unread[:8]]})
+    work = []
+    total_work = 0
+    if request.user.is_authenticated:
+        from contenthub.models import ContentNotification
+        labels = {'pending': 'Needs your review', 'resubmitted': 'Needs your review', 'approved': 'Approved', 'changes': 'Changes requested'}
+        mine = ContentNotification.objects.filter(recipient=request.user, is_read=False).select_related('actor')
+        total_work = mine.count()
+        for w in mine[:8]:
+            who = (w.actor.get_full_name() or w.actor.get_username()) if w.actor else ''
+            work.append({'id': w.pk, 'url': reverse('content_manager:notification_go', args=[w.pk]), 'kind': labels.get(w.kind, 'Content update'), 'title': w.title,
+                         'summary': w.message, 'event_at': '', 'location': who, 'published_at': timezone.localtime(w.created_at).strftime('%d %b %Y, %I:%M %p'),
+                         'dismiss_url': reverse('content_manager:notification_dismiss', args=[w.pk]), 'work': True})
+    return JsonResponse({'work_count': total_work, 'unread_count': len(unread) + total_work, 'items': work + [{'id':n.pk, 'url':reverse('portal:news_detail', args=[n.pk]), 'kind':n.get_category_display(), 'title':n.title, 'summary':n.summary or '', 'event_at':timezone.localtime(n.event_at).strftime('%d %b %Y, %I:%M %p') if n.event_at else '', 'location':n.event_location or '', 'published_at':timezone.localtime(n.published_at).strftime('%d %b %Y') if n.published_at else ''} for n in unread[:8]][:max(0, 12 - len(work))]})
 
 @require_POST
 def mark_announcement_read(request, pk):
-    notice = get_object_or_404(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES), pk=pk)
+    notice = get_object_or_404(Announcement.objects.visible().filter(category__in=Announcement.PUSH_CATEGORIES), pk=pk)
     if request.user.is_authenticated:
         AnnouncementReceipt.objects.update_or_create(
             recipient=request.user, announcement=notice,
@@ -454,7 +472,7 @@ def mark_announcement_read(request, pk):
 @require_POST
 def mark_all_announcements_read(request):
     """Mark the latest 100 visible announcements as read for this employee."""
-    notices = list(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES)
+    notices = list(Announcement.objects.visible().filter(category__in=_bell_cats())
                    .order_by('-published_at', '-pk')[:100])
     from django.db import transaction
     with transaction.atomic():
@@ -488,7 +506,7 @@ def bookmark_toggle(request, pk):
 def news_detail(request, pk):
     """Full page for one news item, announcement, leadership message or circular."""
     item = get_object_or_404(Announcement.objects.visible(), pk=pk)
-    if request.user.is_authenticated and item.category in Announcement.NOTICE_CATEGORIES:
+    if request.user.is_authenticated and item.category in Announcement.PUSH_CATEGORIES:
         AnnouncementReceipt.objects.update_or_create(recipient=request.user, announcement=item, defaults={'seen_revision': item.updated_at})
     data = context()
     data.update(section='news', heading=item.title, item=item)

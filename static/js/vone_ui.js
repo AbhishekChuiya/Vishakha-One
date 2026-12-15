@@ -78,6 +78,7 @@
   var X_ICON = '<svg class="vi" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   function setBellCount(n) {                                                      // the number on the bell and the "N new" pill
     $$('[data-pop-toggle$="bell"]').forEach(function (btn) {
+      btn.classList.toggle("has-new", n > 0);                                      // the bell swings while something is waiting
       var dot = btn.querySelector(".vx-dot");
       if (n > 0) { if (!dot) { dot = document.createElement("span"); dot.className = "vx-dot"; btn.appendChild(dot); } dot.textContent = n; }
       else if (dot) dot.remove();
@@ -88,6 +89,7 @@
       else if (pill) pill.remove();
     });
   }
+  var BELL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>';
   function loadBell() {
     var list = $("#vx-bell-list"); if (!list) return;
     fetch("/notifications/feed/", {credentials: "same-origin", headers: {"X-Requested-With": "XMLHttpRequest"}})
@@ -97,7 +99,7 @@
         if (!d.items || !d.items.length) { list.innerHTML = '<div class="empty">You are all caught up. No unread notices.</div>'; return; }
         list.innerHTML = d.items.map(function (n) {
           return '<div class="bi-row"><a class="bi" href="' + esc(n.url || "/notifications/") + '"><b>' + esc(n.title) + '</b><small>' + esc(n.kind || "") + " &middot; " + esc(n.event_at || n.published_at) + (n.location ? ' &middot; ' + esc(n.location) : '') + '</small></a>' +
-            '<button type="button" class="bi-x" data-dismiss-url="/notifications/' + encodeURIComponent(n.id) + '/read/" aria-label="Dismiss this notification" title="Dismiss">' + X_ICON + '</button></div>';
+            '<button type="button" class="bi-x" data-dismiss-url="' + esc(n.dismiss_url || ("/notifications/" + encodeURIComponent(n.id) + "/read/")) + '" aria-label="Dismiss this notification" title="Dismiss">' + X_ICON + '</button></div>';
         }).join("");
       }).catch(function () { list.innerHTML = '<div class="empty">Could not load notifications.</div>'; });
   }
@@ -121,6 +123,88 @@
       })
       .catch(function () { b.disabled = false; toast("Could not dismiss that notification. Please try again."); });
   }, true);
+
+  // ---- keep the bell fresh: new items ring the bell, slide in a card and play a soft chime (no reload needed) ----
+  var chime = (function () {
+    var ctx = null, locked = true;
+    function enabled() { try { return localStorage.getItem("vx-sound") !== "off"; } catch (e) { return true; } }
+    function make() { try { var AC = window.AudioContext || window.webkitAudioContext; if (AC && !ctx) ctx = new AC(); } catch (e) {} return ctx; }
+    function wake() {
+      if (!make()) return;
+      var done = function () { locked = !(ctx && ctx.state === "running"); };
+      if (ctx.state === "suspended") { ctx.resume().then(done, done); } else done();
+    }
+    ["pointerdown", "mousedown", "click", "keydown", "touchstart", "touchend"].forEach(function (ev) { document.addEventListener(ev, wake, { passive: true, capture: true }); });
+    make();
+    function tone(freq, start, dur, vol, type) {
+      var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type || "sine"; o.frequency.value = freq;
+      var t0 = ctx.currentTime + start;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+    function ding() {                                                              // a clear, pleasant three-note chime
+      tone(784, 0, 0.5, 0.5); tone(988, 0.16, 0.5, 0.45); tone(1319, 0.32, 0.9, 0.45);
+      tone(1568, 0.32, 0.6, 0.12, "triangle");
+    }
+    return {
+      enabled: enabled,
+      locked: function () { return !ctx || ctx.state !== "running"; },
+      toggle: function () { try { localStorage.setItem("vx-sound", enabled() ? "off" : "on"); } catch (e) {} if (enabled()) { wake(); this.play(true); } return enabled(); },
+      play: function (force) {
+        if (!force && !enabled()) return false;
+        if (!make()) return false;
+        if (ctx.state === "suspended") { try { ctx.resume(); } catch (e) {} }
+        if (ctx.state !== "running") return false;
+        try { ding(); return true; } catch (e) { return false; }
+      }
+    };
+  })();
+  (function () {
+    var isCm = !!$("#cm-bell") && !$("#vx-bell");
+    if (!$("#vx-bell") && !$("#cm-bell")) return;
+    var last = null, seen = null;
+    var SOUND_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+    var SOUND_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+    function showNewCards(items) {
+      items = items.filter(function (n) { return !isCm || n.work; });
+      var keys = items.map(function (n) { return (n.work ? "w" : "a") + n.id; });
+      if (seen === null) { seen = {}; keys.forEach(function (k) { seen[k] = 1; }); return; }   // first look: remember what was already waiting
+      var fresh = 0;
+      items.forEach(function (n, i) { var k = keys[i]; if (seen[k]) return; seen[k] = 1; fresh++; popCard(n); });
+      if (fresh) { var played = chime.play(); if (!played && chime.enabled()) { var st = $("#vx-cards"); if (st && !st.querySelector(".vc-hint")) { var h = document.createElement("button"); h.type = "button"; h.className = "vc-hint"; h.textContent = "Click here once to turn on the notification sound"; h.addEventListener("click", function () { chime.play(true); if (h.parentNode) h.parentNode.removeChild(h); }); st.appendChild(h); setTimeout(function () { if (h.parentNode) h.parentNode.removeChild(h); }, 15000); } } }
+    }
+    function popCard(n) {
+      var stack = $("#vx-cards");
+      if (!stack) { stack = document.createElement("div"); stack.id = "vx-cards"; stack.setAttribute("role", "region"); stack.setAttribute("aria-label", "New notifications"); document.body.appendChild(stack); }
+      while (stack.children.length >= 3) stack.removeChild(stack.firstChild);
+      var c = document.createElement("div"); c.className = "vx-card"; c.setAttribute("role", "status");
+      c.innerHTML = '<a class="vc-body" href="' + esc(n.url || "/notifications/") + '"><span class="vc-ico">' + BELL_ICON + '</span><span class="vc-txt"><small>' + esc(n.kind || "New notification") + (n.location ? " &middot; " + esc(n.location) : "") + '</small><b>' + esc(n.title) + '</b>' + (n.summary ? '<em>' + esc(n.summary) + '</em>' : '') + '<span class="vc-go">View now &rarr;</span></span></a>' +
+        '<span class="vc-tools"><button type="button" class="vc-snd" aria-label="Turn the notification sound on or off" title="Sound">' + (chime.enabled() ? SOUND_ON : SOUND_OFF) + '</button><button type="button" class="vc-x" aria-label="Close">' + X_ICON + '</button></span><i class="vc-bar"></i>';
+      stack.appendChild(c);
+      var t = setTimeout(close, 12000);
+      function close() { clearTimeout(t); c.classList.add("out"); setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 320); }
+      c.querySelector(".vc-x").addEventListener("click", close);
+      c.querySelector(".vc-snd").addEventListener("click", function () { this.innerHTML = chime.toggle() ? SOUND_ON : SOUND_OFF; });
+      c.addEventListener("mouseenter", function () { clearTimeout(t); c.classList.add("hold"); });
+    }
+    function poll() {
+      if (document.hidden) return;
+      fetch("/notifications/feed/", {credentials: "same-origin", headers: {"X-Requested-With": "XMLHttpRequest"}})
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d || typeof d.unread_count !== "number") return;
+          var n = isCm ? (d.work_count || 0) : d.unread_count;
+          setBellCount(n);
+          if (last !== null && n > last) { $$('[data-pop-toggle$="bell"]').forEach(function (b) { b.classList.remove("ring"); void b.offsetWidth; b.classList.add("ring"); }); }
+          last = n;
+          showNewCards(d.items || []);
+        }).catch(function () {});
+    }
+    setTimeout(poll, 1500); setInterval(poll, 30000);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) poll(); });
+  })();
 
   // ---- presence: tell the server this tab is open (powers "Who is online" for the Super Admin) ----
   (function () {
@@ -331,6 +415,31 @@
         if (grid && !d.bookmarked) { var card = btn.closest(".mcard"); if (card) card.remove(); }
       }).catch(function (err) { toast(failText(err)); });
   });
+  // ---- like / unlike animation (birthdays and Rewards & Recognition) ----
+  function likeFx(btn, liked) {
+    if (liked) {
+      btn.classList.remove("unpop"); btn.classList.remove("pop"); void btn.offsetWidth; btn.classList.add("pop");
+      var cols = ["#e0262f", "#f2a33a", "#ff6b81", "#ffd166", "#ff8fa3", "#c8202c"];
+      for (var i = 0; i < 8; i++) {
+        var sp = document.createElement("i"); sp.className = "spark";
+        var ang = (Math.PI * 2 * i) / 8, dist = 22 + (i % 2) * 8;
+        sp.style.setProperty("--dx", Math.round(Math.cos(ang) * dist) + "px");
+        sp.style.setProperty("--dy", Math.round(Math.sin(ang) * dist) + "px");
+        sp.style.setProperty("--sc", cols[i % cols.length]);
+        btn.appendChild(sp);
+        (function (x) { setTimeout(function () { if (x.parentNode) x.parentNode.removeChild(x); }, 700); })(sp);
+      }
+    } else {
+      btn.classList.remove("pop"); btn.classList.remove("unpop"); void btn.offsetWidth; btn.classList.add("unpop");
+      setTimeout(function () { btn.classList.remove("unpop"); }, 800);
+      for (var j = 0; j < 5; j++) {
+        var dp = document.createElement("i"); dp.className = "drop";
+        dp.style.setProperty("--dx", (j - 2) * 9 + "px"); dp.style.animationDelay = (j * 40) + "ms";
+        btn.appendChild(dp);
+        (function (x) { setTimeout(function () { if (x.parentNode) x.parentNode.removeChild(x); }, 900); })(dp);
+      }
+    }
+  }
   // ---- birthday likes ----
   document.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-like]"); if (!btn) return; e.preventDefault();
@@ -340,6 +449,7 @@
         if (!d.ok) { toast(d.error || "Could not update the like. Please try again."); return; }
         btn.setAttribute("aria-pressed", d.liked ? "true" : "false");
         var n = btn.querySelector(".n"); if (n) n.textContent = d.count;
+        likeFx(btn, d.liked);
       }).catch(function (err) { toast(failText(err)); });
   });
   // ---- recognition likes ----
@@ -351,6 +461,7 @@
         if (!d.ok) { toast(d.error || "Could not update the like. Please try again."); return; }
         btn.setAttribute("aria-pressed", d.liked ? "true" : "false");
         var n = btn.querySelector(".n"); if (n) n.textContent = d.count;
+        likeFx(btn, d.liked);
       }).catch(function (err) { toast(failText(err)); });
   });
   // ---- back to top ----

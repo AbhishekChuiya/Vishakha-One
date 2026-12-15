@@ -22,6 +22,6 @@
 {% for a in recent %}<tr><td data-label="Title"><strong>{{ a.title }}</strong><br><small>{{ a.summary|truncatechars:90 }}</small></td>
 <td data-label="Status">{% if a.is_scheduled %}<span class="cm-status cm-scheduled">Scheduled</span>{% else %}<span class="cm-status cm-published">Sent</span>{% endif %}</td>
 <td data-label="Goes out">{{ a.published_at|date:'d M Y, H:i' }}</td>
-<td class="cm-actions" data-label="Action"><a href="{% url 'content_manager:edit' 'announcements' a.pk %}">{% if a.is_scheduled %}Change or cancel{% else %}Open{% endif %}</a></td></tr>
+<td class="cm-actions" data-label="Action"><div class="cm-act"><a href="{% url 'content_manager:edit' 'announcements' a.pk %}">{% if a.is_scheduled %}Change or cancel{% else %}Open{% endif %}</a></div></td></tr>
 {% empty %}<tr><td colspan="4" class="cm-empty">Nothing sent yet.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

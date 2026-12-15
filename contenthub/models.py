@@ -482,3 +482,24 @@ class CanteenDay(models.Model):
 
     def __str__(self):
         return f'Canteen menu: {self.date}'
+
+
+class NotificationRule(models.Model):
+    """One row per kind of content: does it notify employees by Chrome push, and does it show in the bell / pop-up card."""
+    key = models.CharField(max_length=30, unique=True)
+    push_enabled = models.BooleanField(default=True)
+    bell_enabled = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.key
+
+
+class PushedContent(models.Model):
+    """Remembers which published items were already announced to employees, so each is pushed only once."""
+    kind = models.CharField(max_length=30)
+    object_id = models.PositiveIntegerField()
+    sent_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('kind', 'object_id')

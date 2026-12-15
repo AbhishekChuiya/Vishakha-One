@@ -14,6 +14,7 @@ import csv
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import urlencode
 from .roles import role_label
 from .models import Announcement, Resource, JobOpening, NewJoiner, Event, DailyThought, Activity, ContentNotification, ContentAuditEvent
 from .manager_forms import AnnouncementForm, ResourceForm, JobOpeningForm, NewJoinerForm, EventForm, DailyThoughtForm
@@ -84,14 +85,14 @@ PUSH_LABELS = {'pending': 'Approval requested', 'resubmitted': 'Resubmitted for 
 
 def notify(recipient, actor, slug, record, kind, message):
     if recipient and recipient.is_active:
-        ContentNotification.objects.create(
+        note = ContentNotification.objects.create(
             recipient=recipient, actor=actor, section=slug, object_id=record.pk,
             title=record.title, kind=kind, message=message,
         )
         try:  # also pop up on the person's browser/phone; never let this break the workflow
             from portal import push
             push.send_to_users([recipient], f"{PUSH_LABELS.get(kind, 'Content update')}: {record.title}", message,
-                               url=reverse('content_manager:notification_center'), tag=f'cm-{slug}-{record.pk}-{kind}')
+                               url=reverse('content_manager:notification_go', args=[note.pk]), tag=f'cm-{slug}-{record.pk}-{kind}')
         except Exception:
             pass
 
@@ -292,9 +293,10 @@ def delete(request, slug, pk):
             audit(request.user, slug, record, 'deleted')
             record.delete()
         messages.success(request, 'Content deleted.')
-        return redirect('content_manager:list', slug=slug)
+        return _after_action(request, slug)
     data = manager_context(request)
-    data.update(config=config, slug=slug, record=record)
+    data.update(config=config, slug=slug, record=record, from_queue=request.GET.get('next') == 'queue',
+                back_url=_queue_url(request) if request.GET.get('next') == 'queue' else reverse('content_manager:list', args=[slug]))
     return render(request, 'content_manager/delete.html', data)
 
 
@@ -347,6 +349,19 @@ def archive(request, slug, pk):
     return redirect('content_manager:list', slug=slug)
 
 
+def _queue_url(request):
+    """The approval queue with the filters the reviewer had (only known, short values are carried over)."""
+    params = {k: (request.POST.get(k) or request.GET.get(k) or '')[:100] for k in ('section', 'status', 'q', 'page')}
+    params = {k: v for k, v in params.items() if v}
+    return reverse('content_manager:approval_queue') + ('?' + urlencode(params) if params else '')
+
+
+def _after_action(request, slug):
+    if (request.POST.get('next') or request.GET.get('next')) == 'queue':
+        return redirect(_queue_url(request))
+    return redirect('content_manager:list', slug=slug)
+
+
 @never_cache
 @login_required
 @require_POST
@@ -358,14 +373,14 @@ def review(request, slug, pk):
     record = get_scoped_object(request.user, model, pk)
     if record.approval_status != 'pending':
         messages.error(request, 'This item is not awaiting approval.')
-        return redirect('content_manager:list', slug=slug)
+        return _after_action(request, slug)
     action = request.POST.get('decision')
     if action not in ('approve', 'reject'):
         raise PermissionDenied('Invalid review decision.')
     note = request.POST.get('review_note', '').strip()[:2000]
     if action == 'reject' and not note:
         messages.error(request, 'Please explain what needs to be changed.')
-        return redirect('content_manager:list', slug=slug)
+        return _after_action(request, slug)
     record.approval_status = 'approved' if action == 'approve' else 'rejected'
     record.is_published = action == 'approve'
     if action == 'approve' and record.published_at <= timezone.now():
@@ -379,7 +394,7 @@ def review(request, slug, pk):
         notify(record.submitted_by, request.user, slug, record, 'approved' if action == 'approve' else 'changes',
                'Your content was approved.' if action == 'approve' else note)
     messages.success(request, 'Approved for publication.' if action == 'approve' else 'Returned to creator with feedback.')
-    return redirect('content_manager:list', slug=slug)
+    return _after_action(request, slug)
 
 
 @never_cache
@@ -397,22 +412,47 @@ def dismiss_notification(request, pk):
     return redirect('content_manager:dashboard')
 
 
+def notification_destination(request, notification):
+    """Where a notification should take its reader: the exact item, never just the overview."""
+    user = request.user
+    if notification.section == 'feedback' and (user.is_superuser or user.has_perm('portal.view_feedback')):
+        return reverse('content_manager:feedback')
+    config = SECTIONS.get(notification.section)
+    if not config or not (any(allowed(user, config['model'], a) for a in ('view', 'add', 'change')) or can_approve(user, config['model'])):
+        return reverse('content_manager:notification_center')
+    slug, model = notification.section, config['model']
+    record = scoped_queryset(user, model).filter(pk=notification.object_id).first()
+    if record is None:
+        messages.info(request, 'That item was removed or is no longer available.')
+        return reverse('content_manager:list', args=[slug])
+    can_change = allowed(user, model, 'change')
+    if notification.kind in ('pending', 'resubmitted') and can_change and can_approve(user, model) and record.approval_status == 'pending':
+        return reverse('content_manager:approval_queue') + '?' + urlencode({'section': slug, 'status': 'pending', 'q': record.title[:100]})
+    if can_change:
+        return reverse('content_manager:edit', args=[slug, record.pk])
+    return reverse('content_manager:list', args=[slug])
+
+
+def _open_notification(request, pk):
+    notification = get_object_or_404(ContentNotification, pk=pk, recipient=request.user)
+    if not notification.is_read:
+        notification.is_read = True
+        notification.save(update_fields=['is_read'])
+    return redirect(notification_destination(request, notification))
+
+
 @never_cache
 @login_required
 @require_POST
 def mark_notification_read(request, pk):
-    notification = get_object_or_404(ContentNotification, pk=pk, recipient=request.user)
-    notification.is_read = True
-    notification.save(update_fields=['is_read'])
-    if notification.section == 'feedback' and (request.user.is_superuser or request.user.has_perm('portal.view_feedback')):
-        return redirect('content_manager:feedback')
-    config = SECTIONS.get(notification.section)
-    if config and any(allowed(request.user, config['model'], a) for a in ('view', 'add', 'change')):
-        if scoped_queryset(request.user, config['model']).filter(pk=notification.object_id).exists():
-            if allowed(request.user, config['model'], 'change'):
-                return redirect('content_manager:edit', slug=notification.section, pk=notification.object_id)
-            return redirect('content_manager:list', slug=notification.section)
-    return redirect('content_manager:dashboard')
+    return _open_notification(request, pk)
+
+
+@never_cache
+@login_required
+def notification_go(request, pk):
+    """Same as opening from the list, but a plain link: used by the phone/browser pop-up and the bell on the employee pages."""
+    return _open_notification(request, pk)
 
 
 @never_cache
@@ -484,7 +524,8 @@ def approval_queue(request):
             items = items.filter(Q(title__icontains=query) | Q(summary__icontains=query))
         for obj in items.order_by('-updated_at')[:250]:
             rows.append({'slug': slug, 'section_title': config['title'], 'record': obj,
-                         'submitted_by': obj.submitted_by, 'updated_at': obj.updated_at})
+                         'submitted_by': obj.submitted_by, 'updated_at': obj.updated_at,
+                         'can_delete': allowed(request.user, model, 'delete')})
     rows.sort(key=lambda row: (row['updated_at'], row['record'].pk), reverse=True)
     page = Paginator(rows, 25).get_page(request.GET.get('page'))
     data = manager_context(request)

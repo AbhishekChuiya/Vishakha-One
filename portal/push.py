@@ -184,9 +184,15 @@ def push_company_notice(announcement):
 def notice_is_due(a, now=None):
     now = now or timezone.now()
     """Company news, announcements, leadership messages and circulars all notify employees when published."""
-    wanted = a.category in ("news", "announcement", "leadership", "circular")
+    from contenthub import notification_rules
+    wanted = a.category in ("news", "announcement", "leadership", "circular") and notification_rules.push_allowed(a.category)
     return (wanted and a.is_published and a.approval_status == "approved" and not a.is_archived
             and a.published_at <= now and (a.expires_at is None or a.expires_at > now) and a.push_sent_at is None)
+
+
+def send_due_content():
+    from contenthub import push_signals
+    return push_signals.send_due_content()
 
 
 def send_due_notices():
@@ -196,6 +202,10 @@ def send_due_notices():
     for a in Announcement.objects.filter(category__in=Announcement.PUSH_CATEGORIES, is_published=True, approval_status="approved", push_sent_at__isnull=True):
         if notice_is_due(a):
             total += 1 if push_company_notice(a) else 0
+    try:
+        total += send_due_content()          # scheduled joiners, events, policies, jobs ... switched on in Notification settings
+    except Exception:
+        logger.exception("Could not send due content")
     return total
 
 

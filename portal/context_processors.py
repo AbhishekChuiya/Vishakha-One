@@ -8,7 +8,22 @@ from portal.models import HelpfulLink
 
 
 def _unread_count(user):
-    notices = list(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES).order_by("-published_at")[:30])
+    return _unread_notices(user) + _unread_work(user)
+
+
+def _unread_work(user):
+    """Approval requests, approvals and change requests waiting for this person (Content Manager notifications)."""
+    from contenthub.models import ContentNotification
+    return ContentNotification.objects.filter(recipient=user, is_read=False).count()
+
+
+def _bell_categories():
+    from contenthub import notification_rules
+    return notification_rules.bell_categories()
+
+
+def _unread_notices(user):
+    notices = list(Announcement.objects.visible().filter(category__in=_bell_categories()).order_by("-published_at")[:30])
     if not notices:
         return 0
     seen = dict(AnnouncementReceipt.objects.filter(recipient=user, announcement__in=notices)

@@ -8,3 +8,4 @@
   </div>
   <button class="cm-btn cm-person-save" type="submit">Save</button>{% endif %}
 </form>
+<form method="post" action="{% url 'content_manager:signout_person' %}" class="cm-person-signout" onsubmit="return confirm('Sign {{ p.name|escapejs }} out on every device?')">{% csrf_token %}<input type="hidden" name="user_id" value="{{ p.user.pk }}"><input type="hidden" name="back" value="{{ request.get_full_path }}"><button class="cm-btn cm-btn-secondary cm-btn-sm" type="submit">Sign out of all devices</button></form>

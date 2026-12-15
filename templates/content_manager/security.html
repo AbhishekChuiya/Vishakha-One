@@ -11,14 +11,18 @@
   <div class="cm-form-footer"><button class="cm-btn cm-btn-primary" type="submit">Save settings</button></div>
 </form>
 
+<h2 class="cm-h2">Signed-in devices</h2>
+<div class="cm-card"><p style="margin:0 0 10px"><b>{{ n_people }}</b> {% if n_people == 1 %}person is{% else %}people are{% endif %} signed in on <b>{{ n_sessions }}</b> device{{ n_sessions|pluralize }} right now. Use this if a phone is lost, someone leaves, or you suspect misuse: everyone else must sign in again at their next click, and you stay signed in. To sign out one person, use the button on their row in <a href="{% url 'content_manager:team_access' %}">Team access</a>.</p>
+  <form method="post" action="{% url 'content_manager:security_signout_all' %}" onsubmit="return confirm('Sign out everyone except you?')">{% csrf_token %}<input type="hidden" name="confirm" value="yes"><button class="cm-btn cm-btn-secondary" type="submit">Sign out everyone else</button></form></div>
+
 <h2 class="cm-h2">Locked accounts</h2>
 <div class="cm-table-wrap"><table><thead><tr><th>Employee ID / username</th><th>Wrong passwords</th><th>Locked until</th><th>Action</th></tr></thead><tbody>
 {% for key, count, until in locked %}<tr><td data-label="Account"><strong>{{ key }}</strong></td><td data-label="Wrong passwords">{{ count }}</td><td data-label="Locked until">{{ until|date:'d M Y, H:i' }}</td>
-<td class="cm-actions" data-label="Action"><form method="post" action="{% url 'content_manager:security_unlock' %}">{% csrf_token %}<input type="hidden" name="key" value="{{ key }}"><button type="submit" class="cm-btn cm-btn-secondary cm-btn-sm">Unlock now</button></form></td></tr>
+<td class="cm-actions" data-label="Action"><div class="cm-act"><form method="post" action="{% url 'content_manager:security_unlock' %}">{% csrf_token %}<input type="hidden" name="key" value="{{ key }}"><button type="submit" class="cm-btn cm-btn-secondary cm-btn-sm">Unlock now</button></form></div></td></tr>
 {% empty %}<tr><td colspan="4" class="cm-empty">No account is locked right now.</td></tr>{% endfor %}</tbody></table></div>
 
 <h2 class="cm-h2">Recent wrong passwords</h2>
-<div class="cm-table-wrap"><table><thead><tr><th>When</th><th>Employee ID / username typed</th><th>From address</th></tr></thead><tbody>
-{% for a in recent %}<tr><td data-label="When">{{ a.at|date:'d M Y, H:i:s' }}</td><td data-label="Account">{{ a.key }}</td><td data-label="From">{{ a.ip|default:'—' }}</td></tr>
-{% empty %}<tr><td colspan="3" class="cm-empty">No wrong passwords recorded.</td></tr>{% endfor %}</tbody></table></div>
+<div class="cm-table-wrap"><table><thead><tr><th>When</th><th>Name</th><th>ID / username typed</th><th>From address</th></tr></thead><tbody>
+{% for a in recent %}<tr><td data-label="When">{{ a.at|date:'d M Y, H:i:s' }}</td><td data-label="Name">{% if a.person %}<strong>{{ a.person }}</strong>{% else %}<span class="cm-muted">Unknown account</span>{% endif %}</td><td data-label="Account">{{ a.key }}</td><td data-label="From">{{ a.ip|default:'—' }}</td></tr>
+{% empty %}<tr><td colspan="4" class="cm-empty">No wrong passwords recorded.</td></tr>{% endfor %}</tbody></table></div>
 {% endblock %}

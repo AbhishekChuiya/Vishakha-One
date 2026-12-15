@@ -21,8 +21,11 @@ def participants(request, pk):
     rows = list(EventRSVP.objects.filter(event=event).select_related('user', 'user__employee_profile').order_by('occurrence', 'status', 'user__first_name'))
 
     def label(r):
+        from portal.names import display_name
         profile = getattr(r.user, 'employee_profile', None)
-        return (r.user.get_full_name() or r.user.get_username(), profile.employee_id if profile else r.user.get_username())
+        emp = (profile.employee_id if profile and profile.employee_id else '') or r.user.get_username()
+        name = display_name(r.user)
+        return (name, '' if emp == name else emp)
 
     fmt = request.GET.get('format')
     if fmt in ('csv', 'xlsx'):

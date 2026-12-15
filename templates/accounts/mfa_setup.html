@@ -1,0 +1,21 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Set up two-step sign-in{% endblock %}
+{% block content %}
+<div class="vauth-icon"><svg class="vi" aria-hidden="true"><use href="#vi-lock"/></svg></div>
+<h2>Set up two-step sign-in</h2>
+<p class="vlead">The admin panel is protected by a code from your phone. This takes one minute and is needed only once.</p>
+<ol class="vlead" style="text-align:left;line-height:1.7;padding-left:20px">
+  <li>Install an authenticator app (Microsoft Authenticator, Google Authenticator, Authy ...).</li>
+  <li>In the app choose <b>Add account</b> &rarr; <b>Enter a setup key</b>, and type this key (spaces do not matter):
+    <div style="margin:8px 0;padding:12px;border:1px dashed #b7c4d1;border-radius:10px;text-align:center;font:700 17px/1.4 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;word-break:break-all" id="mfa-key">{{ secret }}</div>
+    <small>On this phone? <a href="{{ uri }}">Tap here to add it to your app directly</a>.</small></li>
+  <li>Type the 6-digit code the app shows now:</li>
+</ol>
+{% if error %}<div class="auth-message auth-message-error" role="alert">{{ error }}</div>{% endif %}
+<form method="post" data-busy novalidate>{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+  <div class="vfield"><label for="mfa-code">6-digit code</label>
+    <div class="vinput"><svg class="vi" aria-hidden="true"><use href="#vi-key"/></svg><input id="mfa-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required placeholder="123 456"></div></div>
+  <button class="vbtn lg block" type="submit">Turn on two-step sign-in <svg class="vi" aria-hidden="true"><use href="#vi-arrow-right"/></svg></button>
+</form>
+<a class="vback" href="{% url 'accounts:logout' %}"><svg class="vi" aria-hidden="true"><use href="#vi-arrow-left"/></svg>Sign out</a>
+{% endblock %}

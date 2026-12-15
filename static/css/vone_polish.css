@@ -306,3 +306,297 @@ button,[role=button],a{-webkit-tap-highlight-color:transparent}
 .bu-mode legend{font-weight:700;padding:0 6px}.bu-mode label{display:flex;gap:8px;align-items:flex-start}
 .bu-result{margin-top:18px}.bu-sum{font-size:1.05rem;font-weight:600}.bu-ok{color:#1a7f45}.bu-bad{color:#b42318}
 .cm-alert-error{margin:14px 0;padding:12px 14px;border-radius:12px;background:#fdecea;color:#7a1c14;border:1px solid #f5c2bd}
+
+/* Bell: swings while something is waiting, and once more when a new item arrives (update 50) */
+@keyframes vx-ring{0%,100%{transform:rotate(0)}10%{transform:rotate(16deg)}20%{transform:rotate(-14deg)}30%{transform:rotate(11deg)}40%{transform:rotate(-8deg)}50%{transform:rotate(4deg)}60%{transform:rotate(0)}}
+@keyframes vx-dotpulse{0%{box-shadow:0 0 0 0 rgba(224,38,47,.55)}70%{box-shadow:0 0 0 9px rgba(224,38,47,0)}100%{box-shadow:0 0 0 0 rgba(224,38,47,0)}}
+.vx-iconbtn.has-new svg{transform-origin:50% 8%;animation:vx-ring 1.6s ease-in-out 3 .6s,vx-ring 1.6s ease-in-out 1 8s}
+.vx-iconbtn.ring svg{transform-origin:50% 8%;animation:vx-ring 1.2s ease-in-out 2}
+.vx-iconbtn.has-new .vx-dot{animation:vx-dotpulse 1.8s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.vx-iconbtn.has-new svg,.vx-iconbtn.ring svg,.vx-iconbtn.has-new .vx-dot{animation:none}}
+
+/* ---------- Update 50: aligned action buttons in every Content Manager table ---------- */
+.cm-table-wrap td.cm-actions{min-width:150px;white-space:normal;line-height:1}
+.cm-table-wrap td.cm-actions>a,.cm-table-wrap td.cm-actions>form,.cm-table-wrap td.cm-actions>button{display:inline-flex!important;vertical-align:middle;margin:3px 6px 3px 0}
+.cm-table-wrap td.cm-actions form{align-items:center;gap:6px}
+.cm-table-wrap td.cm-actions>a:not(.cm-btn),.cm-table-wrap td.cm-actions .cm-link-btn,.cm-table-wrap td.cm-actions button.cm-danger,.cm-table-wrap td.cm-actions .cm-btn{
+  box-sizing:border-box;align-items:center;justify-content:center;min-height:34px;height:34px;padding:0 13px;margin-left:0;border:1px solid var(--line);border-radius:10px;
+  background:var(--card);color:var(--ink-2)!important;font:inherit;font-size:.84rem;font-weight:700;line-height:1;white-space:nowrap;text-decoration:none!important;cursor:pointer;box-shadow:none;transition:background .15s,border-color .15s,color .15s}
+.cm-table-wrap td.cm-actions>a:not(.cm-btn):hover,.cm-table-wrap td.cm-actions .cm-link-btn:hover,.cm-table-wrap td.cm-actions .cm-btn-secondary:hover{background:var(--brand-50);border-color:var(--brand-200);color:var(--brand)!important}
+.cm-table-wrap td.cm-actions .cm-btn-primary{background:var(--brand-grad);color:#fff!important;border-color:transparent}
+.cm-table-wrap td.cm-actions a.cm-danger,.cm-table-wrap td.cm-actions button.cm-danger,.cm-table-wrap td.cm-actions .cm-btn-danger{color:#b3261e!important;border-color:#f0c4c0;background:#fff7f6}
+.cm-table-wrap td.cm-actions a.cm-danger:hover,.cm-table-wrap td.cm-actions button.cm-danger:hover{background:#b3261e;color:#fff!important;border-color:#b3261e}
+.cm-table-wrap td.cm-actions .cm-btn-danger{background:#b3261e;color:#fff!important}
+.cm-table-wrap td.cm-actions .cm-review-form{display:flex!important;flex-wrap:wrap;width:100%;margin:6px 0 2px}
+.cm-table-wrap td.cm-actions .cm-review-form input[type=text]{flex:1 1 220px;min-height:34px;height:34px}
+.cm-likes-n{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.cm-likes-n svg{width:15px;height:15px;color:#d63a4a;fill:currentColor}
+@media (max-width:760px){.cm-table-wrap td.cm-actions{display:block}.cm-table-wrap td.cm-actions>a,.cm-table-wrap td.cm-actions>form{margin:3px 6px 3px 0}}
+
+/* ---------- Update 50: Rewards & Recognition scrolling cards on the home screen ---------- */
+.award-home{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 14px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.award-home>.award{flex:0 0 min(340px,86%);scroll-snap-align:start}
+@media (max-width:560px){.award-home{grid-template-columns:none}.award-home>.award{flex-basis:84%}}
+
+/* ---------- Update 50: like animation ---------- */
+.like svg{transition:transform .2s}
+.like.pop svg{animation:vx-heart .6s cubic-bezier(.2,.9,.3,1.4)}
+.like.pop .n{animation:vx-count .35s ease-out}
+.like{position:relative;overflow:visible}
+.like .spark{position:absolute;left:18px;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:var(--sc,#e0262f);opacity:0;pointer-events:none;animation:vx-spark .65s ease-out forwards}
+@keyframes vx-heart{0%{transform:scale(1)}30%{transform:scale(1.6) rotate(-10deg)}60%{transform:scale(.9) rotate(6deg)}100%{transform:scale(1)}}
+@keyframes vx-count{0%{transform:translateY(8px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes vx-spark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+@media (prefers-reduced-motion:reduce){.like.pop svg,.like.pop .n,.like .spark{animation:none}}
+.cm-likes-n{white-space:nowrap}
+@media (min-width:761px){.cm-table-wrap td.cm-actions{min-width:250px}}
+.award-av.h6{background:linear-gradient(135deg,#2dd4bf,#0f766e)}
+
+/* ---------- Update 51: company policy cards (icon art, aligned buttons) ---------- */
+.pcard{height:100%}
+.pcard .pico{position:relative;display:grid;place-items:center;height:128px;color:#fff;overflow:hidden}
+.pcard .pico img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pcard .pico svg.vi{width:54px;height:54px;stroke-width:1.5;filter:drop-shadow(0 3px 6px rgba(0,0,0,.18))}
+.pcard .pico .tag{position:absolute;top:12px;left:12px;padding:4px 11px;border-radius:99px;background:rgba(255,255,255,.92);color:var(--brand);font-size:.74rem;font-weight:700}
+.pcard .pico.c1{background:linear-gradient(135deg,#f25a50,#c8202c)}.pcard .pico.c2{background:linear-gradient(135deg,#fbbf24,#ea8a0c)}.pcard .pico.c3{background:linear-gradient(135deg,#34d27b,#15803d)}.pcard .pico.c4{background:linear-gradient(135deg,#60a5fa,#1d4ed8)}.pcard .pico.c5{background:linear-gradient(135deg,#a78bfa,#6d28d9)}.pcard .pico.c6{background:linear-gradient(135deg,#2dd4bf,#0f766e)}
+.pcard .mbody{display:flex;flex-direction:column;flex:1;gap:6px}
+.pcard h3{min-height:2.6em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0}
+.pcard .pmeta{margin:0;color:var(--muted);font-size:.8rem}
+.pcard .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto;padding-top:10px}
+.pcard .pbtns:has(a:only-child){grid-template-columns:1fr}
+.pcard .pbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--brand);font-weight:700;font-size:.84rem;text-decoration:none}
+.pcard .pbtn:hover{background:var(--brand-50);border-color:var(--brand-200)}
+.mcard .mfoot{flex-wrap:wrap;row-gap:8px}
+.mfoot .mact{flex-wrap:nowrap;margin-left:auto;white-space:nowrap}
+
+/* ---------- Update 51: in-app notification cards (shown even when browser notifications are off) ---------- */
+#vx-cards{position:fixed;top:76px;right:16px;z-index:90;display:flex;flex-direction:column;gap:12px;width:min(380px,calc(100vw - 32px));pointer-events:none}
+.vx-card{position:relative;pointer-events:auto;display:flex;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--brand);border-radius:14px;box-shadow:0 16px 40px -12px rgba(0,0,0,.28);overflow:hidden;animation:vc-in .35s cubic-bezier(.2,.9,.3,1.1)}
+.vx-card.out{animation:vc-out .28s ease-in forwards}
+.vx-card .vc-body{flex:1;display:flex;gap:12px;padding:14px 8px 16px 14px;text-decoration:none;color:var(--ink);min-width:0}
+.vx-card .vc-ico{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--brand-50);color:var(--brand)}
+.vx-card .vc-ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:vx-ring 1.2s ease-in-out 1}
+.vx-card .vc-txt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.vx-card .vc-txt small{color:var(--brand);font-weight:700;font-size:.74rem;text-transform:uppercase;letter-spacing:.03em}
+.vx-card .vc-txt b{font-size:.95rem;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vx-card .vc-txt em{font-style:normal;color:var(--muted);font-size:.84rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vx-card .vc-x{flex:none;margin:8px 8px 0 0;width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}
+.vx-card .vc-x:hover{background:var(--brand-50);color:var(--brand)}
+.vx-card .vc-x svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.vx-card .vc-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--brand);transform-origin:left;animation:vc-bar 12s linear forwards}
+.vx-card.hold .vc-bar{animation:none;opacity:0}
+@keyframes vc-in{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes vc-out{to{opacity:0;transform:translateX(40px)}}
+@keyframes vc-bar{to{transform:scaleX(0)}}
+@media (max-width:640px){#vx-cards{top:66px;right:12px;left:12px;width:auto}}
+@media (prefers-reduced-motion:reduce){.vx-card,.vx-card .vc-ico svg,.vx-card .vc-bar{animation:none}}
+
+/* ---------- Update 51: nothing may push a phone screen sideways ---------- */
+@media (max-width:760px){
+  .cm-table-wrap td,.cm-table-wrap td small,.cm-table-wrap td strong{overflow-wrap:anywhere;word-break:break-word;min-width:0}
+  .cm-btn{white-space:normal;text-align:center;line-height:1.25;padding-top:9px;padding-bottom:9px;height:auto}
+}
+.cm-card pre,.vx-content pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;overflow-x:auto}
+.cm-card,.vx-main{min-width:0}
+
+/* ---------- Update 52: notification settings switches ---------- */
+.cm-notif-settings{padding:8px 22px 22px}
+.cm-ns-head,.cm-ns-row{display:grid;grid-template-columns:minmax(0,1fr) 170px 170px;gap:14px;align-items:center}
+.cm-ns-head{padding:12px 0;color:var(--muted);font-size:.72rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border-bottom:1px solid var(--line-2)}
+.cm-ns-row{padding:16px 0;border-bottom:1px solid var(--line-2)}
+.cm-ns-row small{display:block;color:var(--muted);margin-top:2px}
+.cm-switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-weight:600}
+.cm-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.cm-sw{position:relative;flex:none;width:44px;height:26px;border-radius:99px;background:#cfc7c7;transition:background .2s;box-shadow:inset 0 1px 3px rgba(0,0,0,.2)}
+.cm-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
+.cm-switch input:checked+.cm-sw{background:var(--brand)}
+.cm-switch input:checked+.cm-sw::after{transform:translateX(18px)}
+.cm-switch input:focus-visible+.cm-sw{outline:3px solid var(--brand-200);outline-offset:2px}
+@media (max-width:700px){.cm-ns-head{display:none}.cm-ns-row{grid-template-columns:1fr 1fr}.cm-ns-row>div{grid-column:1/-1}}
+
+/* ================= Update 52 ================= */
+
+/* ---- 3D bell while something is waiting ---- */
+.vx-iconbtn.has-new{background:linear-gradient(150deg,#ff6b6b 0%,#e0262f 55%,#b81822 100%);color:#fff;transform:translateY(-1px);
+  box-shadow:0 8px 16px -6px rgba(224,38,47,.65),0 2px 0 #96121b,inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 6px rgba(0,0,0,.22)}
+.vx-iconbtn.has-new::before{content:"";position:absolute;inset:-4px;border-radius:18px;border:2px solid rgba(224,38,47,.45);opacity:0;animation:vx-halo 2.4s ease-out infinite;pointer-events:none}
+.vx-iconbtn.has-new:hover{filter:brightness(1.06)}
+.vx-iconbtn.has-new:active{transform:translateY(1px);box-shadow:0 3px 8px -4px rgba(224,38,47,.6),inset 0 2px 5px rgba(0,0,0,.3)}
+.vx-iconbtn.has-new .vx-dot{background:#fff;color:#c8202c;border-color:#e0262f;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+@keyframes vx-halo{0%{opacity:.9;transform:scale(.85)}70%,100%{opacity:0;transform:scale(1.3)}}
+@media (prefers-reduced-motion:reduce){.vx-iconbtn.has-new::before{animation:none}}
+
+/* ---- notification card: glossy, raised, 3D ---- */
+#vx-cards{perspective:900px;gap:14px}
+.vx-card{position:relative;align-items:stretch;border:1px solid rgba(255,255,255,.7);border-left:0;border-radius:18px;
+  background:linear-gradient(160deg,#fff 0%,var(--card) 55%,var(--brand-50) 140%);
+  box-shadow:0 1px 0 #fff inset,0 -2px 0 rgba(0,0,0,.05) inset,0 4px 0 -1px rgba(224,38,47,.35),0 22px 40px -14px rgba(60,10,14,.45),0 8px 14px -8px rgba(60,10,14,.3);
+  transform-origin:100% 50%;animation:vc3d-in .55s cubic-bezier(.2,.9,.25,1.15)}
+.vx-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:linear-gradient(180deg,#ff6b6b,#c8202c)}
+.vx-card::after{content:"";position:absolute;inset:0 0 55% 0;border-radius:18px 18px 60% 60%/18px 18px 14px 14px;background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(255,255,255,0));pointer-events:none}
+.vx-card.out{animation:vc3d-out .32s ease-in forwards}
+.vx-card .vc-body{padding:15px 6px 18px 18px;gap:13px;align-items:flex-start;position:relative;z-index:1}
+.vx-card .vc-ico{width:44px;height:44px;border-radius:14px;background:linear-gradient(150deg,#ff6b6b,#d4202c);color:#fff;
+  box-shadow:0 6px 12px -4px rgba(224,38,47,.7),0 2px 0 #96121b,inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 5px rgba(0,0,0,.2);transform:translateZ(20px) rotate(-6deg)}
+.vx-card .vc-ico svg{width:22px;height:22px;animation:vx-ring 1.4s ease-in-out .3s 2}
+.vx-card .vc-go{margin-top:6px;font-size:.8rem;font-weight:700;color:var(--brand)}
+.vx-card .vc-body:hover .vc-go{text-decoration:underline}
+.vx-card .vc-tools{display:flex;flex-direction:column;gap:2px;margin:6px 6px 0 0;position:relative;z-index:1}
+.vx-card .vc-tools button{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;margin:0}
+.vx-card .vc-tools button:hover{background:var(--brand-50);color:var(--brand)}
+.vx-card .vc-tools svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vx-card .vc-bar{height:4px;background:linear-gradient(90deg,#ff8a8a,#e0262f);border-radius:0 4px 0 0;z-index:2}
+@keyframes vc3d-in{0%{opacity:0;transform:translateX(60px) rotateY(-55deg) scale(.9)}60%{opacity:1;transform:translateX(-6px) rotateY(8deg)}100%{opacity:1;transform:none}}
+@keyframes vc3d-out{to{opacity:0;transform:translateX(50px) rotateY(-40deg) scale(.92)}}
+.vx-card:hover{transform:translateY(-2px);transition:transform .2s}
+@media (prefers-reduced-motion:reduce){.vx-card{animation:none}.vx-card .vc-ico svg{animation:none}}
+:root[data-theme="dark"] .vx-card{background:linear-gradient(160deg,var(--card),var(--card-2,var(--card)))}
+:root[data-theme="dark"] .vx-card::after{opacity:.15}
+
+/* ---- Company notice strip: raised, glossy, 3D ---- */
+.ticker{position:relative;margin-bottom:22px;border:1px solid rgba(255,255,255,.8);border-radius:22px;background:linear-gradient(180deg,#fff,var(--card-2,#fbf6f6));
+  box-shadow:0 1px 0 #fff inset,0 4px 0 -1px rgba(224,38,47,.28),0 18px 30px -16px rgba(60,10,14,.4),0 6px 10px -6px rgba(60,10,14,.18)}
+.tk-label{position:relative;padding:0 22px 0 20px;min-height:58px;gap:12px;background:linear-gradient(150deg,#ff6b6b 0%,#e0262f 50%,#b81822 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -4px 8px rgba(0,0,0,.2),6px 0 14px -6px rgba(120,10,18,.5);clip-path:none;border-radius:21px 0 0 21px}
+.tk-label::after{content:"";position:absolute;right:-12px;top:0;bottom:0;width:24px;background:inherit;transform:skewX(-14deg);z-index:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -4px 8px rgba(0,0,0,.2)}
+.tk-label>*{position:relative;z-index:1}
+.tk-label b{font-size:.76rem;letter-spacing:.07em;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tk-count{background:#fff;color:#c8202c;box-shadow:0 2px 6px rgba(0,0,0,.3);min-width:24px;height:24px}
+.tk-window{padding:0;display:flex;align-items:center;margin-left:14px}
+.tk-track{align-items:center;gap:16px;padding-left:34px}
+.tk-item{gap:10px;padding:8px 16px 8px 8px;border-radius:99px;background:linear-gradient(180deg,#fff,var(--brand-50));border:1px solid var(--line-2);
+  box-shadow:0 1px 0 #fff inset,0 3px 6px -3px rgba(60,10,14,.3)}
+.tk-item .kind{padding:4px 10px;border-radius:99px;background:var(--brand);color:#fff;font-size:.62rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 4px -1px rgba(224,38,47,.5)}
+.tk-item b{font-size:.9rem}
+.tk-item em{color:var(--muted);max-width:42ch;overflow:hidden;text-overflow:ellipsis}
+.tk-item:hover{transform:translateY(-1px);box-shadow:0 1px 0 #fff inset,0 8px 12px -6px rgba(60,10,14,.4)}
+.tk-all{border-left:0;background:transparent;padding:0 20px 0 10px;color:var(--brand)!important;font-weight:800}
+.ticker.urgent{border-color:var(--brand-200);box-shadow:0 1px 0 #fff inset,0 4px 0 -1px rgba(224,38,47,.6),0 18px 30px -14px rgba(224,38,47,.5)}
+@media (max-width:900px){.ticker{border-radius:20px}.tk-label{border-radius:19px 19px 0 0;min-height:44px}.tk-label::after{display:none}.tk-window{margin-left:0;padding:10px 0;border-top:0}.tk-all{padding:10px 18px}}
+:root[data-theme="dark"] .ticker{background:linear-gradient(180deg,var(--card),var(--card-2,var(--card)))}
+:root[data-theme="dark"] .tk-item{background:linear-gradient(180deg,var(--card-2,var(--card)),var(--card))}
+
+/* ---- unlike animation ---- */
+.like.unpop svg{animation:vx-unheart .55s ease-in-out}
+.like.unpop .n{animation:vx-uncount .4s ease-out}
+@keyframes vx-unheart{0%{transform:scale(1.15);color:#e0262f}25%{transform:scale(.55) rotate(14deg)}50%{transform:scale(1.05) rotate(-10deg)}75%{transform:scale(.85) rotate(5deg)}100%{transform:scale(1)}}
+@keyframes vx-uncount{0%{transform:translateY(-8px);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.like.unpop svg,.like.unpop .n{animation:none}}
+
+/* ---- approval queue ---- */
+.cm-review-form{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cm-review-form input[type=text]{width:190px;min-height:34px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:.84rem}
+.cm-review-form input[type=text]:focus{outline:none;border-color:var(--brand-200);box-shadow:var(--ring)}
+.cm-pager a{font-weight:700}
+.cm-table-wrap td.cm-actions .cm-review-form{display:inline-flex!important;width:auto;margin:3px 6px 3px 0}
+.tk-track{padding-left:60px}
+.tk-window{-webkit-mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 48px,#000 calc(100% - 24px),transparent)}
+@media (min-width:1100px){.cm-queue td.cm-actions{min-width:440px}.cm-queue .cm-review-form input[type=text]{width:170px}}
+.cm-queue .cm-review-form input[type=text]{width:100%;max-width:100%}
+@media (min-width:1100px){.cm-queue .cm-review-form input[type=text]{width:170px}}
+
+#vx-cards .vc-hint{pointer-events:auto;align-self:flex-end;border:0;border-radius:99px;padding:8px 14px;background:#1f2430;color:#fff;font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;box-shadow:0 8px 16px -6px rgba(0,0,0,.5)}
+
+/* ================= Update 53 ================= */
+
+/* ---- dropdown arrows everywhere: one clean chevron, never glued to the edge ---- */
+select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;cursor:pointer;padding-right:44px!important;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23857878' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 16px center;background-size:15px 15px}
+select:not([multiple]):not([size]):hover,select:not([multiple]):not([size]):focus{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e0262f' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+:root[data-theme="dark"] select:not([multiple]):not([size]){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9bcbc' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")}
+select:not([multiple]):not([size])::-ms-expand{display:none}
+
+/* ---- status pills: one line, centred ---- */
+.cm-status{white-space:nowrap;justify-content:center;align-items:center;text-align:center;line-height:1;padding:7px 13px;min-height:28px}
+.cm-table-wrap td[data-label="Status"]{min-width:150px;vertical-align:middle}
+.cm-table-wrap td{vertical-align:middle}
+.cm-table-wrap td strong{line-height:1.3}
+
+/* ---- action buttons: one tidy, wrapped group in every table ---- */
+.cm-table-wrap td.cm-actions{min-width:0;padding-top:12px;padding-bottom:12px}
+.cm-act{display:flex;flex-wrap:wrap;gap:10px 8px;align-items:center}
+.cm-act>form{display:inline-flex;margin:0;gap:8px;align-items:center}
+.cm-act>.cm-review-form{flex:1 1 100%;display:flex;flex-wrap:nowrap;gap:8px;margin-top:2px}
+.cm-act>.cm-review-form input[type=text]{flex:1 1 150px;min-width:120px;width:auto;height:38px;min-height:38px}
+.cm-act .cm-review-form .cm-btn{flex:none}
+@media (max-width:560px){.cm-act>.cm-review-form{flex-wrap:wrap}.cm-act>.cm-review-form .cm-btn{flex:1 1 40%}}
+
+/* ---- 3D buttons: every button, one consistent raised look ---- */
+:root{--b3-hi:rgba(255,255,255,.55);--b3-lip:#8c0f18;--b3-glow:rgba(190,20,32,.5);--n3-lip:#d6cccc;--n3-top:#ffffff;--n3-bot:#f3ecec}
+:root[data-theme="dark"]{--n3-lip:#0c0808;--n3-top:#3a2e2f;--n3-bot:#2b2122;--b3-lip:#6e0b12}
+.btn,.cm-btn,.pbtn,.cm-table-wrap td.cm-actions a:not(.cm-btn),.cm-table-wrap td.cm-actions .cm-link-btn,.cm-table-wrap td.cm-actions button.cm-danger,.cm-table-wrap td.cm-actions .cm-btn{
+  position:relative;transition:transform .12s ease,box-shadow .12s ease,filter .15s,background .15s}
+/* primary: glossy red slab */
+.btn:not(.secondary):not(.ghost):not(.subtle):not(.danger):not(.white):not(.ghost-w):not(.dark):not(.success):not(.danger-solid),
+.cm-btn:not(.cm-btn-secondary):not(.cm-btn-danger),
+.cm-table-wrap td.cm-actions .cm-btn-primary{
+  background:linear-gradient(180deg,#ff7a74 0%,#e8353b 46%,#cc1f29 100%)!important;color:#fff!important;border:1px solid #b01620!important;border-radius:12px;
+  text-shadow:0 1px 1px rgba(90,0,6,.45);
+  box-shadow:inset 0 1px 0 var(--b3-hi),inset 0 -2px 0 rgba(0,0,0,.14),0 4px 0 var(--b3-lip),0 12px 18px -8px var(--b3-glow)!important}
+.btn:not(.secondary):not(.ghost):not(.subtle):not(.danger):not(.white):not(.ghost-w):not(.dark):not(.success):not(.danger-solid):hover,
+.cm-btn:not(.cm-btn-secondary):not(.cm-btn-danger):hover{filter:brightness(1.06);transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 var(--b3-hi),inset 0 -2px 0 rgba(0,0,0,.14),0 6px 0 var(--b3-lip),0 16px 22px -8px var(--b3-glow)!important}
+.btn:not(.secondary):not(.ghost):not(.subtle):not(.danger):not(.white):not(.ghost-w):not(.dark):not(.success):not(.danger-solid):active,
+.cm-btn:not(.cm-btn-secondary):not(.cm-btn-danger):active{transform:translateY(3px)!important;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.3),0 1px 0 var(--b3-lip)!important}
+/* secondary: white raised key */
+.btn.secondary,.btn.white,.cm-btn-secondary,.pbtn,
+.cm-table-wrap td.cm-actions a:not(.cm-btn):not(.cm-danger),.cm-table-wrap td.cm-actions .cm-link-btn,.cm-table-wrap td.cm-actions .cm-btn-secondary{
+  background:linear-gradient(180deg,var(--n3-top),var(--n3-bot))!important;color:var(--ink)!important;border:1px solid var(--line)!important;border-radius:12px;
+  box-shadow:inset 0 1px 0 #fff,0 3px 0 var(--n3-lip),0 10px 14px -10px rgba(40,10,14,.4)!important}
+.btn.secondary:hover,.btn.white:hover,.cm-btn-secondary:hover,.pbtn:hover,
+.cm-table-wrap td.cm-actions a:not(.cm-btn):not(.cm-danger):hover,.cm-table-wrap td.cm-actions .cm-link-btn:hover,.cm-table-wrap td.cm-actions .cm-btn-secondary:hover{
+  transform:translateY(-2px);color:var(--brand)!important;border-color:var(--brand-200)!important;
+  box-shadow:inset 0 1px 0 #fff,0 5px 0 var(--n3-lip),0 14px 18px -10px rgba(40,10,14,.45)!important}
+.btn.secondary:active,.btn.white:active,.cm-btn-secondary:active,.pbtn:active,
+.cm-table-wrap td.cm-actions a:not(.cm-btn):not(.cm-danger):active,.cm-table-wrap td.cm-actions .cm-link-btn:active,.cm-table-wrap td.cm-actions .cm-btn-secondary:active{
+  transform:translateY(3px)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.18),0 0 0 var(--n3-lip)!important}
+/* danger: soft red key */
+.btn.danger,.cm-table-wrap td.cm-actions a.cm-danger,.cm-table-wrap td.cm-actions button.cm-danger{
+  background:linear-gradient(180deg,#fff,#ffeceb)!important;color:#b3261e!important;border:1px solid #f0bdb9!important;border-radius:12px;
+  box-shadow:inset 0 1px 0 #fff,0 3px 0 #efb1ac,0 10px 14px -10px rgba(179,38,30,.5)!important}
+.btn.danger:hover,.cm-table-wrap td.cm-actions a.cm-danger:hover,.cm-table-wrap td.cm-actions button.cm-danger:hover{transform:translateY(-2px);background:linear-gradient(180deg,#e0453d,#b3261e)!important;color:#fff!important;border-color:#8f1c15!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 5px 0 #7e150f,0 14px 18px -8px rgba(179,38,30,.6)!important}
+.btn.danger:active,.cm-table-wrap td.cm-actions a.cm-danger:active,.cm-table-wrap td.cm-actions button.cm-danger:active{transform:translateY(3px)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.3)!important}
+.btn.danger-solid,.cm-btn-danger{background:linear-gradient(180deg,#e0453d,#b3261e)!important;color:#fff!important;border:1px solid #8f1c15!important;border-radius:12px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 4px 0 #7e150f,0 12px 18px -8px rgba(179,38,30,.6)!important}
+.btn.danger-solid:active,.cm-btn-danger:active{transform:translateY(3px)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.3)!important}
+/* success / dark */
+.btn.success{background:linear-gradient(180deg,#3fd48a,#12a15f)!important;border:1px solid #0b8a4d!important;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 0 #0a6b3b,0 12px 18px -8px rgba(14,159,91,.5)!important}
+.btn.dark{background:linear-gradient(180deg,#3a4256,#1f2430)!important;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 0 #0e1118,0 12px 18px -8px rgba(0,0,0,.5)!important}
+.btn.success:active,.btn.dark:active{transform:translateY(3px)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.3)!important}
+/* white-on-red hero buttons */
+.btn.white{color:var(--brand)!important}
+.btn.ghost-w{box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 0 rgba(0,0,0,.18)!important}
+.btn.ghost-w:active{transform:translateY(2px)!important}
+/* small buttons keep a shallower lip so rows stay tidy */
+.btn.sm,.cm-btn-sm,.cm-act .cm-btn,.cm-act>a,.cm-act form .cm-btn,.cm-act .cm-link-btn{--lip:3px}
+/* round icon-style keys */
+.like,.vx-iconbtn.rbtn,.bm{background:linear-gradient(180deg,var(--n3-top),var(--n3-bot));box-shadow:inset 0 1px 0 #fff,0 3px 0 var(--n3-lip),0 8px 12px -8px rgba(40,10,14,.4);transition:transform .12s,box-shadow .12s}
+.like:hover,.vx-iconbtn.rbtn:hover,.bm:hover{transform:translateY(-2px);box-shadow:inset 0 1px 0 #fff,0 5px 0 var(--n3-lip),0 12px 16px -8px rgba(40,10,14,.45)}
+.like:active,.vx-iconbtn.rbtn:active,.bm:active{transform:translateY(3px);box-shadow:inset 0 2px 4px rgba(0,0,0,.18)}
+.like[aria-pressed="true"]{background:linear-gradient(180deg,#ff7a74,#d62530)!important;color:#fff!important;border-color:#b01620!important;box-shadow:inset 0 1px 0 var(--b3-hi),0 3px 0 var(--b3-lip),0 10px 14px -8px var(--b3-glow)!important}
+/* the pill in the header */
+.vx-ai,.vx-askai{box-shadow:inset 0 1px 0 var(--b3-hi),0 4px 0 var(--b3-lip),0 12px 18px -8px var(--b3-glow)}
+@media (prefers-reduced-motion:reduce){.btn,.cm-btn,.pbtn,.like{transition:none}}
+
+/* ---- unlike: the heart cracks, shakes and drops grey bits ---- */
+.like.unpop{animation:vx-shake .5s ease-in-out}
+.like.unpop svg{animation:vx-unheart .6s ease-in-out}
+.like .drop{position:absolute;left:18px;top:55%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50% 50% 50% 0;background:#9a8f8f;opacity:0;pointer-events:none;animation:vx-drop .7s ease-in forwards}
+@keyframes vx-shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-4px) rotate(-3deg)}40%{transform:translateX(4px) rotate(3deg)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes vx-unheart{0%{transform:scale(1.25)}20%{transform:scale(.5) rotate(18deg)}45%{transform:scale(1.1) rotate(-14deg)}70%{transform:scale(.8) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes vx-drop{0%{opacity:.95;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),22px)}}
+@media (prefers-reduced-motion:reduce){.like.unpop,.like.unpop svg,.like .drop{animation:none}}
+
+/* ---- notification settings: more rows, tidy on a phone ---- */
+.cm-ns-row small{max-width:60ch}
+
+/* ---- update 53: equal-height keys and a one-line review row ---- */
+.cm-table-wrap td.cm-actions .cm-act>a,.cm-table-wrap td.cm-actions .cm-act .cm-btn,.cm-table-wrap td.cm-actions .cm-act .cm-link-btn,.cm-table-wrap td.cm-actions .cm-act button.cm-danger{
+  display:inline-flex!important;align-items:center;justify-content:center;height:36px!important;min-height:36px!important;padding:0 15px!important;margin:0!important;font-size:.84rem;line-height:1;white-space:nowrap}
+.cm-table-wrap td.cm-actions .cm-act>form{margin:0!important}
+.cm-table-wrap td.cm-actions .cm-act>.cm-review-form{display:flex!important;flex:1 1 100%;flex-wrap:nowrap;width:100%;gap:8px;margin:4px 0 0!important}
+.cm-table-wrap td.cm-actions .cm-act>.cm-review-form input[type=text]{flex:1 1 120px;min-width:90px;width:auto!important;max-width:none;height:36px;min-height:36px}
+@media (max-width:560px){.cm-table-wrap td.cm-actions .cm-act>.cm-review-form{flex-wrap:wrap}}

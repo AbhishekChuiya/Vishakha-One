@@ -1,0 +1,12 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
+  <h1>Notification settings</h1><p>Choose which kinds of content notify employees. Switching a kind off stops it from reaching phones and browsers and from appearing in the bell. The content itself stays on the portal.</p></div></div>
+<form method="post" class="cm-card cm-notif-settings">{% csrf_token %}
+  <div class="cm-ns-head"><span>Content</span><span>Chrome / phone push</span><span>Bell and pop-up card</span></div>
+  {% for r in rows %}<div class="cm-ns-row"><div><strong>{{ r.label }}</strong><small>{{ r.desc }}</small></div>
+    <label class="cm-switch"><input type="checkbox" name="push_{{ r.key }}" {% if r.push %}checked{% endif %}><span class="cm-sw" aria-hidden="true"></span><span class="cm-sw-t">Push</span></label>
+    {% if r.has_bell %}<label class="cm-switch"><input type="checkbox" name="bell_{{ r.key }}" {% if r.bell %}checked{% endif %}><span class="cm-sw" aria-hidden="true"></span><span class="cm-sw-t">Bell</span></label>{% else %}<span class="cm-muted">Not applicable</span>{% endif %}</div>{% endfor %}
+  <div class="cm-form-footer"><button class="cm-btn cm-btn-primary" type="submit">Save settings</button></div>
+</form>
+<p class="cm-muted">Approval requests and approval results are always delivered to the people involved, whatever is chosen here.</p>
+{% endblock %}

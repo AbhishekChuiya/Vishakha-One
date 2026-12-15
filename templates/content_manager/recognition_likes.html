@@ -1,0 +1,8 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:recognition_admin' %}">← Rewards & Recognition</a>
+  <h1>Who liked this</h1><p>{{ award.person_name }}{% if award.category %} &mdash; {{ award.category }}{% endif %}. {{ rows|length }} like{{ rows|length|pluralize }}.</p></div>
+  <span><a class="cm-btn cm-btn-secondary" href="?export=xlsx">Download Excel</a> <a class="cm-btn cm-btn-secondary" href="?export=csv">Download CSV</a></span></div>
+<div class="cm-table-wrap"><table><thead><tr><th>Name</th><th>Employee ID</th><th>Liked on</th></tr></thead><tbody>
+{% for r in rows %}<tr><td data-label="Name"><strong>{{ r.name }}</strong></td><td data-label="Employee ID">{{ r.emp }}</td><td data-label="Liked on">{{ r.at|date:'d M Y, H:i' }}</td></tr>
+{% empty %}<tr><td colspan="3" class="cm-empty">Nobody has liked this yet.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

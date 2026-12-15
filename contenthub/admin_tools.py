@@ -234,6 +234,26 @@ class SecurityForm(forms.ModelForm):
         return v
 
 
+
+def _named_attempts(attempts):
+    """Attach the employee's name to each wrong-password row when the typed ID/email matches someone."""
+    from django.contrib.auth import get_user_model
+    from portal.names import display_name
+    attempts = list(attempts)
+    keys = {(a.key or '').strip() for a in attempts if a.key}
+    found = {}
+    User = get_user_model()
+    for k in keys:
+        u = (User.objects.filter(username__iexact=k).first() or User.objects.filter(email__iexact=k).first()
+             or User.objects.filter(employee_profile__employee_id__iexact=k).first()
+             or User.objects.filter(employee_profile__company_email__iexact=k).first())
+        if u:
+            found[k] = display_name(u)
+    for a in attempts:
+        a.person = found.get((a.key or '').strip(), '')
+    return attempts
+
+
 @admin_required
 def security(request):
     cfg = SecuritySettings.current()
@@ -246,9 +266,40 @@ def security(request):
     else:
         form = SecurityForm(instance=cfg if cfg.pk else None)
     ctx = manager_context(request)
+    from django.contrib.auth import get_user_model
+    from portal import sessions as session_tools
+    n_sessions, n_people = session_tools.count_sessions()
     ctx.update({'form': form, 'locked': lockout.locked_accounts(),
-                'recent': LoginAttempt.objects.filter(success=False)[:25]})
+                'recent': _named_attempts(LoginAttempt.objects.filter(success=False)[:25]),
+                'n_sessions': n_sessions, 'n_people': n_people})
     return render(request, 'content_manager/security.html', ctx)
+
+
+@admin_required
+@require_POST
+def security_signout_all(request):
+    from portal import sessions as session_tools
+    if request.POST.get('confirm') != 'yes':
+        messages.error(request, 'Nothing was done. Please confirm first.')
+        return redirect('content_manager:security')
+    sessions, people = session_tools.sign_out_everyone(keep_key=request.session.session_key)
+    messages.success(request, f'{people} {"person was" if people == 1 else "people were"} signed out on {sessions} device{"" if sessions == 1 else "s"}. You stayed signed in.')
+    return redirect('content_manager:security')
+
+
+@admin_required
+@require_POST
+def signout_person(request):
+    from django.contrib.auth import get_user_model
+    from portal import sessions as session_tools
+    from portal.names import display_name
+    user = get_user_model().objects.filter(pk=request.POST.get('user_id') or 0).first()
+    if user is None:
+        messages.error(request, 'That person was not found.')
+    else:
+        n = session_tools.sign_out_user(user.pk, keep_key=request.session.session_key if user.pk == request.user.pk else None)
+        messages.success(request, f'{display_name(user)} was signed out on {n} device{"" if n == 1 else "s"}.' if n else f'{display_name(user)} was not signed in anywhere.')
+    return redirect(request.POST.get('back') if (request.POST.get('back') or '').startswith('/content-manager/') else 'content_manager:security')
 
 
 @admin_required
@@ -341,8 +392,29 @@ def recognition_admin(request):
                 for a in qs.annotate(likes_n=_C('likes'))[:EXPORT_LIMIT]]
         return table_response(fmt, 'vishakha_one_recognitions', ['Date added', 'Name', 'Designation', 'Department', 'Award category', 'Description', 'Likes', 'Visible to employees'], body, 'Recognitions')
     ctx = manager_context(request)
-    ctx.update({'rows': qs[:200], 'query': q, 'total': Award.objects.count(), 'hidden_count': Award.objects.filter(is_published=False).count(), 'page': 'recognition_admin'})
+    ctx.update({'rows': qs.annotate(likes_n=Count('likes'))[:200], 'query': q, 'total': Award.objects.count(), 'hidden_count': Award.objects.filter(is_published=False).count(), 'page': 'recognition_admin'})
     return render(request, 'content_manager/recognition_admin.html', ctx)
+
+
+@perm_required('portal.view_award')
+def recognition_likes(request, pk):
+    """Who liked a recognition card (name, employee ID, when)."""
+    from portal.models import Award, AwardLike
+    from portal.names import display_name
+    award = get_object_or_404(Award, pk=pk)
+    likes = AwardLike.objects.filter(award=award).select_related('user', 'user__employee_profile').order_by('-created_at')
+    rows = []
+    for lk in likes:
+        prof = getattr(lk.user, 'employee_profile', None)
+        emp = (prof.employee_id if prof and prof.employee_id else '') or lk.user.get_username()
+        rows.append({'name': display_name(lk.user), 'emp': emp, 'at': timezone.localtime(lk.created_at)})
+    fmt = request.GET.get('export')
+    if fmt in ('csv', 'xlsx'):
+        body = [[r['name'], r['emp'], r['at'].strftime('%Y-%m-%d %H:%M')] for r in rows]
+        return table_response(fmt, 'vishakha_one_recognition_likes', ['Name', 'Employee ID', 'Liked on'], body, 'Likes')
+    ctx = manager_context(request)
+    ctx.update({'award': award, 'rows': rows, 'page': 'recognition_admin'})
+    return render(request, 'content_manager/recognition_likes.html', ctx)
 
 
 @perm_required('portal.change_award')
@@ -588,3 +660,24 @@ def team_access_save(request):
         messages.warning(request, f'{name}: pick a department first. Approver only works together with a department.')
     messages.success(request, f"{name} now has: {', '.join(wanted)}." if wanted else f'{name} no longer has Content Manager access.')
     return redirect('content_manager:team_access')
+
+
+# ------------------------------------------------------------------ which content notifies employees (admin only)
+@admin_required
+def notification_settings(request):
+    from . import notification_rules
+    from .models import NotificationRule
+    if request.method == 'POST':
+        for key, label, desc, push_default, bell_default in notification_rules.RULES:
+            NotificationRule.objects.update_or_create(key=key, defaults={
+                'push_enabled': request.POST.get('push_' + key) == 'on',
+                'bell_enabled': request.POST.get('bell_' + key) == 'on' if bell_default is not None else False})
+        notification_rules.clear_cache()
+        messages.success(request, 'Notification settings saved.')
+        return redirect('content_manager:notification_settings')
+    cur = notification_rules.current()
+    rows = [{'key': k, 'label': l, 'desc': d, 'push': cur[k]['push'], 'bell': cur[k]['bell'], 'has_bell': b is not None}
+            for k, l, d, p, b in notification_rules.RULES]
+    ctx = manager_context(request)
+    ctx.update({'rows': rows, 'page': 'notification_settings'})
+    return render(request, 'content_manager/notification_settings.html', ctx)

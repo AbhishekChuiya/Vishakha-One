@@ -57,3 +57,20 @@ db_backup_*.sqlite3
 # Translator runtime files
 translation.log
 translation_status.json
+
+# Upload / hand-over files (zips and folders made when copying the project to the server)
+*.zip
+VishakhaOne_upload/
+deliver*/
+*.dump
+
+# Local database copies and test uploads
+*.sqlite3
+db.sqlite3-*
+media_backup*/
+
+# Editor and Python tooling leftovers
+*.swp
+*.swo
+.python-version
+pip-log.txt

@@ -64,7 +64,7 @@
       </div>
       <button type="button" class="vx-ask vx-hide-sm" data-open-ai aria-label="{% trans 'Ask Vishakha AI' %}"><img src="{% static 'assets/brand/vishakha-mascot-640.webp' %}" alt=""><span>{% trans "Ask Vishakha AI" %}</span></button>
       <div class="vx-menuwrap">
-        <button type="button" class="vx-iconbtn" data-pop-toggle="vx-bell" aria-label="{% trans 'Notifications' %}{% if shell_unread %} ({{ shell_unread }}){% endif %}" aria-expanded="false">{% icon 'bell' %}{% if shell_unread %}<span class="vx-dot">{{ shell_unread }}</span>{% endif %}</button>
+        <button type="button" class="vx-iconbtn{% if shell_unread %} has-new{% endif %}" data-pop-toggle="vx-bell" aria-label="{% trans 'Notifications' %}{% if shell_unread %} ({{ shell_unread }}){% endif %}" aria-expanded="false">{% icon 'bell' %}{% if shell_unread %}<span class="vx-dot">{{ shell_unread }}</span>{% endif %}</button>
         <div class="vx-pop vx-bellpop" id="vx-bell" data-pop hidden>
           <div class="bh"><b>{% trans "Notifications" %}</b>{% if shell_unread %}<span class="pill">{{ shell_unread }} new</span>{% endif %}</div>
           <div class="bl" id="vx-bell-list"><div class="empty">{% trans "Loading…" %}</div></div>

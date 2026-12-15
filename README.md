@@ -78,20 +78,27 @@ Employees sign in with **Microsoft single sign-on** (Entra ID) or with Employee 
 - **Pinned updates**: admins can pin a news item to the top of Home and News.
 - **Spreadsheet downloads**: usage, most-opened content, polls and quizzes, event participants, recognitions and consent can all be downloaded as Excel or CSV.
 - **Voice search**: tap the microphone in the search box, speak, and the search runs when you stop talking (Chrome and Edge, English and Hindi).
-- **Rewards & Recognition**: a wall of recognition cards (name, designation, department, award category, short description, optional photo). Only administrators add them, in the Content Manager.
+- **Rewards & Recognition**: a wall of recognition cards (name, designation, department, award category, short description, optional photo). Only administrators add them, in the Content Manager. On the home screen the cards scroll sideways; liking (and unliking) a card has a small animation, and administrators can see who liked each card.
 - **Careers, New Joiners, Birthdays** (with likes), **Benefits & bank offers**, **Weekly canteen menu**.
 - **Search everything**: forgiving of typing mistakes, grouped by type, opens the exact item.
-- **Notifications**: in-app bell plus **browser push notifications** (Chrome, Edge, Firefox, Android).
+- **Company policies**: every policy is a scrollable card on Home; policies without a picture get a matching icon (leave, travel, insurance, dress code and so on).
+- **Notifications**: in-app bell plus **browser push notifications** (Chrome, Edge, Firefox, Android). When something new arrives the bell lights up in 3D and rings, a card slides in at the top right (even when browser notifications are off) and a soft chime plays (browsers only allow sound after you have clicked or tapped the page once; the speaker button on the card tests it and turns it off). Approval requests, approvals and change requests also appear in the bell and open the exact item.
+- **New colleagues** on Home open their introduction document when there is one.
 - **English and Hindi** interface, **dark mode**, installable **PWA**.
 
 ### For content teams and administrators
+- **3D buttons and tidy dropdowns**: every button is a raised key that presses down; dropdown arrows are drawn consistently everywhere.
 - **Four roles**: Requester, Approver (can also edit), Admin, and Super Admin (`createsuperuser`).
 - **Approval workflow** for every content type: draft, submit, approve or request changes, schedule, publish. Clear error summary at the top of a form when something needs fixing.
 - **Sections**: news and announcements, policies and documents, job openings, new joiners, events, polls and surveys, thought of the day, birthdays (spreadsheet upload), canteen menu (spreadsheet upload), applications and logos, helpful links.
+- **Approval queue**: approvers can Approve, Request changes (with a comment) or Delete straight from the queue, and the filters are kept afterwards.
+- **Bulk upload**: add many items at once from a spreadsheet (news, jobs, new joiners, events, recognitions and more); each row is checked and problems are listed per row.
+- **Per-event Attend / Decline**: an administrator chooses which events ask people to respond; the participants list shows names.
+- **Notification settings** (Super Admin): choose which kinds of content send Chrome / phone push (news, announcements, leadership messages, circulars, recognitions, new joiners, events, policies, documents, job openings, polls and quizzes, thought of the day) and which notices show in the bell and pop-up card. The newer kinds start switched off, and only content published in the last few hours is ever announced, so switching one on never replays old content.
 - **Archive**: expired content is filed away automatically; admins can restore it.
 - **Send notification**: write a message, send it now or schedule it; employees see it in Notifications and get a push pop-up.
 - **Usage reports**: page views, unique visitors, most used sections, most read news, most active people, mobile share; export to **Excel** or **CSV**.
-- **Sign-in security**: lock an account after repeated wrong passwords, sign out idle sessions, unlock from the admin screen.
+- **Sign-in security**: lock an account after repeated wrong passwords (the list of wrong attempts shows the person's name), sign out idle sessions, unlock from the admin screen, and sign out everyone else, or one person, on every device.
 
 ## Tech stack
 
@@ -165,7 +172,7 @@ More detail: [`deployment/GROUPS_AND_PERMISSIONS.md`](deployment/GROUPS_AND_PERM
 2. Open **My profile > Notifications** and press **Send me a test** to check.
 3. On a developer PC the push keys are created automatically (stored in the git-ignored `.vapid_dev.json`). On a server run `python manage.py generate_vapid_keys` and put the three lines in the environment file.
 
-Check the setup any time with `python manage.py push_status`. Full guide: [`deployment/PUSH_NOTIFICATIONS.md`](deployment/PUSH_NOTIFICATIONS.md).
+Administrators decide which kinds of content send push under Content Manager -> **Notification settings**. Check the setup any time with `python manage.py push_status`. Full guide: [`deployment/PUSH_NOTIFICATIONS.md`](deployment/PUSH_NOTIFICATIONS.md).
 
 ## Useful commands
 

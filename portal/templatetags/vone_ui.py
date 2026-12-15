@@ -76,6 +76,60 @@ def icon(name, extra=""):
         '<svg class="vi {}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{}</svg>',
         extra, mark_safe(paths))
 
+_ICONS.update({
+    "plane": '<path d="M2 13l20-8-8 16-2.5-6.5z"/><path d="M11.5 14.5L22 5"/>',
+    "car": '<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16" r="1.2"/><circle cx="16.5" cy="16" r="1.2"/><path d="M5 11h14"/>',
+    "phone": '<rect x="7" y="2.5" width="10" height="19" rx="2.4"/><path d="M11 18.5h2"/>',
+    "shirt": '<path d="M8.5 3L3 6.5l2.2 4 2.3-1.2V21h9V9.3l2.3 1.2 2.2-4L15.5 3a3.6 3.6 0 0 1-7 0z"/>',
+    "medical": '<path d="M12 3l8 3v6c0 4.5-3.2 7.9-8 9-4.8-1.1-8-4.5-8-9V6z"/><path d="M12 8.5v6M9 11.5h6"/>',
+    "cap": '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9v6"/>',
+    "truck": '<path d="M2 6h11v10H2z"/><path d="M13 9h4.5l3.5 3.5V16H13z"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+    "scale": '<path d="M12 3v18M7 21h10M5 7h14"/><path d="M5 7l-3 7a3.5 3.5 0 0 0 6 0zM19 7l-3 7a3.5 3.5 0 0 0 6 0z"/>',
+    "trophy": '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H4.5v1.5A3 3 0 0 0 8 10M16 5.5h3.5V7a3 3 0 0 1-3.5 3"/><path d="M12 13v4M8.5 20.5h7M9.5 17h5"/>',
+    "clipboard": '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 11l2 2 4-4M9 17h6"/>',
+    "calendar-check": '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15l2 2 4-4"/>',
+    "target": '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.4"/>',
+    "heart-hand": '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+})
+
+POLICY_ICON_RULES = (
+    (("study leave",), "cap"),
+    (("attendance", "punctual", "timing"), "clock"),
+    (("car lease", "car policy", "vehicle", "fleet"), "car"),
+    (("travel", "trip", "flight", "tour"), "plane"),
+    (("dress", "uniform", "attire"), "shirt"),
+    (("insurance", "mediclaim", "medical", "health"), "medical"),
+    (("leave", "holiday", "vacation"), "calendar-check"),
+    (("mobile", "device", "phone", "laptop"), "phone"),
+    (("diversity", "equality", "inclusion", "equity"), "scale"),
+    (("performance", "evaluation", "confirmation", "appraisal"), "clipboard"),
+    (("pip", "improvement"), "target"),
+    (("posh", "harassment", "safety", "security"), "shield"),
+    (("recognition", "reward", "milestone", "award"), "trophy"),
+    (("relocation", "transfer", "shifting"), "truck"),
+    (("event", "celebration", "personal"), "gift"),
+    (("training", "capability", "learning", "study", "education", "skill"), "cap"),
+    (("talent", "succession", "star"), "star"),
+    (("whistle", "grievance", "ethics", "complaint", "notice", "circular", "code of conduct"), "megaphone"),
+    (("employee", "hr ", "people", "recruit", "joining"), "users"),
+)
+
+
+@register.filter
+def policy_icon(value):
+    """An icon name that suits a policy by its title (falls back to a document)."""
+    t = " " + str(value or "").lower() + " "
+    for words, name in POLICY_ICON_RULES:
+        if any(w in t for w in words):
+            return name
+    return "file"
+
+
+@register.simple_tag
+def dyn_icon(name, extra=""):
+    return icon(name, extra)
+
+
 
 @register.simple_tag
 def greeting():

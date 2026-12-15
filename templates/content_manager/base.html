@@ -13,33 +13,34 @@
       <a href="{% url 'content_manager:dashboard' %}" class="vx-logo" aria-label="Content Manager home"><span class="vx-tile"><img src="{% static 'assets/branding/vishakha-logo-highres.png' %}" alt=""></span><span class="vx-words"><b>Vishakha ONE</b><small>Content Manager</small></span></a>
       <button type="button" class="vx-collapse" data-side-collapse aria-label="Collapse menu">{% icon 'chevron-left' 'sm' %}</button>
     </div>
-    <nav class="vx-nav" aria-label="Content Manager sections">
+    <nav class="vx-nav" aria-label="Content Manager sections">{% with u=request.resolver_match.url_name %}
       <div class="vx-group">Workspace</div>
-      <a class="vx-link {% if page == 'dashboard' %}on{% endif %}" href="{% url 'content_manager:dashboard' %}"><span class="ico">{% icon 'home' %}</span><span class="lbl">Overview</span></a>
+      <a class="vx-link {% if u == 'dashboard' or u == 'approval_queue' or u == 'approval_analytics' or u == 'approval_history' %}on{% endif %}" href="{% url 'content_manager:dashboard' %}"><span class="ico">{% icon 'home' %}</span><span class="lbl">Overview</span></a>
       <div class="vx-group">Content</div>
-      {% for item in sections %}{% if item.can_view %}<a class="vx-link {% if slug == item.slug %}on{% endif %}" href="{% url 'content_manager:list' item.slug %}"><span class="ico" aria-hidden="true">{{ item.icon }}</span><span class="lbl">{{ item.title }}</span></a>{% endif %}{% endfor %}
-      {% if perms.contenthub.view_birthday %}<a class="vx-link {% if page == 'birthdays' or page == 'birthdays_sample' %}on{% endif %}" href="{% url 'content_manager:birthdays' %}"><span class="ico">{% icon 'gift' %}</span><span class="lbl">Birthdays</span></a>{% endif %}
-      {% if perms.portal.view_award %}<a class="vx-link {% if page == 'recognition_admin' or page == 'recognition_add' or page == 'recognition_edit' %}on{% endif %}" href="{% url 'content_manager:recognition_admin' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">Rewards &amp; Recognition</span></a>{% endif %}
-      {% if cm_can_bulk_upload %}<a class="vx-link {% if page == 'bulk_upload' or page == 'bulk_upload_sample' %}on{% endif %}" href="{% url 'content_manager:bulk_upload' %}"><span class="ico">{% icon 'download' %}</span><span class="lbl">Bulk upload</span></a>{% endif %}
-      <a class="vx-link {% if page == 'archive_page' or page == 'archive_bulk' %}on{% endif %}" href="{% url 'content_manager:archive_page' %}"><span class="ico">{% icon 'folder' %}</span><span class="lbl">Archive</span></a>
+      {% for item in sections %}{% if item.can_view %}<a class="vx-link {% if slug == item.slug or request.resolver_match.kwargs.slug == item.slug or item.slug == 'events' and u == 'event_participants' or item.slug == 'activities' and u == 'activity_results' %}on{% endif %}" href="{% url 'content_manager:list' item.slug %}"><span class="ico" aria-hidden="true">{{ item.icon }}</span><span class="lbl">{{ item.title }}</span></a>{% endif %}{% endfor %}
+      {% if perms.contenthub.view_birthday %}<a class="vx-link {% if u == 'birthdays' or u == 'birthdays_sample' %}on{% endif %}" href="{% url 'content_manager:birthdays' %}"><span class="ico">{% icon 'gift' %}</span><span class="lbl">Birthdays</span></a>{% endif %}
+      {% if perms.portal.view_award %}<a class="vx-link {% if u == 'recognition_admin' or u == 'recognition_add' or u == 'recognition_edit' or u == 'recognition_likes' or u == 'recognition_toggle' or u == 'recognition_delete' %}on{% endif %}" href="{% url 'content_manager:recognition_admin' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">Rewards &amp; Recognition</span></a>{% endif %}
+      {% if cm_can_bulk_upload %}<a class="vx-link {% if u == 'bulk_upload' or u == 'bulk_upload_sample' %}on{% endif %}" href="{% url 'content_manager:bulk_upload' %}"><span class="ico">{% icon 'download' %}</span><span class="lbl">Bulk upload</span></a>{% endif %}
+      <a class="vx-link {% if u == 'archive_page' or u == 'archive_bulk' %}on{% endif %}" href="{% url 'content_manager:archive_page' %}"><span class="ico">{% icon 'folder' %}</span><span class="lbl">Archive</span></a>
       <div class="vx-group">Services</div>
-      {% if perms.contenthub.manage_canteen_menu %}<a class="vx-link {% if page == 'canteen_menu' or page == 'canteen_sample' or page == 'canteen_upload' %}on{% endif %}" href="{% url 'content_manager:canteen_menu' %}"><span class="ico">{% icon 'utensils' %}</span><span class="lbl">Canteen Menu</span></a>{% endif %}
-      {% if perms.portal.change_companyapplication %}<a class="vx-link {% if page == 'applications' %}on{% endif %}" href="{% url 'content_manager:applications' %}"><span class="ico">{% icon 'grid' %}</span><span class="lbl">Applications</span></a>{% endif %}
+      {% if perms.contenthub.manage_canteen_menu %}<a class="vx-link {% if u == 'canteen_menu' or u == 'canteen_sample' or u == 'canteen_upload' %}on{% endif %}" href="{% url 'content_manager:canteen_menu' %}"><span class="ico">{% icon 'utensils' %}</span><span class="lbl">Canteen Menu</span></a>{% endif %}
+      {% if perms.portal.change_companyapplication %}<a class="vx-link {% if u == 'applications' or u == 'app_logos' or u == 'helpful_links' %}on{% endif %}" href="{% url 'content_manager:applications' %}"><span class="ico">{% icon 'grid' %}</span><span class="lbl">Applications</span></a>{% endif %}
       <div class="vx-group">Monitor</div>
-      <a class="vx-link {% if page == 'announcement_overview' %}on{% endif %}" href="{% url 'content_manager:announcement_overview' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Announcement Status</span></a>
-      {% if perms.portal.view_feedback %}<a class="vx-link {% if page == 'feedback' %}on{% endif %}" href="{% url 'content_manager:feedback' %}"><span class="ico">{% icon 'mail' %}</span><span class="lbl">Employee Feedback{% if feedback_new %} ({{ feedback_new }}){% endif %}</span></a>{% endif %}
-      <a class="vx-link {% if page == 'notification_center' %}on{% endif %}" href="{% url 'content_manager:notification_center' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</span></a>
+      <a class="vx-link {% if u == 'announcement_overview' %}on{% endif %}" href="{% url 'content_manager:announcement_overview' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Announcement Status</span></a>
+      {% if perms.portal.view_feedback %}<a class="vx-link {% if u == 'feedback' or u == 'feedback_image' or u == 'feedback_update' %}on{% endif %}" href="{% url 'content_manager:feedback' %}"><span class="ico">{% icon 'mail' %}</span><span class="lbl">Employee Feedback{% if feedback_new %} ({{ feedback_new }}){% endif %}</span></a>{% endif %}
+      <a class="vx-link {% if u == 'notification_center' or u == 'notifications_read_all' %}on{% endif %}" href="{% url 'content_manager:notification_center' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</span></a>
       {% if cm_is_admin %}<div class="vx-group">Administration</div>
-      <a class="vx-link {% if page == 'send_notification' %}on{% endif %}" href="{% url 'content_manager:send_notification' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Send Notification</span></a>
-      <a class="vx-link {% if page == 'privacy_admin' %}on{% endif %}" href="{% url 'content_manager:privacy_admin' %}"><span class="ico">{% icon 'lock' %}</span><span class="lbl">Privacy &amp; Consent</span></a>
-      <a class="vx-link {% if page == 'translations' %}on{% endif %}" href="{% url 'content_manager:translations' %}"><span class="ico">{% icon 'globe' %}</span><span class="lbl">Hindi translation</span></a>
-      <a class="vx-link {% if page == 'online' %}on{% endif %}" href="{% url 'content_manager:online_now' %}"><span class="ico">{% icon 'users' %}</span><span class="lbl">Who is online</span></a>
-      <a class="vx-link {% if page == 'team_access' %}on{% endif %}" href="{% url 'content_manager:team_access' %}"><span class="ico">{% icon 'lock' %}</span><span class="lbl">Team access</span></a>
-      <a class="vx-link {% if page == 'usage_report' %}on{% endif %}" href="{% url 'content_manager:usage_report' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Usage Reports</span></a>
-      <a class="vx-link {% if page == 'security' or page == 'security_unlock' %}on{% endif %}" href="{% url 'content_manager:security' %}"><span class="ico">{% icon 'settings' %}</span><span class="lbl">Sign-in Security</span></a>{% endif %}
+      <a class="vx-link {% if u == 'notification_settings' %}on{% endif %}" href="{% url 'content_manager:notification_settings' %}"><span class="ico">{% icon 'sliders' %}</span><span class="lbl">Notification settings</span></a>
+      <a class="vx-link {% if u == 'send_notification' %}on{% endif %}" href="{% url 'content_manager:send_notification' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Send Notification</span></a>
+      <a class="vx-link {% if u == 'privacy_admin' %}on{% endif %}" href="{% url 'content_manager:privacy_admin' %}"><span class="ico">{% icon 'lock' %}</span><span class="lbl">Privacy &amp; Consent</span></a>
+      <a class="vx-link {% if u == 'translations' or u == 'translations_run' %}on{% endif %}" href="{% url 'content_manager:translations' %}"><span class="ico">{% icon 'globe' %}</span><span class="lbl">Hindi translation</span></a>
+      <a class="vx-link {% if u == 'online_now' %}on{% endif %}" href="{% url 'content_manager:online_now' %}"><span class="ico">{% icon 'users' %}</span><span class="lbl">Who is online</span></a>
+      <a class="vx-link {% if u == 'team_access' or u == 'team_access_save' or u == 'signout_person' %}on{% endif %}" href="{% url 'content_manager:team_access' %}"><span class="ico">{% icon 'lock' %}</span><span class="lbl">Team access</span></a>
+      <a class="vx-link {% if u == 'usage_report' %}on{% endif %}" href="{% url 'content_manager:usage_report' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Usage Reports</span></a>
+      <a class="vx-link {% if u == 'security' or u == 'security_unlock' or u == 'security_signout_all' %}on{% endif %}" href="{% url 'content_manager:security' %}"><span class="ico">{% icon 'settings' %}</span><span class="lbl">Sign-in Security</span></a>{% endif %}
       <div class="vx-group">Employee portal</div>
       <a class="vx-link" href="{{ employee_portal_url }}"><span class="ico">{% icon 'external' %}</span><span class="lbl">View Employee Portal</span></a>
-    </nav>
+    {% endwith %}</nav>
     <div class="vx-tip"><img src="{% static 'assets/brand/vishakha-mascot-640.webp' %}" alt="" width="44" height="50"><span>Content goes live on the portal only after approval.</span></div>
   </aside>
   <div class="vx-scrim"></div>
