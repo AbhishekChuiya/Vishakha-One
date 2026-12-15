@@ -389,25 +389,39 @@
     btn.addEventListener("click", function () {
       if (active) { active.stop(); return; }
       if (!window.isSecureContext) { say(T.insecure, 4000); return; }
-      var rec = new SR(), got = "", quiet = null, cap = null;
+      var rec = new SR(), got = "", quiet = null, cap = null, failed = false;
       rec.lang = hi ? "hi-IN" : "en-IN"; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
       rec.onstart = function () { active = rec; cap = setTimeout(function () { rec.stop(); }, 15000); btn.classList.add("on"); btn.setAttribute("aria-pressed", "true"); btn.setAttribute("aria-label", T.stop); say(T.listen, 3000); };
+      function heard(e) {
+        // Phones (Android Chrome) repeat the whole sentence in every result; computers send one new piece each. Handle both.
+        var parts = [], i;
+        for (i = 0; i < e.results.length; i++) parts.push((e.results[i][0].transcript || "").trim());
+        var last = parts[parts.length - 1] || "", first = parts[0] || "";
+        if (parts.length > 1 && last.toLowerCase().indexOf(first.toLowerCase()) === 0) return last;
+        return parts.join(" ").replace(/\s+/g, " ").trim();
+      }
       rec.onresult = function (e) {
-        var txt = ""; for (var i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
-        got = txt.trim(); input.value = got.slice(0, 120);
+        got = heard(e); input.value = got.slice(0, 120);
         clearTimeout(quiet);
         var last = e.results[e.results.length - 1];
-        if (last && last.isFinal) { rec.stop(); return; }                 // the browser decided they finished
-        quiet = setTimeout(function () { rec.stop(); }, 1300);            // otherwise stop after a short silence
+        if (last && last.isFinal) { try { rec.stop(); } catch (x) {} return; }   // the browser decided they finished
+        quiet = setTimeout(function () { try { rec.stop(); } catch (x) {} }, 1300); // otherwise stop after a short silence
       };
+      rec.onspeechend = function () { try { rec.stop(); } catch (x) {} };
       rec.onerror = function (e) {
-        clearTimeout(quiet);
+        clearTimeout(quiet); failed = true;
         var m = e.error === "not-allowed" || e.error === "service-not-allowed" ? T.denied : e.error === "no-speech" || e.error === "aborted" ? (e.error === "aborted" ? "" : T.none) : e.error === "network" ? T.net : T.fail;
         if (m) say(m, 4000);
       };
       rec.onend = function () {
         clearTimeout(quiet); clearTimeout(cap); active = null; btn.classList.remove("on"); btn.setAttribute("aria-pressed", "false"); btn.setAttribute("aria-label", T.label);
-        if (got) { if (typeof form.requestSubmit === "function") form.requestSubmit(); else form.submit(); }
+        var text = (got || "").trim();
+        if (!text) { if (!failed) say(T.none, 3500); return; }
+        // Go straight to the results page: more reliable on phones than submitting the form.
+        input.value = text.slice(0, 120);
+        var params = new URLSearchParams(new FormData(form)), act = form.getAttribute("action") || "/search/";
+        var url = act.split("?")[0] + "?" + params.toString();
+        window.location.assign(url);
       };
       try { rec.start(); } catch (err) { say(T.fail, 3000); }
     });

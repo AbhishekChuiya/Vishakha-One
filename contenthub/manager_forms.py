@@ -168,6 +168,7 @@ class EventForm(FriendlyForm):
         self.fields['recurrence_until'].label = 'Repeat until (optional)'
         self.fields['remind_before_minutes'].label = 'Send a reminder'
         self.fields['remind_audience'].label = 'Remind'
+        self.fields['remind_audience'].help_text = 'Only used when attend / decline is on. Events without it remind everyone who has notifications on.'
         self.fields['starts_at'].label = 'Starts (first date and time)'
 
     def clean(self):
@@ -182,7 +183,7 @@ class EventForm(FriendlyForm):
     class Meta:
         model = Event
         fields = ('title', 'starts_at', 'location', 'meeting_link', 'summary', 'image', 'recurrence', 'recurrence_until',
-                  'remind_before_minutes', 'remind_audience', 'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
+                  'requires_rsvp', 'remind_before_minutes', 'remind_audience', 'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
 
 
 class DailyThoughtForm(FriendlyForm):

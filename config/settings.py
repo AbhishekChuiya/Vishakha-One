@@ -90,6 +90,7 @@ MIDDLEWARE = [
     'portal.usage.UsageMiddleware',
     'portal.consent.ConsentMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'portal.security_headers.SecurityHeadersMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -185,9 +186,9 @@ CSRF_FAILURE_VIEW = "portal.csrf_views.csrf_failure"
 SESSION_COOKIE_NAME = os.getenv("VONE_SESSION_COOKIE_NAME", "vone_sessionid")
 CSRF_COOKIE_NAME = os.getenv("VONE_CSRF_COOKIE_NAME", "vone_csrftoken")
 
-LOGIN_URL = "/content-manager/login/"
-LOGIN_REDIRECT_URL = "/content-manager/"
-LOGOUT_REDIRECT_URL = "/content-manager/login/"
+LOGIN_URL = "/accounts/login/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/accounts/login/"
 
 TIME_ZONE = "Asia/Kolkata"
 USE_TZ = True

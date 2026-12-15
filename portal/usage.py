@@ -59,13 +59,11 @@ class UsageMiddleware:
         now = int(time.time())
         last = request.session.get("vone_last")
         if last and now - int(last) > limit:
-            was_cm = request.path.startswith("/content-manager/")
             logout(request)
             if request.path.startswith(("/push/", "/csrf/", "/notifications/feed", "/search/suggest")) or request.headers.get("x-requested-with") == "XMLHttpRequest":
                 return JsonResponse({"ok": False, "error": "idle"}, status=401)
             messages.info(request, "You were signed out because you were away for a while. Please sign in again.")
-            target = "/content-manager/login/" if was_cm else "/accounts/login/"
-            return redirect(f"{target}?{urlencode({'next': request.get_full_path()})}")
+            return redirect(f"/accounts/login/?{urlencode({'next': request.get_full_path()})}")
         if not last or now - int(last) > 60:       # write the session at most once a minute
             request.session["vone_last"] = now
         return None
@@ -86,7 +84,7 @@ class UsageMiddleware:
             return response
         try:
             self._count(request, response)
-            self._presence(request)
+            self._presence(request, response)
             self._tick()
         except Exception:
             logger.exception("usage tracking failed")
@@ -107,9 +105,14 @@ class UsageMiddleware:
         PageView.objects.create(user=user, employee_id=str(eid)[:32], path=request.path[:200], section=section_for(request.path),
                                 ref=ref_for(request.path), mobile="mobi" in (request.META.get("HTTP_USER_AGENT", "").lower()))
 
-    def _presence(self, request):
+    def _presence(self, request, response=None):
         user = getattr(request, "user", None)
         if user and user.is_authenticated and request.method == "GET":
+            # Only a real page view says where someone is. Background calls (search suggestions, the bell feed, the live list itself) must not.
+            if request.headers.get("x-requested-with") == "XMLHttpRequest" or request.GET.get("partial") or request.path.startswith(QUIET_PREFIXES):
+                return
+            if response is not None and (response.status_code != 200 or "text/html" not in (response.get("Content-Type") or "")):
+                return
             from . import presence
             presence.record(user, request.path, mobile="mobi" in request.META.get("HTTP_USER_AGENT", "").lower())
 

@@ -7,7 +7,7 @@ from django import forms
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Count, Max, Q
+from django.db.models import Count, Max, Q, Sum
 from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -110,18 +110,28 @@ def _usage(request):
         else:
             row['title'], row['kind'] = (hit or row['ref']), labels.get(kind, '')
     top_users = list(qs.values('employee_id').annotate(views=Count('id'), last=Max('at')).order_by('-views')[:15])
-    names = {}
     from employees.models import EmployeeProfile
+    from portal.names import display_name
+    from portal.presence import duration_text
+    from portal.models import ActiveTime
+    spent = ActiveTime.objects.filter(day__gte=start, day__lte=end)
+    secs_by_emp = {}
     for p in EmployeeProfile.objects.filter(employee_id__in=[u['employee_id'] for u in top_users]).select_related('user'):
-        names[p.employee_id] = p.user.get_full_name() or p.user.get_username()
+        secs = spent.filter(user=p.user).aggregate(t=Sum('seconds'))['t'] or 0
+        secs_by_emp[p.employee_id] = (display_name(p.user), secs)
     for u in top_users:
-        u['name'] = names.get(u['employee_id'], '')
+        nm, secs = secs_by_emp.get(u['employee_id'], ('', 0))
+        u['name'], u['time'] = nm, (duration_text(secs) if secs else '')
+    total_secs = spent.aggregate(t=Sum('seconds'))['t'] or 0
+    time_people = spent.filter(seconds__gt=0).values('user').distinct().count()
     peak = max([d['views'] for d in daily], default=0)
     for d in daily:
         d['pct'] = round(d['views'] * 100 / peak) if peak else 0
     return {'start': start, 'end': end, 'mode': mode, 'qs': qs, 'total': total, 'users': users, 'mobile': mobile,
             'mobile_pct': round(mobile * 100 / total) if total else 0, 'by_section': by_section, 'daily': daily,
-            'top_refs': top_refs, 'top_users': top_users}
+            'top_refs': top_refs, 'top_users': top_users, 'time_total': duration_text(total_secs) if total_secs else '0 min',
+            'time_avg': duration_text(total_secs // time_people) if time_people else '', 'time_people': time_people,
+            'time_since': ActiveTime.objects.order_by('day').values_list('day', flat=True).first()}
 
 
 @admin_required
@@ -138,7 +148,8 @@ def usage_report(request):
 
 def _name_map(ids):
     from employees.models import EmployeeProfile
-    return {p.employee_id: (p.user.get_full_name() or p.user.get_username()) for p in EmployeeProfile.objects.filter(employee_id__in=set(ids)).select_related('user')}
+    from portal.names import display_name
+    return {p.employee_id: display_name(p.user) for p in EmployeeProfile.objects.filter(employee_id__in=set(ids)).select_related('user')}
 
 
 def _export_usage(data, fmt):
@@ -165,6 +176,7 @@ def _export_usage(data, fmt):
     ws.append(['Page views', data['total']])
     ws.append(['Unique people', data['users']])
     ws.append(['Mobile share (%)', data['mobile_pct']])
+    ws.append(['Total time used', data['time_total']])
     ws['A1'].font = Font(bold=True, size=14)
 
     def sheet(title, head, body):
@@ -179,6 +191,15 @@ def _export_usage(data, fmt):
     sheet('By section', ['Section', 'Page views', 'People'], [[_safe(r['section']), r['views'], r['people']] for r in data['by_section']])
     sheet('By day', ['Date', 'Page views', 'People'], [[r['d'].strftime('%Y-%m-%d'), r['views'], r['people']] for r in data['daily']])
     sheet('Most opened content', ['Item', 'Type', 'Views', 'People'], [[_safe(r['title']), r['kind'], r['views'], r['people']] for r in data['top_refs']])
+    from portal.models import ActiveTime
+    from portal.names import display_name
+    from portal.presence import duration_text
+    people = ActiveTime.objects.filter(day__gte=data['start'], day__lte=data['end']).values('user').annotate(t=Sum('seconds')).order_by('-t')
+    from django.contrib.auth import get_user_model
+    umap = {u.pk: u for u in get_user_model().objects.filter(pk__in=[r['user'] for r in people]).select_related('employee_profile')}
+    sheet('Time used by person', ['Employee ID', 'Name', 'Minutes', 'Time'],
+          [[_safe(getattr(getattr(umap[r['user']], 'employee_profile', None), 'employee_id', '') or umap[r['user']].get_username()), _safe(display_name(umap[r['user']])), round(r['t'] / 60, 1), duration_text(r['t'])]
+           for r in people if r['user'] in umap])
     sheet('Page views', raw_head, raw)
     buf = io.BytesIO()
     wb.save(buf)
@@ -448,40 +469,52 @@ def _people_page(request):
     from django.core.paginator import Paginator
     from django.db.models import F
     from portal import presence
+    from portal.names import display_name
     from . import roles
     User = get_user_model()
     now = timezone.now()
     since = presence.online_since()
-    base = User.objects.filter(is_active=True)
+    from django.db.models import OuterRef, Subquery
+    from django.db.models.functions import Coalesce
+    from portal.models import ActiveTime, PageView
+    last_view = PageView.objects.filter(user=OuterRef('pk')).order_by('-at')
+    base = User.objects.filter(is_active=True).annotate(pv_at=Subquery(last_view.values('at')[:1]), pv_section=Subquery(last_view.values('section')[:1]))
     online_q = Q(presence__last_seen__gte=since, presence__signed_out=False)
+    seen_q = Q(presence__isnull=False) | Q(pv_at__isnull=False)      # opened the portal at some point (presence only exists since it was switched on)
     show = request.GET.get('show', 'all')
     q = (request.GET.get('q') or '').strip()[:60]
     qs = base
     if show == 'online':
         qs = qs.filter(online_q)
     elif show == 'offline':
-        qs = qs.exclude(online_q).filter(presence__isnull=False)
+        qs = qs.exclude(online_q).filter(seen_q)
     elif show == 'never':
-        qs = qs.filter(presence__isnull=True)
+        qs = qs.exclude(seen_q)
     else:
         show = 'all'
     if q:
-        qs = qs.filter(Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(username__icontains=q) | Q(employee_profile__employee_id__icontains=q))
-    qs = qs.select_related('presence', 'employee_profile').prefetch_related('groups').order_by(F('presence__last_seen').desc(nulls_last=True), 'first_name', 'username')
+        qs = qs.filter(Q(first_name__icontains=q) | Q(last_name__icontains=q) | Q(username__icontains=q) | Q(email__icontains=q) | Q(employee_profile__employee_id__icontains=q))
+    qs = qs.select_related('presence', 'employee_profile').prefetch_related('groups') \
+        .annotate(last_any=Coalesce('presence__last_seen', 'pv_at')).order_by(F('last_any').desc(nulls_last=True), 'first_name', 'username')
     page = Paginator(qs, 40).get_page(request.GET.get('page'))
+    today_secs = dict(ActiveTime.objects.filter(day=timezone.localdate(), user_id__in=[u.pk for u in page]).values_list('user_id', 'seconds'))
     rows = []
     for u in page:
         p = getattr(u, 'presence', None)
         profile = getattr(u, 'employee_profile', None)
         online = presence.is_online(p)
-        rows.append({'name': u.get_full_name() or u.get_username(), 'employee_id': getattr(profile, 'employee_id', '') or u.get_username(),
+        last_at = p.last_seen if p else u.pv_at
+        where = (p.where if p else (u.pv_section or ''))
+        sess = (p.last_seen - p.session_start).total_seconds() if (online and p and p.session_start) else 0
+        rows.append({'name': display_name(u), 'employee_id': getattr(profile, 'employee_id', '') or u.get_username(),
                      'role': roles.role_label(u) if (u.is_superuser or u.groups.all()) else 'Employee',
-                     'online': online, 'where': (p.where if p and online else ''), 'mobile': bool(p and p.mobile),
-                     'last': presence.humanize(p.last_seen if p else None, now), 'signed_out': bool(p and p.signed_out and not online),
-                     'never': p is None})
+                     'online': online, 'where': where, 'mobile': bool(p and p.mobile),
+                     'last': presence.humanize(last_at, now), 'signed_out': bool(p and p.signed_out and not online),
+                     'never': last_at is None, 'session': presence.duration_text(max(sess, 30)) if online else '',
+                     'today': presence.duration_text(today_secs.get(u.pk, 0)) if today_secs.get(u.pk) else ''})
     from portal.models import UserPresence
     counts = {'online': UserPresence.objects.filter(last_seen__gte=since, signed_out=False, user__is_active=True).count(),
-              'total': base.count(), 'never': base.filter(presence__isnull=True).count(),
+              'total': base.count(), 'never': base.exclude(seen_q).count(),
               'phones': UserPresence.objects.filter(last_seen__gte=since, signed_out=False, user__is_active=True, mobile=True).count()}
     counts['offline'] = counts['total'] - counts['online'] - counts['never']
     return rows, page, counts, show, q
@@ -504,8 +537,9 @@ def _access_of(user):
 
 
 def _person_row(user):
+    from portal.names import display_name
     profile = getattr(user, 'employee_profile', None)
-    return {'user': user, 'name': user.get_full_name() or user.get_username(), 'employee_id': getattr(profile, 'employee_id', '') or user.get_username(),
+    return {'user': user, 'name': display_name(user), 'employee_id': getattr(profile, 'employee_id', '') or user.get_username(),
             'email': user.email or getattr(profile, 'company_email', ''), 'is_super': user.is_superuser, **_access_of(user)}
 
 
@@ -539,7 +573,8 @@ def team_access_save(request):
         messages.error(request, 'A Super Admin already has full access, and that role cannot be changed from the portal.')
         return redirect('content_manager:team_access')
     roles.sync_groups()
-    name = user.get_full_name() or user.get_username()
+    from portal.names import display_name
+    name = display_name(user)
     if request.POST.get('superadmin'):
         user.is_superuser = user.is_staff = True
         user.save(update_fields=['is_superuser', 'is_staff'])

@@ -150,7 +150,7 @@ class RegistrationTests(TestCase):
         self.client.logout()
         response = self.client.post(reverse("content_manager:login"),
                                     {"username": user.username, "password": GOOD_PASSWORD})
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 302)
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_link_is_single_use(self):

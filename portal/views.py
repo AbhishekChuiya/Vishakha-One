@@ -503,6 +503,9 @@ def event_rsvp(request, pk):
     from django.shortcuts import redirect
     from contenthub.models import EventRSVP
     event = get_object_or_404(Event.objects.visible(), pk=pk)
+    if not event.requires_rsvp:
+        messages.error(request, 'This event does not need a reply.')
+        return redirect('/events/')
     try:
         day = _date.fromisoformat(request.POST.get('occurrence', ''))
     except ValueError:

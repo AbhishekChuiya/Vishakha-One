@@ -10,9 +10,30 @@ server {
         expires 7d;
         add_header X-Content-Type-Options nosniff always;
     }
-    # Uploaded media may contain sensitive company data. Public serving is NOT
-    # enabled here; define authenticated access policy before exposing /media/.
-    location /media/ { return 403; }
+    # VAPT fix (WAPT-01, WAPT-07, WAPT-02): see deployment/SECURITY_UPDATE_45.md
+    server_tokens off;                                   # hide the nginx version
+
+    # Uploaded files (photos, documents, videos) may be sensitive. nginx must NOT serve /media/ itself:
+    # /media/ goes to Django, which checks the login and then asks nginx to send the file from the internal location below.
+    # (This location is not reachable from a browser; only Django can trigger it.)
+    location /protected-media/ {
+        internal;
+        alias /srv/vishakha-one/media/;
+        add_header X-Content-Type-Options nosniff always;
+    }
+
+    # Django admin: office network only (edit the allowed ranges), everybody else gets 403.
+    location /admin/ {
+        allow 192.168.0.0/16;
+        allow 10.0.0.0/8;
+        allow 127.0.0.1;
+        deny all;
+        proxy_pass http://127.0.0.1:8101;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
 
     location / {
         proxy_pass http://127.0.0.1:8101;

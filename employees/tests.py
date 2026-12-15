@@ -98,8 +98,9 @@ class EmployeeLoginTests(TestCase):
             "username": self.user.username,
             "password": "Valid-Test-Password-2026!",
         })
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(response.context["form"].is_valid())
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith(reverse("accounts:login")))
+        self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_sso_and_content_manager_login_remain_public(self):
         sso = self.client.get(reverse("accounts:sso"))
@@ -110,7 +111,9 @@ class EmployeeLoginTests(TestCase):
             or (sso.status_code == 302 and sso["Location"].startswith("https://login.microsoftonline.com/")),
             (sso.status_code, sso.get("Location")),
         )
-        self.assertEqual(self.client.get(reverse("content_manager:login")).status_code, 200)
+        moved = self.client.get(reverse("content_manager:login"))
+        self.assertEqual(moved.status_code, 302)            # the old Content Manager sign-in page just points to the employee sign-in
+        self.assertIn(reverse("accounts:login"), moved["Location"])
 
     def test_admin_login_is_not_redirected_to_employee_login(self):
         response = self.client.get("/admin/login/")

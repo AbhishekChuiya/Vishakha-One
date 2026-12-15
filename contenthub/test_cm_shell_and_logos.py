@@ -47,10 +47,10 @@ class CmShellAndLogoTests(TestCase):
             self.assertContains(r, "vone_cm.css", msg_prefix=name)
             self.assertContains(r, 'class="vx-side"', msg_prefix=name)
 
-    def test_login_page_uses_new_design(self):
+    def test_old_login_address_goes_to_the_employee_sign_in(self):
         r = Client().get(reverse("content_manager:login"))
-        self.assertContains(r, "vone_cm.css")
-        self.assertContains(r, "Sign in to Content Manager")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/accounts/login/", r["Location"])
 
     def test_logo_page_requires_permission(self):
         self.assertEqual(self.login(self.plain).get(reverse("content_manager:app_logos")).status_code, 403)

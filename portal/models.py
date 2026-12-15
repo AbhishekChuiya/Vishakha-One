@@ -115,6 +115,16 @@ class LoginAttempt(models.Model):
         return f"{self.key} {'ok' if self.success else 'failed'} {self.at:%Y-%m-%d %H:%M}"
 
 
+class RateHit(models.Model):
+    """One counted request for the rate limits on sign-in, registration and password reset. Old rows are removed automatically."""
+    bucket = models.CharField(max_length=40)
+    key = models.CharField(max_length=254, blank=True)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["bucket", "key", "at"])]
+
+
 class SecuritySettings(models.Model):
     """Single row: sign-in lock-out and idle sign-out rules, editable by an administrator."""
     max_attempts = models.PositiveSmallIntegerField(default=5, help_text="Wrong passwords allowed before the account is locked. 0 switches the lock off.")
@@ -242,12 +252,26 @@ class UserPresence(models.Model):
     where = models.CharField(max_length=60, blank=True)
     mobile = models.BooleanField(default=False)
     signed_out = models.BooleanField(default=False, help_text="They signed out (or were signed out for being idle) after last_seen.")
+    session_start = models.DateTimeField(null=True, blank=True, help_text="When this visit began (a gap of a few minutes starts a new one).")
 
     class Meta:
         ordering = ["-last_seen"]
 
     def __str__(self):
         return f"{self.user_id} @ {self.last_seen:%Y-%m-%d %H:%M}"
+
+
+class ActiveTime(models.Model):
+    """Seconds each person had Vishakha One open on a day. Added to while the page pings; powers 'time used' in Who is online and Usage reports."""
+    user = models.ForeignKey("auth.User", on_delete=models.CASCADE, related_name="+")
+    day = models.DateField(db_index=True)
+    seconds = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="uniq_activetime_user_day")]
+
+    def __str__(self):
+        return f"{self.user_id} {self.day} {self.seconds}s"
 
 
 class Feedback(models.Model):

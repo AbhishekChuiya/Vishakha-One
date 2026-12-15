@@ -1,0 +1,8 @@
+{% extends "accounts/auth_base.html" %}
+{% block title %}Please wait a moment{% endblock %}
+{% block content %}
+<div class="vauth-icon"><svg class="vi" aria-hidden="true"><use href="#vi-lock"/></svg></div>
+<h2>Too many requests</h2>
+<p class="vlead">There have been a lot of attempts in a short time. For everyone's security, please wait about {{ wait }} minute{{ wait|pluralize }} and try again.</p>
+<p class="vlead"><a href="{% url 'accounts:login' %}">Back to sign in</a></p>
+{% endblock %}

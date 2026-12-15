@@ -8,10 +8,10 @@
     <div class="sec-head" style="margin-bottom:16px"><div><span class="eyebrow">{% trans "Lunch &amp; evening snacks" %}</span><h2 style="margin-top:4px">{{ day.date|date:'l, d F' }}</h2></div><span class="pill {% if day.menu.is_holiday %}warn{% elif day.is_today %}{% else %}grey{% endif %}">{% if day.menu.is_holiday %}Canteen closed{% elif day.is_today %}Today's menu{% else %}Daily menu{% endif %}</span></div>
     {% if day.menu.is_holiday %}<div class="closed" role="status">{% icon 'utensils' 'lg' %}<div><b>{% trans "Canteen closed" %}</b><br><small>{% trans "No lunch or snacks service on this day" %}</small></div></div>
     {% elif day.menu %}<div class="menu-grid">
-      <div class="dish"><span class="ico c1">{% icon 'utensils' %}</span><div><small>{% trans "Veg / Dal" %}</small><b>{{ day.menu.lunch_veg_dal|default:'Not scheduled' }}</b></div></div>
-      <div class="dish"><span class="ico c2">{% icon 'utensils' %}</span><div><small>{% trans "Roti" %}</small><b>{{ day.menu.lunch_roti|default:'Not scheduled' }}</b></div></div>
-      <div class="dish"><span class="ico c3">{% icon 'utensils' %}</span><div><small>{% trans "Salad / Papad / Rice" %}</small><b>{{ day.menu.lunch_rice|default:'Not scheduled' }}</b></div></div>
-      <div class="dish"><span class="ico c6">{% icon 'utensils' %}</span><div><small>{% trans "Curd / Sweet" %}</small><b>{{ day.menu.lunch_curd|default:'Not scheduled' }}</b></div></div>
+      <div class="dish"><span class="ico c1">{% icon 'utensils' %}</span><div><small>{% trans "Veg / Dal" %}</small><b>{{ day.menu.lunch_veg_dal|default:'-' }}</b></div></div>
+      <div class="dish"><span class="ico c2">{% icon 'utensils' %}</span><div><small>{% trans "Roti" %}</small><b>{{ day.menu.lunch_roti|default:'-' }}</b></div></div>
+      <div class="dish"><span class="ico c3">{% icon 'utensils' %}</span><div><small>{% trans "Salad / Papad / Rice" %}</small><b>{{ day.menu.lunch_rice|default:'-' }}</b></div></div>
+      <div class="dish"><span class="ico c6">{% icon 'utensils' %}</span><div><small>{% trans "Curd / Sweet" %}</small><b>{{ day.menu.lunch_curd|default:'-' }}</b></div></div>
       <div style="grid-column:1/-1" class="dish snack {% if day.menu.is_special_snack %}special{% endif %}"><span class="ico {% if day.menu.is_special_snack %}c4{% else %}c5{% endif %}">{% icon 'clock' %}</span><div>{% if day.menu.is_special_snack %}<small><span class="badge-special">{% icon 'star' 'sm' %} Chef's special</span></small><b>{{ day.menu.snacks|default:'Special snack' }}</b>{% else %}<small>{% trans "Evening snacks" %}</small><b>{% trans "Regular snacks" %}</b>{% if regular_snack_list %}<em class="snack-list">{{ regular_snack_list }}</em>{% endif %}{% endif %}</div></div>
     {% else %}<div class="empty">{% icon 'utensils' %}<p>{% trans "The menu for this day has not been published yet." %}</p></div>{% endif %}
   </article>{% endfor %}

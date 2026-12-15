@@ -117,6 +117,11 @@ def _feedback_new(user):
     return Feedback.objects.filter(status='new').count()
 
 
+def _can_bulk_upload(user):
+    from . import bulk_upload
+    return any(bulk_upload.can_add(user, spec) for spec in bulk_upload.specs().values())
+
+
 def manager_context(request):
     from .archiving import run_if_due
     run_if_due()          # keeps finished content filed away even without the daily cron job
@@ -128,6 +133,7 @@ def manager_context(request):
         'cm_role': role_label(request.user),
         'cm_is_admin': _is_admin(request.user),
         'feedback_new': _feedback_new(request.user),
+        'cm_can_bulk_upload': _can_bulk_upload(request.user),
     }
 
 

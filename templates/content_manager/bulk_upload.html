@@ -1,0 +1,46 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
+  <h1>Bulk upload</h1><p>Add many items at once from an Excel or CSV file instead of typing them one by one. Birthdays and the canteen menu have their own upload pages.</p></div></div>
+
+<nav class="bu-tabs" aria-label="What do you want to upload?">{% for o in options %}<a class="bu-tab{% if o.key == chosen.key %} on{% endif %}" href="?type={{ o.key }}"{% if o.key == chosen.key %} aria-current="page"{% endif %}>{{ o.label }}</a>{% endfor %}</nav>
+
+<section class="cm-card bu-card" aria-labelledby="bu-h">
+  <h2 id="bu-h">{{ chosen.label }}</h2>
+  <p class="cm-muted">{{ chosen.lead }}</p>
+  <ol class="bu-steps">
+    <li><b>Download the sample file</b> and fill it in, one item per row. Up to {{ max_rows }} rows at a time.
+      <span class="bu-dl"><a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:bulk_upload_sample' chosen.key %}">&#11015; Sample (Excel)</a> <a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:bulk_upload_sample' chosen.key %}?format=csv">Sample (CSV)</a></span></li>
+    {% if has_files %}<li><b>Pictures or documents?</b> Put them all in one <b>.zip</b> file and write each file's name in the sheet (for example <code>asha.jpg</code>).</li>{% endif %}
+    <li><b>Upload</b> the sheet{% if has_files %} (and the ZIP){% endif %} below. Tip: tick &ldquo;Check only&rdquo; first to see problems without saving anything.</li>
+  </ol>
+  <details class="bu-cols"><summary>What goes in each column?</summary>
+    <div class="cm-table-wrap"><table><thead><tr><th>Column</th><th>Needed?</th><th>Notes</th></tr></thead><tbody>
+    {% for c in columns %}<tr><td data-label="Column"><strong>{{ c.header }}</strong></td><td data-label="Needed?">{% if c.required %}Yes{% else %}Optional{% endif %}</td><td data-label="Notes">{{ c.note|default:"Free text." }}{% if c.choices %} <small>Allowed: {% for v, label in c.choices %}{{ label }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}</td></tr>{% endfor %}
+    </tbody></table></div></details>
+
+  <form method="post" enctype="multipart/form-data" class="bu-form">{% csrf_token %}<input type="hidden" name="type" value="{{ chosen.key }}">
+    <label class="bu-field"><span>Sheet (.xlsx or .csv)</span><input type="file" name="file" accept=".xlsx,.csv" required></label>
+    {% if has_files %}<label class="bu-field"><span>ZIP of pictures / documents <small>(optional)</small></span><input type="file" name="files_zip" accept=".zip"></label>{% endif %}
+    <fieldset class="bu-mode"><legend>What should happen to the uploaded items?</legend>
+      {% if chosen.key == 'recognition' %}
+        <label><input type="radio" name="mode" value="draft" {% if mode != 'publish' %}checked{% endif %}> <b>Keep hidden</b> &mdash; employees cannot see them until you show them</label>
+        {% if can_publish %}<label><input type="radio" name="mode" value="publish" {% if mode == 'publish' %}checked{% endif %}> <b>Show on the wall now</b></label>{% endif %}
+      {% else %}
+        <label><input type="radio" name="mode" value="draft" {% if mode != 'submit' and mode != 'publish' %}checked{% endif %}> <b>Save as drafts</b> &mdash; review them in the list, then publish</label>
+        {% if not can_publish %}<label><input type="radio" name="mode" value="submit" {% if mode == 'submit' %}checked{% endif %}> <b>Send for approval</b> &mdash; approvers are notified</label>{% endif %}
+        {% if can_publish %}<label><input type="radio" name="mode" value="publish" {% if mode == 'publish' %}checked{% endif %}> <b>Publish now</b> &mdash; visible to employees immediately{% if chosen.key == 'announcements' %} (max 10 at once; each sends a pop-up){% endif %}</label>{% endif %}
+      {% endif %}</fieldset>
+    <label class="cm-check"><input type="checkbox" name="check_only"> Check only &mdash; do not save anything</label>
+    <button class="cm-btn cm-btn-primary" type="submit">&#11014; Upload</button>
+  </form>
+</section>
+
+{% if problem %}<div class="cm-alert cm-alert-error" role="alert"><b>Could not use the file.</b> {{ problem }}</div>{% endif %}
+{% if report %}<section class="cm-card bu-result" aria-live="polite">
+  <h2>{% if report.checked_only %}Check result (nothing was saved){% else %}Upload result{% endif %}</h2>
+  <p class="bu-sum"><span class="bu-ok">{{ n_created }} {% if report.checked_only %}ready to add{% else %}added{% endif %}</span>{% if n_duplicates %} &middot; <span>{{ n_duplicates }} already in the portal</span>{% endif %}{% if n_skipped %} &middot; <span class="bu-bad">{{ n_skipped }} need fixing</span>{% endif %}</p>
+  {% if n_skipped %}<div class="cm-table-wrap"><table><thead><tr><th>Row</th><th>Item</th><th>Problem</th></tr></thead><tbody>{% for n, label, why in report.skipped %}<tr><td data-label="Row">{{ n }}</td><td data-label="Item">{{ label }}</td><td data-label="Problem">{{ why }}</td></tr>{% endfor %}</tbody></table></div><p class="cm-muted">Fix those rows in your sheet and upload it again. Rows already added are skipped, so nothing is duplicated.</p>{% endif %}
+  {% if n_duplicates %}<details><summary>Already in the portal ({{ n_duplicates }})</summary><ul>{% for n, label in report.duplicates %}<li>Row {{ n }}: {{ label }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if n_created and not report.checked_only %}<p><a class="cm-btn cm-btn-secondary" href="{% if chosen.key == 'recognition' %}{% url 'content_manager:recognition_admin' %}{% else %}{% url 'content_manager:list' chosen.slug %}{% endif %}">Open {{ chosen.label }}</a></p>{% endif %}
+</section>{% endif %}
+{% endblock %}

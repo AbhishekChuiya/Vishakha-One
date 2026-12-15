@@ -56,9 +56,20 @@ def _sent_recently(purpose, recipient, window):
         return 0
 
 
+def _sent_everywhere(window):
+    try:
+        return EmailDelivery.objects.filter(status="sent", created_at__gte=timezone.now() - timedelta(seconds=window)).count()
+    except Exception:
+        return 0
+
+
 def send_tracked(*, purpose, recipient, subject, text_body, html_body=None, limit=None, window=3600):
     """Send one e-mail. Returns True when the mail server accepted it."""
     limit = limit if limit is not None else int(getattr(settings, "VONE_EMAIL_LIMIT_PER_HOUR", 5))
+    if _sent_everywhere(window) >= int(getattr(settings, "VONE_EMAIL_LIMIT_ALL_PER_HOUR", 300)):
+        _record(purpose, recipient, "throttled")           # protects the mail account if someone floods the reset / register pages
+        logger.warning("E-mail skipped: site-wide hourly limit reached (%s).", purpose)
+        return False
     if _sent_recently(purpose, recipient, window) >= limit:
         _record(purpose, recipient, "throttled")
         logger.warning("E-mail skipped: hourly limit reached (%s).", purpose)

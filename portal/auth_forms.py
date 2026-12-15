@@ -12,7 +12,7 @@ from employees import activation, mailer
 from employees.models import EmployeeProfile, is_company_email
 from django.template import loader
 from django.urls import reverse
-from . import lockout
+from . import lockout, ratelimit
 
 
 class EmployeeLoginForm(forms.Form):
@@ -101,48 +101,6 @@ class EmployeeLoginForm(forms.Form):
 
     def get_user(self):
         return self.user_cache
-
-
-class CompanyDomainAuthenticationForm(AuthenticationForm):
-    """Keep Content Manager's username login while enforcing the company domain."""
-
-    def clean(self):
-        key = (self.data.get("username") or "").strip()
-        wait = lockout.minutes_left(key)
-        if wait:
-            raise ValidationError(lockout.message(wait), code="locked")
-        try:
-            result = super().clean()
-        except ValidationError:
-            lockout.record_failure(key, self.request)
-            wait = lockout.minutes_left(key)
-            if wait:
-                raise ValidationError(lockout.message(wait), code="locked")
-            raise
-        lockout.record_success(key, self.request)
-        return result
-
-    def confirm_login_allowed(self, user):
-        super().confirm_login_allowed(user)
-        if not is_company_email(user.email):
-            raise ValidationError(
-                "Only @vishakha.com accounts can access Content Manager.",
-                code="invalid_company_email",
-            )
-        manager_permissions = (
-            "contenthub.view_announcement", "contenthub.add_announcement", "contenthub.change_announcement",
-            "contenthub.view_resource", "contenthub.add_resource", "contenthub.change_resource",
-            "contenthub.view_event", "contenthub.add_event", "contenthub.change_event",
-            "contenthub.view_jobopening", "contenthub.add_jobopening", "contenthub.change_jobopening",
-            "contenthub.view_newjoiner", "contenthub.add_newjoiner", "contenthub.change_newjoiner",
-            "contenthub.manage_canteen_menu",
-        )
-        if not user.is_superuser and not any(user.has_perm(code) for code in manager_permissions):
-            raise ValidationError(
-                "This account has not been granted Content Manager access. Contact your administrator.",
-                code="content_manager_access_required",
-            )
-
 
 
 class RegistrationRequestForm(forms.Form):
@@ -262,8 +220,12 @@ class EmployeePasswordResetForm(PasswordResetForm):
              email_template_name=None, use_https=False,
              token_generator=default_token_generator, from_email=None,
              request=None, html_email_template_name=None, extra_email_context=None):
-        kind, value = classify_reset_request(self.cleaned_data.get("identifier"))
+        identifier = (self.cleaned_data.get("identifier") or "").strip()
+        kind, value = classify_reset_request(identifier)
         if kind == "none":
+            return
+        # At most 5 requests per Employee ID / address per hour; the page still looks the same (nothing is revealed).
+        if not ratelimit.allow("reset-id", identifier, 5, 3600):
             return
         login_url = request.build_absolute_uri(reverse("accounts:login")) if request else ""
         register_url = request.build_absolute_uri(reverse("accounts:register")) if request else ""

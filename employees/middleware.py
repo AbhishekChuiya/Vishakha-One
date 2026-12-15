@@ -24,7 +24,7 @@ class EmployeePortalAccessMiddleware:
         "/presence/",      # the page ping answers 401 itself when nobody is signed in
         "/admin/",
         "/static/",
-        "/media/",
+        "/media/",         # served by portal.media_views, which requires a signed-in user itself
     )
     PUBLIC_PATHS = {
         "/admin",  # Allow CommonMiddleware to add the trailing slash.

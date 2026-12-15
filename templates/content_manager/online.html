@@ -17,7 +17,7 @@
   <input type="search" name="q" value="{{ q }}" placeholder="Search by name or employee ID" aria-label="Search people">
   <button class="cm-btn cm-btn-secondary" type="submit">Search</button>
 </form>
-<div class="cm-table-wrap"><table><thead><tr><th>Name</th><th>Employee ID</th><th>Role</th><th>Status</th><th>Last active</th><th>Looking at</th><th>Device</th></tr></thead>
+<div class="cm-table-wrap"><table><thead><tr><th>Name</th><th>Employee ID</th><th>Role</th><th>Status</th><th>Last active</th><th>Looking at</th><th>Time today</th><th>Device</th></tr></thead>
   <tbody id="online-body">{% include 'content_manager/online_rows.html' %}</tbody></table></div>
 {% if page_obj.paginator.num_pages > 1 %}<nav class="cm-pager" aria-label="Pages">
   {% if page_obj.has_previous %}<a class="cm-btn cm-btn-secondary" href="?show={{ show }}&q={{ q|urlencode }}&page={{ page_obj.previous_page_number }}">&larr; Previous</a>{% endif %}

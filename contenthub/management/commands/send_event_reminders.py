@@ -26,7 +26,7 @@ class Command(BaseCommand):
                     continue
                 day = start.date()
                 declined = set(EventRSVP.objects.filter(event=ev, occurrence=day, status='declined').values_list('user_id', flat=True))
-                if ev.remind_audience == 'everyone':
+                if ev.remind_audience == 'everyone' or not ev.requires_rsvp:
                     ids = set(PushSubscription.objects.values_list('user_id', flat=True)) - declined
                 else:
                     ids = set(EventRSVP.objects.filter(event=ev, occurrence=day, status='going').values_list('user_id', flat=True))

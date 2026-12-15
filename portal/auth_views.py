@@ -13,11 +13,12 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 from django.views.decorators.cache import never_cache
+from django.utils.decorators import method_decorator
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from employees import activation, sso
 from employees.models import EmployeeProfile, SsoLoginState, is_company_email
-from . import saml_support
+from . import ratelimit, saml_support
 from .auth_forms import (
     ActivationSetPasswordForm, EmployeeLoginForm, EmployeePasswordResetForm,
     RegistrationRequestForm, SsoEmployeeIdForm,
@@ -39,6 +40,7 @@ def _safe_next_url(request, fallback="/"):
 
 @never_cache
 @require_http_methods(["GET", "POST"])
+@ratelimit.limit_posts("login", per_ip=(40, 600))
 def employee_login(request):
     """Authenticate an employee by Employee ID or @vishakha.com email."""
     if request.user.is_authenticated:
@@ -236,6 +238,7 @@ def sso_metadata(request):
 # ---------------------------------------------------------------- registration
 @never_cache
 @require_http_methods(["GET", "POST"])
+@ratelimit.limit_posts("register", per_ip=(15, 3600), everyone=(150, 600))
 def register(request):
     """Step 1: employee enters Employee ID + company email. A link is e-mailed to that mailbox
     when the identity is free. The reply is identical either way (no account enumeration)."""
@@ -303,6 +306,10 @@ class EmployeePasswordResetView(django_auth_views.PasswordResetView):
     subject_template_name = "accounts/email/password_reset_subject.txt"
     html_email_template_name = "accounts/email/password_reset_email.html"
     success_url = reverse_lazy("accounts:password_reset_done")
+
+    @method_decorator(ratelimit.limit_posts("reset", per_ip=(15, 3600), everyone=(150, 600)))
+    def dispatch(self, request, *args, **kwargs):
+        return super().dispatch(request, *args, **kwargs)
 
 
 class EmployeePasswordResetDoneView(django_auth_views.PasswordResetDoneView):

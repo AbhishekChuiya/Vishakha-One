@@ -1,10 +1,10 @@
 from django.urls import path
-from django.contrib.auth.views import LoginView, LogoutView
-from django.views.decorators.csrf import ensure_csrf_cookie
+from django.contrib.auth.views import LogoutView
 from django.views.decorators.cache import never_cache
 from . import manager_views as views
 from . import announcement_overview
 from . import bulk
+from . import bulk_upload_views
 from . import feedback_admin
 from . import canteen_views
 from . import app_logos
@@ -14,20 +14,24 @@ from . import activity_results
 from . import birthday_admin
 from . import archive_admin
 from . import admin_tools
-from portal.auth_forms import CompanyDomainAuthenticationForm
 
 app_name = 'content_manager'
+
+
+def cm_login_moved(request):
+    """Old bookmarks of the Content Manager sign-in page go to the employee sign-in, then straight back into Content Manager."""
+    from django.shortcuts import redirect
+    from django.urls import reverse
+    from django.utils.http import url_has_allowed_host_and_scheme, urlencode
+    nxt = request.GET.get('next') or '/content-manager/'
+    if not (url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()) and nxt.startswith('/content-manager/')):
+        nxt = '/content-manager/'
+    return redirect(f"{reverse('accounts:login')}?{urlencode({'next': nxt})}")
+
 urlpatterns = [
-    path(
-        "login/",
-        ensure_csrf_cookie(LoginView.as_view(
-            template_name="content_manager/login.html",
-            authentication_form=CompanyDomainAuthenticationForm,
-            next_page="/content-manager/",
-        )),
-        name="login",
-    ),
-    path('logout/', never_cache(LogoutView.as_view(next_page='content_manager:login')), name='logout'),
+    # Content Manager has no sign-in page of its own: people sign in on the employee portal and open Content Manager from there.
+    path("login/", cm_login_moved, name="login"),
+    path('logout/', never_cache(LogoutView.as_view(next_page='accounts:login')), name='logout'),
     path('canteen-menu/', canteen_views.edit_week, name='canteen_menu'),
     path('canteen-menu/sample/', canteen_views.sample_file, name='canteen_sample'),
     path('canteen-menu/upload/', canteen_views.upload_week, name='canteen_upload'),
@@ -52,6 +56,8 @@ urlpatterns = [
     path('recognition/<int:pk>/edit/', admin_tools.recognition_edit, name='recognition_edit'),
     path('recognition/<int:pk>/toggle/', admin_tools.recognition_toggle, name='recognition_toggle'),
     path('recognition/<int:pk>/delete/', admin_tools.recognition_delete, name='recognition_delete'),
+    path('bulk-upload/', bulk_upload_views.bulk_upload, name='bulk_upload'),
+    path('bulk-upload/sample/<slug:key>/', bulk_upload_views.sample, name='bulk_upload_sample'),
     path('birthdays/', birthday_admin.birthdays, name='birthdays'),
     path('birthdays/sample/', birthday_admin.sample, name='birthdays_sample'),
     path('activities/<int:pk>/results/', activity_results.results, name='activity_results'),

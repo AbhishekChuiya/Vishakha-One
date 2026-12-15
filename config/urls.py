@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from portal import auth_views, pwa_views, health
+from portal import auth_views, pwa_views, health, media_views
 
 urlpatterns = [
     # Health check for the watchdog (no data, no login)
@@ -45,8 +45,5 @@ urlpatterns = [
     path("", include("portal.urls")),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(
-        settings.MEDIA_URL,
-        document_root=settings.MEDIA_ROOT,
-    )
+# Uploaded files: signed-in people only, in debug and in production (VAPT WAPT-01).
+urlpatterns += [path("media/<path:path>", media_views.serve, name="media")]

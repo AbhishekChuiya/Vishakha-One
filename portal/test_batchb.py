@@ -80,14 +80,6 @@ class LockoutTests(Base):
             employee_login(c, '91000004', 'wrong')
         self.assertEqual(employee_login(c, '91000004', PW).status_code, 302)
 
-    def test_content_manager_login_is_locked_too(self):
-        person('91000005', superuser=True)
-        c = Client()
-        for _ in range(5):
-            c.post('/content-manager/login/', {'username': '91000005', 'password': 'wrong'})
-        r = c.post('/content-manager/login/', {'username': '91000005', 'password': PW})
-        self.assertContains(r, 'Too many wrong passwords', status_code=200)
-
     def test_admin_can_unlock(self):
         person('91000006')
         admin = person('91000007', superuser=True)
@@ -203,7 +195,7 @@ class UsageTests(Base):
         self.assertIn('spreadsheetml', x['Content-Type'])
         from openpyxl import load_workbook
         wb = load_workbook(io.BytesIO(x.content))
-        self.assertEqual(wb.sheetnames, ['Summary', 'By section', 'By day', 'Most opened content', 'Page views'])
+        self.assertEqual(wb.sheetnames, ['Summary', 'By section', 'By day', 'Most opened content', 'Time used by person', 'Page views'])
 
     def test_report_is_admin_only(self):
         c = Client(); c.force_login(person('91000026', roles.HR, roles.APPROVER_ROLE))

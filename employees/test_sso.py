@@ -305,7 +305,8 @@ class SsoSignInTests(SsoBase):
         self.assertEqual(self.client.get(reverse("content_manager:dashboard")).status_code, 403)
         other = Client()
         denied = other.post(reverse("content_manager:login"), {"username": "90003002", "password": "anything"})
-        self.assertEqual(denied.status_code, 200)
+        self.assertEqual(denied.status_code, 302)                       # there is no Content Manager sign-in any more
+        self.assertTrue(denied["Location"].startswith(reverse("accounts:login")))
         self.assertNotIn("_auth_user_id", other.session)
 
     def test_no_employee_id_claim_asks_for_it_once_then_creates_a_plain_account(self):

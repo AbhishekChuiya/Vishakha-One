@@ -1121,3 +1121,13 @@ msgstr "हिंदी / भाषा"
 
 msgid "Sign-in"
 msgstr "साइन-इन"
+
+msgid "What is coming up at Vishakha."
+msgstr "विशाखा में आगे क्या होने वाला है।"
+
+msgid ""
+"Weekly Connect, meetings and company events. Where a reply is needed you can"
+" attend or decline before it starts."
+msgstr ""
+"साप्ताहिक कनेक्ट, बैठकें और कंपनी के कार्यक्रम। जहाँ उत्तर की आवश्यकता हो, "
+"वहाँ आप शुरू होने से पहले उपस्थित होने या मना करने का विकल्प चुन सकते हैं।"

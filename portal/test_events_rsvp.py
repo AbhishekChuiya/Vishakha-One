@@ -19,7 +19,7 @@ PW = "Events-Test-Pass-3318-x"
 
 
 def pub(**kw):
-    kw.setdefault("is_published", True); kw.setdefault("approval_status", "approved")
+    kw.setdefault("is_published", True); kw.setdefault("approval_status", "approved"); kw.setdefault("requires_rsvp", True)
     kw.setdefault("published_at", timezone.now() - timedelta(days=30))
     return Event.objects.create(**kw)
 

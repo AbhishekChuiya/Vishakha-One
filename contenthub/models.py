@@ -192,6 +192,8 @@ class Event(ContentBase):
     recurrence_until = models.DateField(null=True, blank=True, help_text='Optional last day for a repeating event. Leave empty to repeat until you stop it.')
     remind_before_minutes = models.PositiveIntegerField(choices=REMINDER_CHOICES, default=60)
     remind_audience = models.CharField(max_length=12, choices=AUDIENCE_CHOICES, default='registered')
+    requires_rsvp = models.BooleanField('Ask employees to attend or decline', default=False,
+                                        help_text='Tick this only for events where you need to know who is coming. When it is off, employees just see the event and no Attend / Decline buttons.')
 
     def occurrences(self, start=None, end=None, limit=200):
         """Start times (timezone-aware) of this event between `start` and `end`, oldest first."""

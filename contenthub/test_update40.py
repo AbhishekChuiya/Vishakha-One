@@ -279,3 +279,78 @@ class FeedbackMoreFieldsTests(TestCase):
         html = self.c.get(self.url).content.decode()
         for text in ('A feature I need', 'A question', 'Which part of the portal?', 'Add a screenshot', 'The team may contact me about this', 'enctype="multipart/form-data"'):
             self.assertIn(text, html, text)
+
+
+class NamesAndWhereTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        from employees.models import EmployeeProfile
+        U = get_user_model()
+        self.admin = U.objects.create_superuser('adm41', 'adm41@vishakha.com', 'pw-12345-x')
+        self.emp = U.objects.create_user('90009001', 'mansi.ghosh@vishakha.com', 'pw-12345-x')
+        EmployeeProfile.objects.create(user=self.emp, employee_id='90009001', company_email='mansi.ghosh@vishakha.com')
+
+    def test_online_and_team_show_name_from_email(self):
+        from portal import presence
+        presence.record(self.emp, '/events/', force=True)
+        self.client.force_login(self.admin)
+        r = self.client.get('/content-manager/online/')
+        self.assertContains(r, 'Mansi Ghosh')
+        self.assertContains(r, 'Events &amp; Activities')
+        r = self.client.get('/content-manager/team-access/?q=90009001')
+        self.assertContains(r, 'Mansi Ghosh')
+        self.assertContains(r, 'ID 90009001')
+
+    def test_background_calls_do_not_change_where(self):
+        from portal.models import UserPresence
+        self.client.force_login(self.emp)
+        self.client.get('/events/')
+        self.client.get('/search/suggest/?q=ab', HTTP_X_REQUESTED_WITH='XMLHttpRequest')
+        self.client.get('/push/key/')
+        self.assertEqual(UserPresence.objects.get(user=self.emp).where, 'Events & Activities')
+
+
+class TimeAndSeenTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        U = get_user_model()
+        self.admin = U.objects.create_superuser('adm42', 'adm42@vishakha.com', 'pw-12345-x')
+        self.emp = U.objects.create_user('90009002', 'ravi.kumar@vishakha.com', 'pw-12345-x')
+
+    def test_old_page_views_count_as_seen(self):
+        from portal.models import PageView
+        PageView.objects.create(user=self.emp, employee_id='90009002', path='/apps/', section='My Apps')
+        self.client.force_login(self.admin)
+        r = self.client.get('/content-manager/online/')
+        self.assertContains(r, 'Ravi Kumar')
+        self.assertContains(r, 'My Apps')
+        self.assertNotContains(r, 'Not seen yet')
+        self.assertEqual(self.client.get('/content-manager/online/?show=never').context['counts']['never'], 0)
+
+    def test_time_is_added_between_pings_and_shown(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from portal import presence
+        from portal.models import ActiveTime, UserPresence
+        presence.record(self.emp, '/apps/', force=True)
+        UserPresence.objects.filter(user=self.emp).update(last_seen=timezone.now() - timedelta(seconds=60),
+                                                         session_start=timezone.now() - timedelta(seconds=600))
+        presence.record(self.emp, '/news/', force=True)
+        secs = ActiveTime.objects.get(user=self.emp).seconds
+        self.assertTrue(85 <= secs <= 95, secs)            # 30 token + 60 gap
+        self.client.force_login(self.admin)
+        r = self.client.get('/content-manager/online/')
+        self.assertContains(r, 'for 10 min')
+        self.assertContains(r, '1 min')
+        r = self.client.get('/content-manager/reports/?days=1')
+        self.assertContains(r, 'Total time used')
+
+    def test_long_gap_starts_a_new_visit(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from portal import presence
+        from portal.models import ActiveTime, UserPresence
+        presence.record(self.emp, '/apps/', force=True)
+        UserPresence.objects.filter(user=self.emp).update(last_seen=timezone.now() - timedelta(hours=3))
+        presence.record(self.emp, '/apps/', force=True)
+        self.assertEqual(ActiveTime.objects.get(user=self.emp).seconds, 60)   # two new visits, 30 each, the 3 hour gap is not counted

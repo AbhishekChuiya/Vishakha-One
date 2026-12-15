@@ -38,7 +38,7 @@
   <div class="ev-list">{% for i in events %}{% include 'portal/_event_card.html' with next='/news/' %}{% empty %}<div class="empty">{% icon 'calendar' %}<p>{% trans "No upcoming events." %}</p></div>{% endfor %}</div></section>{% endif %}
 
 {% elif section == 'events' %}
-{% include 'portal/_banner.html' with title='Events & Activities' icon='calendar' eyebrow='Connect with colleagues' lead='Weekly Connect, meetings and company events. Attend, decline or clear your answer any time before it starts. You will get a reminder.' %}
+{% include 'portal/_banner.html' with title='Events & Activities' icon='calendar' eyebrow='Connect with colleagues' lead='Weekly Connect, meetings and company events. Where a reply is needed you can attend or decline before it starts.' %}
 <section class="sec" style="margin-top:22px"><div class="ev-list">
   {% for i in event_items %}{% include 'portal/_event_card.html' with next='/events/' %}
   {% empty %}<div class="empty">{% icon 'calendar' %}<p>{% trans "No upcoming events or activities are scheduled right now." %}</p></div>{% endfor %}

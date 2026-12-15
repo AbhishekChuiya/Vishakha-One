@@ -1,6 +1,6 @@
 {% extends 'content_manager/base.html' %}{% block content %}
 <div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
-  <h1>Usage reports</h1><p>See how employees use Vishakha One. Counts are page views by signed-in employees, from {% if tracked_since %}{{ tracked_since|date:'d M Y' }}{% else %}today{% endif %} onwards.</p></div></div>
+  <h1>Usage reports</h1><p>See how employees use Vishakha One. Counts are page views by signed-in employees, from {% if tracked_since %}{{ tracked_since|date:'d M Y' }}{% else %}today{% endif %} onwards. Time used is how long Vishakha One was open on screen{% if time_since %} (measured since {{ time_since|date:'d M Y' }}; earlier days show no time){% endif %}.</p></div></div>
 
 <form method="get" class="cm-filters cm-report-filters">
   <select name="days" aria-label="Period" onchange="this.form.from.value='';this.form.to.value='';this.form.submit()">
@@ -23,6 +23,7 @@
   <div class="cm-stat"><small>Page views</small><b>{{ total }}</b></div>
   <div class="cm-stat"><small>People who visited</small><b>{{ users }}</b></div>
   <div class="cm-stat"><small>Opened on a phone</small><b>{{ mobile_pct }}%</b></div>
+  <div class="cm-stat"><small>Total time used</small><b>{{ time_total }}</b>{% if time_people %}<em class="cm-stat-note">{{ time_people }} people, about {{ time_avg }} each</em>{% endif %}</div>
   <div class="cm-stat"><small>Period</small><b class="cm-stat-sm">{{ start|date:'d M' }} – {{ end|date:'d M Y' }}</b></div>
 </div>
 
@@ -38,7 +39,7 @@
     {% for r in top_refs %}<tr><td data-label="Item">{{ r.title }}</td><td data-label="Type">{{ r.kind }}</td><td data-label="Views">{{ r.views }}</td><td data-label="People">{{ r.people }}</td></tr>{% empty %}<tr><td colspan="4" class="cm-empty">No single item has been opened yet.</td></tr>{% endfor %}</tbody></table></div>
 </div>
 
-<div class="cm-table-wrap cm-report-block"><table><caption class="cm-cap">Most active people</caption><thead><tr><th>Employee ID</th><th>Name</th><th>Views</th><th>Last visit</th></tr></thead><tbody>
-  {% for u in top_users %}<tr><td data-label="Employee ID">{{ u.employee_id }}</td><td data-label="Name">{{ u.name|default:'—' }}</td><td data-label="Views">{{ u.views }}</td><td data-label="Last visit">{{ u.last|date:'d M Y, H:i' }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="cm-table-wrap cm-report-block"><table><caption class="cm-cap">Most active people</caption><thead><tr><th>Employee ID</th><th>Name</th><th>Views</th><th>Time used</th><th>Last visit</th></tr></thead><tbody>
+  {% for u in top_users %}<tr><td data-label="Employee ID">{{ u.employee_id }}</td><td data-label="Name">{{ u.name|default:'—' }}</td><td data-label="Views">{{ u.views }}</td><td data-label="Time used">{{ u.time|default:"–" }}</td><td data-label="Last visit">{{ u.last|date:'d M Y, H:i' }}</td></tr>{% endfor %}</tbody></table></div>
 {% endif %}
 {% endblock %}
