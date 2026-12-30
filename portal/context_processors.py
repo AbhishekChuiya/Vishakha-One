@@ -67,3 +67,39 @@ def shell(request):
         "shell_bookmarks": SimpleLazyObject(lambda: _bookmarked_ids(user)),
         "shell_links": SimpleLazyObject(lambda: list(HelpfulLink.objects.filter(is_active=True))),
     }
+
+
+def festival(request):
+    """The festival animation that is running today (set by the Super Admin in the Content Manager), if any."""
+    from django.core.cache import cache
+    from django.utils import timezone
+    try:
+        rows = cache.get("vone_festivals")
+        if rows is None:
+            from contenthub.models import Festival, FestivalSettings
+            rows = {"on": FestivalSettings.master_on(), "items": list(Festival.objects.filter(enabled=True))}
+            cache.set("vone_festivals", rows, 60)
+        if not rows["on"]:
+            return {"festival": None}
+        today = timezone.localdate()
+        for f in rows["items"]:
+            if f.runs_on(today):
+                return {"festival": f}
+    except Exception:           # a missing table must never break a page
+        pass
+    return {"festival": None}
+
+
+def theme_policy(request):
+    """The theme the Super Admin chose for everyone (default theme, plus a version that changes when it is pushed to all)."""
+    from django.core.cache import cache
+    try:
+        pol = cache.get("vone_theme_policy")
+        if pol is None:
+            from contenthub.models import ThemePolicy
+            row = ThemePolicy.current()
+            pol = {"d": row.default_theme, "t": row.pushed_theme, "v": row.version} if row else {"d": "light", "t": "light", "v": 0}
+            cache.set("vone_theme_policy", pol, 60)
+        return {"theme_policy": pol}
+    except Exception:
+        return {"theme_policy": {"d": "light", "t": "light", "v": 0}}

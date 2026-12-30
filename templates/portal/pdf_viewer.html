@@ -1,0 +1,50 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ item.title }} | Vishakha One</title>
+<link rel="stylesheet" href="{% static 'pdfjs/web/pdf_viewer.css' %}">
+<style>
+html,body{height:100%;margin:0;font-family:system-ui,sans-serif;background:#e9e4e4;color:#241a1b}
+.bar{position:fixed;left:0;right:0;top:0;height:54px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#fff;border-bottom:1px solid #ddd;z-index:5}
+.bar a,.bar button{height:36px;padding:0 12px;border-radius:10px;border:1px solid #d8cfcf;background:#fff;color:#241a1b;font:inherit;font-size:.88rem;font-weight:600;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer;white-space:nowrap}
+.bar a.back{background:#c3161e;border-color:#c3161e;color:#fff}
+.bar .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:700}
+.bar form{display:flex;gap:6px;flex:0 1 300px;min-width:0}.bar input{flex:1;min-width:0;height:36px;border:1px solid #d8cfcf;border-radius:10px;padding:0 10px;font:inherit}
+.bar .st{font-size:.8rem;color:#6b5f60;white-space:nowrap}
+#wrap{position:absolute;top:54px;bottom:0;left:0;right:0;overflow:auto}
+.pdfViewer .page{margin:10px auto;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+.pdfViewer .textLayer .highlight{background:rgba(255,222,40,.6)!important;mix-blend-mode:multiply;border-radius:3px}.pdfViewer .textLayer .highlight.selected{background:rgba(255,140,30,.65)!important}
+#msg{position:absolute;top:70px;left:0;right:0;text-align:center;color:#6b5f60}
+@media (max-width:640px){.bar .t{display:none}.bar form{flex:1}}
+</style></head><body>
+<div class="bar"><a class="back" href="javascript:history.length>1?history.back():location.href='/documents/'">&larr; Back</a><span class="t">{{ item.title }}</span>
+<form id="f"><input id="q" type="search" value="{{ q }}" placeholder="Find in this document" aria-label="Find in this document"><button type="submit">Find</button></form>
+<button type="button" id="prev" aria-label="Previous match">&uarr;</button><button type="button" id="next" aria-label="Next match">&darr;</button><span class="st" id="st"></span>
+<a href="{{ item.file.url }}" download>Download</a></div>
+<div id="wrap"><div id="viewer" class="pdfViewer"></div></div><div id="msg">Opening document&hellip;</div>
+<script type="module">
+const base = "{% static 'pdfjs/' %}";
+const FILE = "{{ item.file.url|escapejs }}";
+function fail(why) { const m = document.getElementById("msg"); if (m) m.innerHTML = 'This document could not be shown with highlighting here (' + why + '). <a href="' + FILE + '">Open the file directly</a>.'; }
+let pdfjsLib, V;
+try { pdfjsLib = await import(base + "pdf.min.js"); globalThis.pdfjsLib = pdfjsLib; V = await import(base + "web/pdf_viewer.js"); } catch (e) { fail("the viewer files did not load"); throw e; }
+pdfjsLib.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js";
+const eventBus = new V.EventBus(), linkService = new V.PDFLinkService({eventBus});
+const findController = new V.PDFFindController({eventBus, linkService});
+const viewer = new V.PDFViewer({container: document.getElementById("wrap"), viewer: document.getElementById("viewer"), eventBus, linkService, findController});
+linkService.setViewer(viewer);
+const st = document.getElementById("st"), qi = document.getElementById("q");
+function find(type, back) {
+  const query = qi.value.trim(); if (!query) { st.textContent = ""; return; }
+  eventBus.dispatch("find", {source: window, type: type || "", query, caseSensitive: false, entireWord: false, highlightAll: true, findPrevious: !!back, matchDiacritics: true, phraseSearch: true});
+}
+eventBus.on("updatefindmatchescount", e => { const m = e.matchesCount; st.textContent = m.total ? (m.current + " of " + m.total) : "No matches"; });
+eventBus.on("updatefindcontrolstate", e => { if (e.matchesCount && e.matchesCount.total) st.textContent = e.matchesCount.current + " of " + e.matchesCount.total; else if (e.state === 1) st.textContent = "No matches"; });
+document.getElementById("f").addEventListener("submit", e => { e.preventDefault(); find(""); });
+document.getElementById("next").addEventListener("click", () => find("again", false));
+document.getElementById("prev").addEventListener("click", () => find("again", true));
+eventBus.on("pagesinit", () => { viewer.currentScaleValue = "page-width"; document.getElementById("msg").remove(); if (qi.value.trim()) find(""); });
+window.addEventListener("resize", () => { if (viewer.currentScaleValue === "page-width") viewer.currentScaleValue = "page-width"; });
+try {
+  const pdf = await pdfjsLib.getDocument({url: "{{ item.file.url|escapejs }}", cMapUrl: base + "cmaps/", cMapPacked: true, standardFontDataUrl: base + "standard_fonts/", wasmUrl: base + "wasm/", iccUrl: base + "iccs/"}).promise;
+  viewer.setDocument(pdf); linkService.setDocument(pdf);
+} catch (err) { fail(String(err && err.message || err).slice(0, 80)); }
+</script></body></html>

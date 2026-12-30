@@ -1,0 +1,10 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">&larr; Overview</a>
+  <h1>Policy acknowledgements</h1><p>Documents that employees must confirm they have read. Turn it on in Documents &rarr; edit &rarr; &ldquo;Employees must acknowledge&rdquo;. When you upload a revised document and change its version, everyone is asked again.</p></div></div>
+<div class="cm-table-wrap"><table><thead><tr><th>Document</th><th>Version</th><th>Read</th><th>Not yet read</th><th></th></tr></thead><tbody>
+{% for row in rows %}<tr><td data-label="Document"><strong>{{ row.r.title }}</strong><br><small>{{ row.r.get_kind_display }}</small></td><td data-label="Version">{{ row.r.version|default:"&ndash;" }}</td>
+<td data-label="Read"><div class="an-bar"><i style="width:{{ row.pct }}%"></i></div><small>{{ row.done }} of {{ row.total }} ({{ row.pct }}%)</small></td><td data-label="Not yet read">{{ row.left }}</td>
+<td class="cm-actions" data-label="Actions"><div class="cm-act"><a href="{% url 'content_manager:acknowledgement_detail' row.r.pk %}">Who has not read</a></div></td></tr>
+{% empty %}<tr><td colspan="5" class="cm-empty">No document needs acknowledgement yet. Edit a policy and tick &ldquo;Employees must acknowledge&rdquo;.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

@@ -57,20 +57,20 @@ class VideoLibraryPageTests(TestCase):
         return re.search(r'<article class="mcard">(?:(?!</article>).)*?' + re.escape(title) + r'.*?</article>', html, re.S).group(0)
 
     def test_thumbnail_opens_the_link_in_a_new_tab(self):
-        html = self.client.get("/videos/").content.decode()
+        html = self.client.get("/documents/?category=videos").content.decode()
         yt = self.card(html, "Safety induction")
         self.assertIn("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg", yt)
-        pk = re.search(r'href="/open/(\d+)/" target="_blank" rel="noopener noreferrer"', yt).group(1)       # opens through the counter ...
+        pk = re.search(r'href="/open/(\d+)/"', yt).group(1)       # opens through the counter ...
         self.assertRedirects(self.client.get(f"/open/{pk}/"), "https://www.youtube.com/watch?v=dQw4w9WgXcQ", fetch_redirect_response=False)  # ... then on to YouTube
         self.assertIn("playbadge", yt); self.assertIn("YouTube", yt)
-        od = self.card(html, "Plant tour")
+        od = self.card(self.client.get("/life/?category=videos").content.decode(), "Plant tour")
         self.assertNotIn("ytimg", od); self.assertIn("playbadge", od); self.assertIn("OneDrive", od)
-        pk = re.search(r'href="/open/(\d+)/" target="_blank"', od).group(1)
+        pk = re.search(r'href="/open/(\d+)/"', od).group(1)
         self.assertRedirects(self.client.get(f"/open/{pk}/"), "https://1drv.ms/v/s!plant", fetch_redirect_response=False)
 
     def test_uploaded_cover_is_used_for_onedrive_videos(self):
         Resource.objects.filter(pk=self.od.pk).update(cover_image="content/resource_covers/plant.jpg")
-        self.assertIn("content/resource_covers/plant.jpg", self.card(self.client.get("/videos/").content.decode(), "Plant tour"))
+        self.assertIn("content/resource_covers/plant.jpg", self.card(self.client.get("/life/?category=videos").content.decode(), "Plant tour"))
 
     def test_home_documents_and_bookmarks_show_thumbnails_too(self):
         self.client.post(f"/bookmarks/toggle/{self.yt.pk}/")

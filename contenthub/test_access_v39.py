@@ -41,7 +41,7 @@ class DepartmentMatrixTests(TestCase):
                 self.assertEqual(code == 200, dept in who, f'{dept} -> {url} gave {code}')
 
     def test_sidebar_only_lists_what_the_department_can_open(self):
-        labels = {'Job Openings': {H}, 'New Joiners': {H}, 'Birthdays': {H}, 'Canteen Menu': {A}, 'Rewards &amp; Recognition': {H}, 'Employee Feedback': {H}, 'Applications': {A, H, R}, 'News &amp; Announcements': {A, H, R}}
+        labels = {'Job Openings': {H}, 'New Joiners': {H}, 'Canteen Menu': {A}, 'Rewards &amp; Recognition': {H}, 'Employee Feedback': {H}, 'Applications': {A, H, R}, 'News &amp; Announcements': {A, H, R}}
         for dept in (A, H, R):
             html = login(person(f'sb_{dept.lower()}', dept)).get(reverse('content_manager:dashboard')).content.decode()
             nav = html[html.index('<nav'):html.index('</nav>')]
@@ -53,7 +53,7 @@ class DepartmentMatrixTests(TestCase):
     def test_super_admin_sees_everything_including_the_admin_tools(self):
         html = login(person('sa1', superuser=True)).get(reverse('content_manager:dashboard')).content.decode()
         nav = html[html.index('<nav'):html.index('</nav>')]
-        for label in ('Job Openings', 'Canteen Menu', 'Birthdays', 'Rewards &amp; Recognition', 'Who is online', 'Team access', 'Usage Reports'):
+        for label in ('Job Openings', 'Canteen Menu', 'Rewards &amp; Recognition', 'Who is online', 'Team access', 'Usage Reports'):
             self.assertIn(label, nav, label)
 
     def test_approver_only_approves_inside_their_department(self):

@@ -9,7 +9,7 @@
   <p id="apps-empty" class="empty" hidden style="margin-top:12px">{% trans "No applications match. Clear the filter or favourites." %}</p>
 </section>
 
-{% elif section == 'news' or section == 'policies' or section == 'documents' %}
+{% elif section == 'news' or section == 'documents' %}
 {% include 'portal/_banner.html' with title=heading icon='news' eyebrow='Vishakha library' lead='Browse published content by collection.' search_action=request.path placeholder='Search titles and descriptions…' hidden_name=hidden_name hidden_value=hidden_value %}
 <div class="chips hscroll" style="margin:22px 0 4px" aria-label="Filter by collection">
 {% if section == 'news' %}
@@ -18,63 +18,58 @@
   <a class="chip" href="?category=announcement{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'announcement' %}aria-current="page"{% endif %}>{% trans "Announcements" %}</a>
   <a class="chip" href="?category=leadership{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'leadership' %}aria-current="page"{% endif %}>{% trans "Leadership messages" %}</a>
   <a class="chip" href="?category=circular{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'circular' %}aria-current="page"{% endif %}>{% trans "Circulars" %}</a>
-  <a class="chip" href="?category=recognition{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'recognition' %}aria-current="page"{% endif %}>{% trans "Recognition" %}</a>
-  <a class="chip" href="?category=gallery{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'gallery' %}aria-current="page"{% endif %}>{% trans "Photo albums" %}</a>
 {% elif section == 'documents' %}
   <a class="chip" href="?category=all{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'all' %}aria-current="page"{% endif %}>{% trans "All" %}</a>
-  <a class="chip" href="?category=document{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'document' %}aria-current="page"{% endif %}>{% trans "Documents" %}</a>
-  <a class="chip" href="?category=brochure{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'brochure' %}aria-current="page"{% endif %}>{% trans "Brochures" %}</a>
-  <a class="chip" href="?category=insider{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'insider' %}aria-current="page"{% endif %}>{% trans "Insider" %}</a>
-  <a class="chip" href="?category=bank_benefit{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'bank_benefit' %}aria-current="page"{% endif %}>{% trans "Bank Benefits" %}</a>
-  <a class="chip" href="?category=canteen_menu{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'canteen_menu' %}aria-current="page"{% endif %}>{% trans "Canteen" %}</a>
-  <a class="chip" href="?category=video{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'video' %}aria-current="page"{% endif %}>{% trans "Videos" %}</a>
+  {% for key, label in doc_groups %}<a class="chip" href="?category={{ key }}{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
 {% endif %}
 </div>
+{% if section == 'documents' and doc_sections %}<div class="toolbar" style="justify-content:flex-end;margin-top:14px">{% include 'portal/_viewtoggle.html' with target='.vgrid' key='library' %}</div>{% for sh in doc_sections %}<section class="sec shelf" style="margin-top:22px"><div class="sec-head"><div class="sec-title"><h2>{{ sh.label }}</h2></div>{% if sh.total > 6 %}<a class="more" href="?category={{ sh.key }}{% if query %}&q={{ query|urlencode }}{% endif %}">{% trans "See all" %} ({{ sh.total }}) {% icon 'arrow-right' 'sm' %}</a>{% endif %}</div>
+  <div class="grid3 vgrid">{% for item in sh.items %}{% if sh.is_video %}{% include 'portal/_video_card.html' %}{% else %}{% include 'portal/_resource_card.html' %}{% endif %}{% endfor %}</div></section>{% endfor %}
+{% else %}
 <section class="sec" style="margin-top:18px"><div class="toolbar" style="justify-content:flex-end;margin-bottom:12px">{% include 'portal/_viewtoggle.html' with target='#lib-grid' key='library' %}</div><div class="grid3" id="lib-grid">
-  {% for item in items %}{% if section == 'news' %}{% include 'portal/_news_card.html' %}{% else %}{% include 'portal/_resource_card.html' %}{% endif %}
+  {% for item in items %}{% if section == 'news' %}{% include 'portal/_news_card.html' %}{% elif item.is_video %}{% include 'portal/_video_card.html' %}{% else %}{% include 'portal/_resource_card.html' %}{% endif %}
   {% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'folder' %}<p>{% trans "No published items match this collection. Try another filter." %}</p></div>{% endfor %}
 </div></section>
-{% if section == 'news' and selected_category == 'all' %}<section class="sec"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'calendar' %}</span><h2>{% trans "Upcoming events" %}</h2></div><a class="more" href="{% url 'portal:section' 'events' %}">All events {% icon 'arrow-right' 'sm' %}</a></div>
-  <div class="ev-list">{% for i in events %}{% include 'portal/_event_card.html' with next='/news/' %}{% empty %}<div class="empty">{% icon 'calendar' %}<p>{% trans "No upcoming events." %}</p></div>{% endfor %}</div></section>{% endif %}
+{% endif %}
+
 
 {% elif section == 'events' %}
 {% include 'portal/_banner.html' with title='Events & Activities' icon='calendar' eyebrow='Connect with colleagues' lead='Weekly Connect, meetings and company events. Where a reply is needed you can attend or decline before it starts.' %}
+{% include 'portal/_events_tabs.html' with active='events' %}
 <section class="sec" style="margin-top:22px"><div class="ev-list">
   {% for i in event_items %}{% include 'portal/_event_card.html' with next='/events/' %}
   {% empty %}<div class="empty">{% icon 'calendar' %}<p>{% trans "No upcoming events or activities are scheduled right now." %}</p></div>{% endfor %}
 </div></section>
 
 {% elif section == 'benefits' %}
-{% include 'portal/_banner.html' with title='Benefits & Offers' icon='card' eyebrow='Employee benefits' lead='Everything you are entitled to, how to use it, and offers from our banking partners.' search_action=request.path placeholder='Search benefits, guidance and offers…' %}
-<div class="chips hscroll" style="margin:22px 0 4px" aria-label="Jump to"><a class="chip" href="#benefits">{% trans "Employee benefits" %}</a><a class="chip" href="#guidance">{% trans "Guidance &amp; FAQs" %}</a><a class="chip" href="#bank-offers">{% trans "Bank benefits &amp; offers" %}</a></div>
+{% include 'portal/_banner.html' with title='Benefits & Offers' icon='card' eyebrow='Employee benefits' lead='Everything you are entitled to, how to use it, and offers from our banking partners.' search_action=request.path placeholder='Search benefits and offers…' %}
+<div class="toolbar" style="justify-content:flex-end;margin-top:14px">{% include 'portal/_viewtoggle.html' with target='.vgrid' key='benefits' %}</div>
+<div class="chips hscroll" style="margin:22px 0 4px" aria-label="Jump to"><a class="chip" href="#benefits">{% trans "Employee benefits" %}</a><a class="chip" href="#bank-offers">{% trans "Bank benefits &amp; offers" %}</a></div>
 <section class="sec" id="benefits" style="margin-top:18px"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'award' %}</span><div><h2>{% trans "Employee benefits" %}</h2><p>{% trans "What the company offers you and your family." %}</p></div></div></div>
-  <div class="grid3">{% for item in benefit_items %}{% include 'portal/_resource_card.html' %}{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'award' %}<p>{% trans "Benefit details will appear here once published." %}</p></div>{% endfor %}</div></section>
-<section class="sec" id="guidance"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'lifebuoy' %}</span><div><h2>{% trans "Guidance &amp; FAQs" %}</h2><p>{% trans "How to claim, who to contact and what to keep ready." %}</p></div></div></div>
-  <div class="grid3">{% for item in guide_items %}{% include 'portal/_resource_card.html' %}{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'lifebuoy' %}<p>{% trans "Guidance documents will appear here once published." %}</p></div>{% endfor %}</div></section>
+  <div class="grid3 vgrid">{% for item in benefit_items %}{% include 'portal/_resource_card.html' %}{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'award' %}<p>{% trans "Benefit details will appear here once published." %}</p></div>{% endfor %}</div></section>
 <section class="sec" id="bank-offers"><div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'card' %}</span><div><h2>{% trans "Bank benefits &amp; offers" %}</h2><p>{% trans "Salary-account offers and partner bank benefits. Check the validity date on each offer." %}</p></div></div></div>
-  <div class="grid3">{% for item in bank_items %}{% include 'portal/_resource_card.html' %}{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'card' %}<p>{% trans "Bank offers will appear here once published." %}</p></div>{% endfor %}</div></section>
+  <div class="grid3 vgrid">{% for item in bank_items %}{% include 'portal/_resource_card.html' %}{% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'card' %}<p>{% trans "Bank offers will appear here once published." %}</p></div>{% endfor %}</div></section>
 
-{% elif section == 'videos' %}
-{% include 'portal/_banner.html' with title='Video Library' icon='play' eyebrow='Watch & learn' lead='Policy videos, training content, corporate films and event videos.' search_action=request.path placeholder='Search videos…' %}
-<div class="chips hscroll" style="margin:22px 0 4px" aria-label="Video type">
-  <a class="chip" href="?category=all{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'all' %}aria-current="page"{% endif %}>{% trans "All videos" %}</a>
-  {% for key, label in video_kinds %}<a class="chip" href="?category={{ key }}{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+{% elif section == 'holidays' %}
+{% include 'portal/_banner.html' with title='Holiday Calendar' icon='calendar' eyebrow='Plan ahead' lead='Company holidays by location. Pick your office below.' %}
+{% if calendars %}<div class="chips hscroll" style="margin:22px 0 4px" aria-label="Calendars">{% for c in calendars %}<a class="chip" href="?id={{ c.pk }}" {% if c.pk == calendar.pk %}aria-current="page"{% endif %}>{{ c.title }}{% if c.department %} &middot; {{ c.department }}{% endif %}</a>{% endfor %}</div>
+<div class="hol-card">{% if calendar.preview_kind == 'image' %}<img src="{{ calendar.file.url }}" alt="{{ calendar.title }} holiday calendar">{% elif calendar.preview_kind == 'pdf' %}<iframe src="{{ calendar.file.url }}#view=FitH" title="{{ calendar.title }}" style="width:100%;height:min(80vh,900px);border:0;border-radius:12px"></iframe>{% elif calendar.access_url %}<p><a class="btn" href="{{ calendar.access_url }}">Open calendar</a></p>{% endif %}
+  <div class="hol-actions">{% if calendar.file %}<a class="btn secondary" href="{{ calendar.file.url }}">Open full size</a><a class="btn secondary" href="{{ calendar.file.url }}" download>Download</a>{% endif %}</div></div>
+{% else %}<div class="empty" style="margin-top:22px">{% icon 'calendar' %}<p>{% trans "The holiday calendar has not been published yet." %}</p></div>{% endif %}
+{% elif section == 'life' %}
+{% include 'portal/_banner.html' with title='Life at Vishakha' icon='image' eyebrow='Moments that matter' lead='Photos and videos from our events, celebrations and everyday life at Vishakha.' search_action=request.path placeholder='Search photos and videos…' %}
+<div class="chips hscroll" style="margin:22px 0 4px" aria-label="Show">
+  <a class="chip" href="?category=all{% if query %}&q={{ query|urlencode }}{% endif %}" {% if life_tab == 'all' %}aria-current="page"{% endif %}>{% trans "All" %}</a>
+  <a class="chip" href="?category=photos{% if query %}&q={{ query|urlencode }}{% endif %}" {% if life_tab == 'photos' %}aria-current="page"{% endif %}>{% trans "Photos" %} ({{ photo_total }})</a>
+  <a class="chip" href="?category=videos{% if query %}&q={{ query|urlencode }}{% endif %}" {% if life_tab == 'videos' %}aria-current="page"{% endif %}>{% trans "Videos" %} ({{ video_total }})</a>
 </div>
-<section class="sec" style="margin-top:18px"><div class="toolbar" style="justify-content:flex-end;margin-bottom:12px">{% include 'portal/_viewtoggle.html' with target='#lib-grid' key='library' %}</div><div class="grid3" id="lib-grid">
-  {% for item in items %}{% include 'portal/_video_card.html' %}
-  {% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'play' %}<p>{% trans "No videos have been published in this category yet." %}</p></div>{% endfor %}
-</div></section>
-
-{% elif section == 'collateral' %}
-{% include 'portal/_banner.html' with title='Brochures & Brand Material' icon='folder' eyebrow='Central library' lead='Brochures, presentations and approved brand material. View, download or bookmark.' search_action=request.path placeholder='Search brochures and material…' %}
-<div class="chips hscroll" style="margin:22px 0 4px" aria-label="Type">
-  <a class="chip" href="?category=all{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == 'all' %}aria-current="page"{% endif %}>{% trans "Everything" %}</a>
-  {% for key, label in collateral_kinds %}<a class="chip" href="?category={{ key }}{% if query %}&q={{ query|urlencode }}{% endif %}" {% if selected_category == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
-</div>
-<section class="sec" style="margin-top:18px"><div class="toolbar" style="justify-content:flex-end;margin-bottom:12px">{% include 'portal/_viewtoggle.html' with target='#lib-grid' key='library' %}</div><div class="grid3" id="lib-grid">
-  {% for item in items %}{% include 'portal/_resource_card.html' %}
-  {% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'folder' %}<p>{% trans "Nothing has been published here yet." %}</p></div>{% endfor %}
-</div></section>
+<div class="toolbar" style="justify-content:flex-end;margin-top:10px">{% include 'portal/_viewtoggle.html' with target='.vgrid' key='life' %}</div>
+{% if life_tab != 'videos' %}{% if life_tab == 'photos' %}<div class="chips hscroll" style="margin:10px 0 0" aria-label="Albums"><a class="chip" href="?category=photos{% if query %}&q={{ query|urlencode }}{% endif %}" {% if not life_album %}aria-current="page"{% endif %}>{% trans "All albums" %}</a>{% for key, label in albums %}<a class="chip" href="?category=photos&album={{ key }}{% if query %}&q={{ query|urlencode }}{% endif %}" {% if life_album == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</div>{% endif %}<section class="sec" style="margin-top:18px">{% if life_tab == 'all' %}<div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'image' %}</span><h2>{% trans "Photos" %}</h2></div></div>{% endif %}
+  <div class="gallery vgrid" data-gallery-group>{% for photo in life_photos %}<button type="button" class="gal" data-full="{{ photo.image.url }}" data-caption="{{ photo|loc:'title' }}" aria-label="View photo: {{ photo|loc:'title' }}"><img src="{{ photo.image.url }}" alt="" loading="lazy"><span>{{ photo|loc:"title" }}</span></button>
+  {% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'image' %}<p>{% trans "No photos have been published yet." %}</p></div>{% endfor %}</div></section>{% endif %}
+{% if life_tab != 'photos' %}<section class="sec" style="margin-top:18px">{% if life_tab == 'all' %}<div class="sec-head"><div class="sec-title"><span class="sec-ico">{% icon 'play' %}</span><h2>{% trans "Videos" %}</h2></div></div>{% endif %}
+  <div class="grid3 vgrid" id="lib-grid">{% for item in life_videos %}{% include 'portal/_video_card.html' %}
+  {% empty %}<div class="empty" style="grid-column:1/-1">{% icon 'play' %}<p>{% trans "No videos have been published yet." %}</p></div>{% endfor %}</div></section>{% endif %}
 
 {% elif section == 'careers' %}
 {% include 'portal/_banner.html' with title='Internal Careers' icon='briefcase' eyebrow='Grow with Vishakha' lead='Open positions across the group. Apply internally.' search_action=request.path placeholder='Search title, department or location…' %}
@@ -85,15 +80,16 @@
   <button class="btn sm" type="submit">{% trans "Apply filters" %}</button><a class="chip" href="{% url 'portal:section' 'careers' %}">{% trans "Reset" %}</a>
 </form>
 <section class="sec"><div class="rows">
-  {% for job in items %}<div class="row"><span class="ico">{% icon 'briefcase' %}</span><div style="flex:1;min-width:0"><b>{{ job|loc:"title" }}</b><p>{{ job|loc:"summary"|truncatechars:180 }}</p><div class="chips" style="margin-top:8px">{% if job.department %}<span class="pill grey">{{ job.department }}</span>{% endif %}{% if job.location %}<span class="pill grey">{% icon 'pin' 'sm' %} {{ job.location }}</span>{% endif %}{% if job.employment_type %}<span class="pill grey">{{ job.employment_type }}</span>{% endif %}{% if job.deadline %}<span class="pill warn">Apply by {{ job.deadline|date:'d M Y' }}</span>{% endif %}</div></div>{% if job.apply_url %}<a class="btn sm" href="{{ job.apply_url }}" target="_blank" rel="noopener noreferrer">Apply {% icon 'external' 'sm' %}</a>{% endif %}</div>
+  {% for job in items %}<div class="row"><span class="ico">{% icon 'briefcase' %}</span><div style="flex:1;min-width:0"><b>{{ job|loc:"title" }}</b><p>{{ job|loc:"summary"|truncatechars:180 }}</p><div class="chips" style="margin-top:8px">{% if job.department %}<span class="pill grey">{{ job.department }}</span>{% endif %}{% if job.location %}<span class="pill grey">{% icon 'pin' 'sm' %} {{ job.location }}</span>{% endif %}{% if job.employment_type %}<span class="pill grey">{{ job.employment_type }}</span>{% endif %}{% if job.deadline %}<span class="pill warn">Apply by {{ job.deadline|date:'d M Y' }}</span>{% endif %}</div></div>{% if job.apply_url %}<a class="btn sm" href="{{ job.apply_url }}">Apply {% icon 'external' 'sm' %}</a>{% endif %}</div>
   {% empty %}<div class="empty">{% icon 'briefcase' %}<p>{% trans "No openings are published right now. Check back soon." %}</p></div>{% endfor %}
 </div></section>
 
 {% elif section == 'help' %}
 {% include 'portal/_banner.html' with title='Help &amp; support' icon='lifebuoy' eyebrow='We are here to help' lead='Raise a ticket, ask the assistant, or reach the right team.' %}
 <section class="sec" style="margin-top:22px"><div class="grid3">
-  <a class="res" href="https://vresolved.vishakhapolyfab.com/" target="_blank" rel="noopener noreferrer"><span class="sec-ico">{% icon 'lifebuoy' %}</span><span class="r"><b>{% trans "Service Excellence Portal" %}</b><small>{% trans "Raise and track IT, admin and facility tickets" %}</small></span>{% icon 'external' 'sm' %}</a>
+  <a class="res" href="https://vresolved.vishakhapolyfab.com/"><span class="sec-ico">{% icon 'lifebuoy' %}</span><span class="r"><b>{% trans "Service Excellence Portal" %}</b><small>{% trans "Raise and track IT, admin and facility tickets" %}</small></span>{% icon 'external' 'sm' %}</a>
   <button type="button" class="res" data-open-ai style="border:1px solid var(--line-2);font:inherit;text-align:left;cursor:pointer"><span class="sec-ico">{% icon 'sparkles' %}</span><span class="r"><b>{% trans "Ask Vishakha AI" %}</b><small>{% trans "Coming soon, not integrated yet" %}</small></span>{% icon 'arrow-right' 'sm' %}</button>
+  <a class="res" href="{% url 'portal:feedback' %}"><span class="sec-ico">{% icon 'mail' %}</span><span class="r"><b>{% trans "Give feedback" %}</b><small>{% trans "Share an idea, a problem or appreciation" %}</small></span>{% icon 'arrow-right' 'sm' %}</a>
   <a class="res" href="{% url 'portal:canteen_menu' %}"><span class="sec-ico">{% icon 'utensils' %}</span><span class="r"><b>{% trans "Canteen menu" %}</b><small>{% trans "This week's lunch and snacks" %}</small></span>{% icon 'arrow-right' 'sm' %}</a>
 </div>
 <div class="card" style="margin-top:20px"><h3 style="margin-bottom:6px">{% trans "Need something else?" %}</h3><p style="color:var(--muted)">Contact your HR or IT administrator. For account or password problems, use <b>{% trans "Forgot password" %}</b> on the sign-in page.</p></div></section>

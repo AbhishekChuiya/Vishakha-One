@@ -14,7 +14,7 @@ from django.utils.http import urlencode
 logger = logging.getLogger("vone.usage")
 
 # Pages that are background calls or not employee pages: never counted, never extend a session.
-QUIET_PREFIXES = ("/static/", "/media/", "/push/", "/csrf/", "/healthz", "/i18n/", "/pwa-check", "/service-worker.js", "/favicon",
+QUIET_PREFIXES = ("/static/", "/media/", "/push/", "/csrf/", "/healthz", "/i18n/", "/pwa-check", "/offline/", "/service-worker.js", "/favicon",
                   "/notifications/feed", "/search/suggest", "/presence/", "/saml/", "/sso/")
 NOT_EMPLOYEE_PREFIXES = ("/content-manager/", "/admin/", "/accounts/")
 

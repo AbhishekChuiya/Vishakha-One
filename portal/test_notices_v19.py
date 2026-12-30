@@ -38,11 +38,11 @@ class NoticeTests(TestCase):
         circ = pub(Announcement, title="Circular with photo", category="circular")
         circ.image.save("c.png", SimpleUploadedFile("c.png", png(), "image/png"), save=True)
         page = self.c.get("/").content.decode()
-        self.assertNotIn("Life at Vishakha", page)                           # nothing in the culture gallery yet
+        self.assertNotIn('id="h-gal"', page)                           # nothing in the culture gallery yet
         album = pub(Announcement, title="Diwali celebration", category="gallery")
         album.image.save("g.png", SimpleUploadedFile("g.png", png(), "image/png"), save=True)
         page = self.c.get("/").content.decode()
-        gal = page[page.index("Life at Vishakha"):]
+        gal = page[page.index('id="h-gal"'):]
         gal = gal[:gal.index("</section>")]
         self.assertIn("Diwali celebration", gal)
         self.assertNotIn(news.image.url, gal); self.assertNotIn(circ.image.url, gal)
@@ -133,9 +133,9 @@ class BenefitsTests(TestCase):
             expires_at=timezone.now() - timedelta(days=1))
         pub(Resource, title="Plain policy", kind="policy", external_url="https://e.com/p")
         page = self.c.get("/benefits/").content.decode()
-        for t in ("Health insurance", "How to claim", "Axis salary account offer", "Valid till"):
+        for t in ("Health insurance", "Axis salary account offer", "Valid till"):
             self.assertIn(t, page)
-        self.assertNotIn("Expired bank offer", page); self.assertNotIn("Plain policy", page)
+        self.assertNotIn("Expired bank offer", page); self.assertNotIn("Plain policy", page); self.assertNotIn("How to claim", page)
         self.assertIn('id="bank-offers"', page)
         self.assertIn("/benefits/", self.c.get("/").content.decode())                 # in the menu
 

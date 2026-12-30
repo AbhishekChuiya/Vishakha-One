@@ -1,0 +1,48 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">&larr; Overview</a>
+  <h1>Festival effects</h1><p>A light animation over every page during a festival &mdash; snow for Christmas, diyas for Diwali, soft colours for Holi, kites for Makar Sankranti and more. The effects are deliberately quiet. It starts and stops by itself on the dates you set. Employees can switch it off on their own device, and it stays off for anyone who asked their device to reduce motion.</p></div></div>
+
+<section class="cm-card fx-master"><form method="post" class="fx-line">{% csrf_token %}<input type="hidden" name="action" value="master">
+  <div><strong>Festival animations for everyone</strong><small class="cm-muted">Master switch. Turn off to stop every animation at once.</small></div>
+  <button class="cm-btn {% if master %}cm-btn-secondary{% else %}cm-btn-primary{% endif %}" name="enabled" value="{% if master %}0{% else %}1{% endif %}" type="submit">{% if master %}Turn all off{% else %}Turn all on{% endif %}</button></form></section>
+
+{% for f in rows %}<section class="cm-card fx-card">
+  <form method="post" class="fx-form">{% csrf_token %}<input type="hidden" name="action" value="save"><input type="hidden" name="id" value="{{ f.pk }}">
+    <div class="fx-title"><strong>{{ f.name }}</strong>{% if f.live %}<span class="fx-live">Running today</span>{% elif not f.enabled %}<span class="fx-off">Off</span>{% else %}<span class="fx-wait">Scheduled</span>{% endif %}
+      <a class="cm-btn cm-btn-secondary" href="/?fx={{ f.effect }}&n={{ f.count }}&pos={{ f.position }}" target="_blank" rel="noopener">Preview</a></div>
+    <div class="fx-grid">
+      <label>Name<input name="name" value="{{ f.name }}" maxlength="80" required></label>
+      <label>Animation<select name="effect">{% for k, l in effects %}<option value="{{ k }}" {% if f.effect == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label>From<input type="date" name="start_date" value="{{ f.start_date|date:'Y-m-d' }}" required></label>
+      <label>Until (including)<input type="date" name="end_date" value="{{ f.end_date|date:'Y-m-d' }}" required></label>
+      <label>Amount<select name="intensity">{% for k, l in intensities %}<option value="{{ k }}" {% if f.intensity == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label>How many (0 = automatic)<input type="number" name="count" min="0" max="60" value="{{ f.count }}"></label>
+      <label>Where<select name="position">{% for k, l in positions %}<option value="{{ k }}" {% if f.position == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+      <label class="fx-wide">Greeting at the top (optional)<input name="greeting" value="{{ f.greeting }}" maxlength="120" placeholder="Happy {{ f.name }}!"></label>
+    </div>
+    <div class="fx-foot"><label class="fx-chk"><input type="checkbox" name="enabled" {% if f.enabled %}checked{% endif %}> Switched on</label>
+      <label class="fx-chk"><input type="checkbox" name="repeats_yearly" {% if f.repeats_yearly %}checked{% endif %}> Repeat every year on the same dates</label>
+      <span class="fx-acts"><button class="cm-btn cm-btn-primary" type="submit">Save</button></span></div>
+  </form>
+  <form method="post" class="fx-del">{% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ f.pk }}"><button class="cm-btn cm-btn-secondary" type="submit" data-confirm="Remove {{ f.name }}?">Remove</button></form>
+</section>{% endfor %}
+
+<section class="cm-card fx-card"><form method="post" class="fx-form">{% csrf_token %}<input type="hidden" name="action" value="save">
+  <div class="fx-title"><strong>Add a festival</strong></div>
+  <div class="fx-grid">
+    <label>Name<input name="name" maxlength="80" required placeholder="e.g. Ganesh Chaturthi"></label>
+    <label>Animation<select name="effect">{% for k, l in effects %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+    <label>From<input type="date" name="start_date" required></label>
+    <label>Until (including)<input type="date" name="end_date" required></label>
+    <label>Amount<select name="intensity">{% for k, l in intensities %}<option value="{{ k }}" {% if k == 2 %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    <label>How many (0 = automatic)<input type="number" name="count" min="0" max="60" value="0"></label>
+    <label>Where<select name="position">{% for k, l in positions %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+    <label class="fx-wide">Greeting at the top (optional)<input name="greeting" maxlength="120" placeholder="Happy &lt;name&gt;!"></label>
+  </div>
+  <div class="fx-foot"><label class="fx-chk"><input type="checkbox" name="enabled" checked> Switched on</label>
+    <label class="fx-chk"><input type="checkbox" name="repeats_yearly"> Repeat every year on the same dates</label>
+    <span class="fx-acts"><button class="cm-btn cm-btn-primary" type="submit">Add</button></span></div>
+</form></section>
+<p class="cm-muted"><b>How many</b> and <b>Where</b> apply to what the animation has: diyas and dandiya (number, left / right / both sides / centre / all across), kites and fireworks (number, high up / low down / all across), petals, rakhis, confetti and lights (number). For Holi, <i>How many</i> is the number of random splashes a minute. Leave 0 and Automatic for the standard look. Use Preview to try it.</p>
+<p class="cm-muted">Dates for Diwali and Holi change every year &mdash; check them against the calendar and update here. Only one animation runs at a time; if two overlap, the one that starts first is shown. Changes reach everyone within a minute.</p>
+{% endblock %}

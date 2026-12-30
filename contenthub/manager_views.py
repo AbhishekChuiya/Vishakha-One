@@ -22,10 +22,10 @@ from .engagement_forms import ActivityForm, make_formset as activity_formset, cr
 
 SECTIONS = {
     'announcements': {'model': Announcement, 'form': AnnouncementForm, 'title': 'News & Announcements', 'icon': '📣', 'description': 'Share company news and employee recognition'},
-    'resources': {'model': Resource, 'form': ResourceForm, 'title': 'Policies & Documents', 'icon': '📄', 'description': 'Publish policies, forms and brochures'},
+    'resources': {'model': Resource, 'form': ResourceForm, 'title': 'Documents', 'icon': '📄', 'description': 'Publish policies, forms, brochures and brand material'},
     'jobs': {'model': JobOpening, 'form': JobOpeningForm, 'title': 'Job Openings', 'icon': '💼', 'description': 'Post internal vacancies'},
     'joiners': {'model': NewJoiner, 'form': NewJoinerForm, 'title': 'New Joiners', 'icon': '👋', 'description': 'Welcome new colleagues'},
-    'events': {'model': Event, 'form': EventForm, 'title': 'Events', 'icon': '📅', 'description': 'Share events and activities'},
+    'events': {'model': Event, 'form': EventForm, 'title': 'Events & Activities', 'icon': '📅', 'description': 'Share events and activities'},
     'activities': {'model': Activity, 'form': ActivityForm, 'title': 'Polls, Quizzes & Surveys', 'icon': '🗳️', 'description': 'Engage employees with polls, surveys and quizzes',
                    'formset': activity_formset, 'cross_validate': activity_cross_validate},
     'thoughts': {'model': DailyThought, 'form': DailyThoughtForm, 'title': 'Thought of the Day', 'icon': '💡', 'description': 'Daily engagement: one thought for each day'},
@@ -133,6 +133,7 @@ def manager_context(request):
         'employee_portal_url': reverse('portal:home'),
         'cm_role': role_label(request.user),
         'cm_is_admin': _is_admin(request.user),
+        'cm_can_home': __import__('contenthub.admin_tools', fromlist=['can_edit_home']).can_edit_home(request.user),
         'feedback_new': _feedback_new(request.user),
         'cm_can_bulk_upload': _can_bulk_upload(request.user),
     }
@@ -154,6 +155,51 @@ def dashboard(request):
     return render(request, 'content_manager/dashboard.html', data)
 
 
+# which field splits a section into kinds, and friendlier names for the tabs
+TYPE_FIELD = {'announcements': 'category', 'resources': 'kind', 'activities': 'kind'}
+TYPE_LABELS = {'news': 'News', 'announcement': 'Announcements', 'leadership': 'Leadership messages', 'circular': 'Circulars',
+               'recognition': 'Recognition posts', 'gallery': 'Photos', 'policy': 'Policies', 'document': 'Forms & documents', 'brochure': 'Brochures',
+               'insider': 'Vishakha Insider', 'video': 'Policy videos', 'training': 'Training videos', 'corporate_film': 'Corporate films',
+               'event_video': 'Event videos', 'presentation': 'Presentations', 'brand_material': 'Brand material', 'bank_benefit': 'Bank benefits',
+               'benefit': 'Employee benefits', 'holiday_calendar': 'Holiday calendars', 'benefit_guide': 'Benefit guides', 'canteen_menu': 'Canteen menu', 'csr_cover': 'CSR banner',
+               'poll': 'Polls', 'survey': 'Surveys', 'quiz': 'Quizzes'}
+TYPE_ORDER = {'announcements': ['news', 'announcement', 'leadership', 'circular', 'recognition'],
+              'resources': ['insider', 'policy', 'brochure', 'presentation', 'brand_material', 'document', 'video', 'training', 'holiday_calendar', 'bank_benefit', 'benefit', 'csr_cover']}
+# kinds that no longer have a place in the menus (the canteen has its own page; guidance and FAQs were retired)
+HIDDEN_KINDS = ('canteen_menu', 'benefit_guide')
+
+
+def _area(request, record=None):
+    from .navmenu import area_of
+    return area_of(request, record)
+
+
+def area_scope(model, records, area):
+    """Life at Vishakha (gallery photos, videos) is kept apart from news and from documents."""
+    if model is Announcement:
+        return records.filter(category='gallery') if area == 'life' else records.exclude(category='gallery')
+    if model is Resource:
+        if area == 'life':
+            return records.filter(kind__in=Resource.LIFE_VIDEO_KINDS)
+        return records.exclude(kind__in=tuple(Resource.LIFE_VIDEO_KINDS) + HIDDEN_KINDS)
+    return records
+
+
+def page_info(slug, area):
+    """(title, description, sub-navigation tabs) for the list page."""
+    if area == 'life' and slug in ('announcements', 'resources'):
+        return ('Life at Vishakha', 'Photos and videos shown on the Life at Vishakha page.',
+                [('Photos', reverse('content_manager:list', args=['announcements']) + '?area=life', slug == 'announcements'),
+                 ('Videos', reverse('content_manager:list', args=['resources']) + '?area=life', slug == 'resources')])
+    if slug in ('events', 'activities'):
+        return ('Events & Activities', 'Events, activities, polls, quizzes and surveys.',
+                [('Events', reverse('content_manager:list', args=['events']), slug == 'events'),
+                 ('Polls, quizzes & surveys', reverse('content_manager:list', args=['activities']), slug == 'activities')])
+    if slug == 'announcements':
+        return ('News & Announcements', 'Company news, announcements, leadership messages and circulars.', [])
+    return (None, None, [])
+
+
 @never_cache
 @login_required
 def listing(request, slug):
@@ -163,7 +209,34 @@ def listing(request, slug):
         raise PermissionDenied('You do not have access to this module.')
     query = request.GET.get('q', '').strip()[:100]
     status = request.GET.get('status', 'all')
-    records = scoped_queryset(request.user, model).order_by('-updated_at')
+    area = _area(request) if slug in ('announcements', 'resources') else ''
+    base_qs = area_scope(model, scoped_queryset(request.user, model), area)
+    records = base_qs.order_by('-updated_at')
+    type_field = TYPE_FIELD.get(slug)
+    chosen_type = request.GET.get('type', '') if type_field else ''
+    type_tabs = []
+    type_total = 0
+    if type_field:
+        from django.db.models import Count
+        counts = dict(base_qs.filter(is_archived=False).values_list(type_field).annotate(n=Count('pk')))
+        order = TYPE_ORDER.get(slug) or [c for c, _ in model._meta.get_field(type_field).choices]
+        if area == 'life' and slug == 'resources':
+            order = list(Resource.LIFE_VIDEO_KINDS)
+        if area == 'life' and slug == 'announcements':
+            order = []
+        for key in order:
+            if counts.get(key):
+                type_tabs.append({'key': key, 'label': TYPE_LABELS.get(key, key), 'n': counts[key]})
+        for key, n in counts.items():                      # anything not in the list still gets a tab
+            if key not in order and n:
+                type_tabs.append({'key': key, 'label': TYPE_LABELS.get(key, key), 'n': n})
+        if area == 'life' and slug == 'announcements':
+            type_tabs = []              # everything here is a photo; one tab row is enough
+        type_total = sum(counts.values())
+        if chosen_type and any(t['key'] == chosen_type for t in type_tabs):
+            records = records.filter(**{type_field: chosen_type})
+        else:
+            chosen_type = ''
     if query:
         filters = Q(title__icontains=query) | Q(summary__icontains=query)
         if slug == 'joiners':
@@ -191,9 +264,11 @@ def listing(request, slug):
             records = records.filter(approval_status='rejected')
     data = manager_context(request)
     data.update(config=config, slug=slug, can_approve=can_approve(request.user, model), records=records[:150], query=query, status=status,
+                type_tabs=type_tabs, chosen_type=chosen_type, type_total=type_total if type_field else 0, has_types=bool(type_field),
                 can_add=allowed(request.user, model, 'add'), can_change=allowed(request.user, model, 'change'),
                 can_delete=allowed(request.user, model, 'delete'), now=timezone.now(), has_expiry=has_expiry,
-                archived_count=scoped_queryset(request.user, model).filter(is_archived=True).count(),
+                archived_count=base_qs.filter(is_archived=True).count(), area=area,
+                page_title=page_info(slug, area)[0] or config['title'], page_desc=page_info(slug, area)[1] or config['description'], subnav=page_info(slug, area)[2],
                 can_bulk=(can_approve(request.user, model) and allowed(request.user, model, 'change')) or allowed(request.user, model, 'delete'))
     return render(request, 'content_manager/list.html', data)
 
@@ -210,6 +285,23 @@ def edit(request, slug, pk=None):
     formset_factory = config.get('formset')
     questions_locked = bool(formset_factory and obj and getattr(obj, 'responses', None) is not None and obj.responses.exists())
     formset = formset_factory(request.POST or None, instance=obj or model()) if formset_factory and not questions_locked else None
+    area = _area(request, obj)
+    if model is Announcement and 'category' in form.fields:
+        if area == 'life':
+            form.fields.pop('category', None)       # Life at Vishakha items are always photos; the person picks an album instead
+            form.instance.category = 'gallery'
+            form.fields['album'].label = 'Category'
+            form.fields['album'].required = False
+            form.fields['album'].choices = [('', 'Choose a category (optional)')] + list(Announcement.ALBUM_CHOICES)
+        else:
+            form.fields['category'].choices = [c for c in form.fields['category'].choices if c[0] != 'gallery']
+            form.fields.pop('album', None)
+    if model is Resource and 'kind' in form.fields and not is_policy_editor(request.user):
+        keep = tuple(Resource.LIFE_VIDEO_KINDS) if area == 'life' else None
+        form.fields['kind'].choices = [c for c in form.fields['kind'].choices if (
+            (c[0] in keep) if keep else (c[0] not in tuple(Resource.LIFE_VIDEO_KINDS) + HIDDEN_KINDS or (obj and obj.kind == c[0])))]
+        if not obj and area == 'life':
+            form.initial['kind'] = 'corporate_film'
     if model is Resource and is_policy_editor(request.user):
         form.fields['kind'].choices = [('policy', 'Policy')]
         form.fields['kind'].initial = 'policy'
@@ -274,9 +366,9 @@ def edit(request, slug, pk=None):
                 'publish': 'Published to the employee portal.',
                 'schedule': 'Approved and scheduled for the selected IST date and time.',
             }[intent])
-            return redirect('content_manager:list', slug=slug)
+            return redirect(reverse('content_manager:list', args=[slug]) + ('?area=life' if area == 'life' else ''))
     data = manager_context(request)
-    data.update(audit_events=ContentAuditEvent.objects.filter(section=slug, object_id=obj.pk).select_related('actor')[:100] if obj else [], config=config, slug=slug, form=form, editing=bool(pk), record=obj, can_publish=may_publish(request.user, model), can_submit=allowed(request.user, model, 'change') and not can_approve(request.user, model),
+    data.update(area=area, audit_events=ContentAuditEvent.objects.filter(section=slug, object_id=obj.pk).select_related('actor')[:100] if obj else [], config=config, slug=slug, form=form, editing=bool(pk), record=obj, can_publish=may_publish(request.user, model), can_submit=allowed(request.user, model, 'change') and not can_approve(request.user, model),
                 formset=formset, questions_locked=questions_locked)
     return render(request, 'content_manager/form.html', data)
 
@@ -296,7 +388,7 @@ def delete(request, slug, pk):
         return _after_action(request, slug)
     data = manager_context(request)
     data.update(config=config, slug=slug, record=record, from_queue=request.GET.get('next') == 'queue',
-                back_url=_queue_url(request) if request.GET.get('next') == 'queue' else reverse('content_manager:list', args=[slug]))
+                back_url=_queue_url(request) if request.GET.get('next') == 'queue' else reverse('content_manager:list', args=[slug]) + ('?area=life' if _area(request, record) == 'life' else ''))
     return render(request, 'content_manager/delete.html', data)
 
 

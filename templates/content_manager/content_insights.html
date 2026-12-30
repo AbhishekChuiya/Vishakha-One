@@ -1,0 +1,15 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">&larr; Overview</a>
+  <h1>Content insights</h1><p>What employees open. Counts are opens by signed-in employees, from {{ since|date:'d M Y' }} onwards.</p></div></div>
+<form method="get" class="cm-filters"><select name="days" aria-label="Period" onchange="this.form.submit()"><option value="7" {% if days == 7 %}selected{% endif %}>Last 7 days</option><option value="30" {% if days == 30 %}selected{% endif %}>Last 30 days</option><option value="90" {% if days == 90 %}selected{% endif %}>Last 90 days</option></select></form>
+<h2 class="cm-h2">Most opened</h2>
+<div class="cm-table-wrap"><table><thead><tr><th>Content</th><th>Type</th><th>Opens</th><th>People</th></tr></thead><tbody>
+{% for t in top %}<tr><td data-label="Content"><strong>{{ t.title }}</strong>{% if t.names %}<ul class="who-list">{% for n in t.names %}<li>{{ n }}</li>{% endfor %}{% if t.more %}<li>+{{ t.more }} more</li>{% endif %}</ul>{% endif %}<a href="{% url 'content_manager:content_insights_who' t.ref %}?days={{ days }}">See everyone</a></td><td data-label="Type">{{ t.kind }}</td><td data-label="Opens"><div class="an-bar"><i style="width:{{ t.pct }}%"></i></div><small>{{ t.opens }}</small></td><td data-label="People">{{ t.people }}</td></tr>
+{% empty %}<tr><td colspan="4" class="cm-empty">Nothing has been opened in this period yet.</td></tr>{% endfor %}
+</tbody></table></div>
+<h2 class="cm-h2">Published, but nobody opened it</h2><p class="cm-muted">Documents published more than two weeks ago with no opens in this period. Consider pinning, announcing or archiving them.</p>
+<div class="cm-table-wrap"><table><thead><tr><th>Document</th><th>Type</th><th>Published</th><th></th></tr></thead><tbody>
+{% for r in unseen %}<tr><td data-label="Document"><strong>{{ r.title }}</strong></td><td data-label="Type">{{ r.get_kind_display }}</td><td data-label="Published">{{ r.published_at|date:'d M Y' }}</td><td class="cm-actions" data-label="Actions"><div class="cm-act"><a href="{% url 'content_manager:edit' 'resources' r.pk %}">Open</a></div></td></tr>
+{% empty %}<tr><td colspan="4" class="cm-empty">Every published document was opened at least once.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

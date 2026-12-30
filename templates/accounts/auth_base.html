@@ -30,5 +30,5 @@
     </div>
   </section>
 </div>
-<script src="{% vstatic 'js/vone_auth.js' %}" defer></script>
+<script src="{% vstatic 'js/vone_auth.js' %}" defer></script><script src="{% vstatic 'pwa/install.js' %}" defer></script><script src="{% vstatic 'js/vone_fx.js' %}"{% if festival %} data-effect="{{ festival.effect }}" data-name="{{ festival.name }}" data-greeting="{{ festival.greeting }}" data-count="{{ festival.count }}" data-position="{{ festival.position }}" data-density="{{ festival.intensity }}"{% endif %} defer></script>
 </body></html>

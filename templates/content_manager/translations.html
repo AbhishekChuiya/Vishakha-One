@@ -4,7 +4,7 @@
 <section class="cm-card">
   <h3>Automatic translation {% if engine %}<span class="cm-status cm-published">ON &mdash; {{ engine }}</span>{% else %}<span class="cm-status cm-draft">OFF</span>{% endif %}</h3>
   <p class="cm-help">Whenever content is saved, the Hindi title, summary and text are filled in automatically (only the empty ones &mdash; Hindi you wrote yourself is never changed). Please have a Hindi speaker glance over important notices.</p>
-  {% if status.state %}<div class="cm-card" style="background:var(--vx-soft,#f4f6fb);margin:12px 0"><b>Translator status:</b> <span class="cm-status {% if status.state == 'idle' %}cm-published{% else %}cm-draft{% endif %}">{{ status.state|title }}</span> &mdash; {{ status.message }} <small>({{ status.updated }})</small>
+  {% if status.state %}<div class="cm-card" style="background:var(--card-2);color:var(--ink);margin:12px 0"><b>Translator status:</b> <span class="cm-status {% if status.state == 'idle' %}cm-published{% else %}cm-draft{% endif %}">{{ status.state|title }}</span> &mdash; {{ status.message }} <small>({{ status.updated }})</small>
     {% if status.state == "working" %}<meta http-equiv="refresh" content="10">{% endif %}
     {% if status.error %}<pre style="white-space:pre-wrap;font-size:.8rem;margin:8px 0 0">{{ status.error }}</pre>{% endif %}</div>{% endif %}
   {% if engine %}<form method="post" action="{% url 'content_manager:translations_run' %}">{% csrf_token %}<button class="cm-btn cm-btn-primary" type="submit">{% icon 'globe' %} Translate everything that is missing now</button></form>

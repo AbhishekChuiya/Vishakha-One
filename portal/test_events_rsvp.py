@@ -105,7 +105,7 @@ class RsvpTests(TestCase):
         self.assertIn("Weekly Connect", page); self.assertIn("2 going", page); self.assertIn("You are going", page); self.assertIn("Attend", page); self.assertIn("Decline", page); self.assertIn("Clear", page)
         self.assertIn("Every week", page)
         self.assertIn("Weekly Connect", self.c.get("/").content.decode())
-        self.assertIn("Weekly Connect", self.c.get("/news/").content.decode())
+        self.assertNotIn("Weekly Connect", self.c.get("/news/").content.decode())      # events are not part of News
         # the same weekly event shows several upcoming dates
         self.assertGreaterEqual(page.count("Weekly Connect"), 4)
 

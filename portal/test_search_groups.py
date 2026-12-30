@@ -64,7 +64,7 @@ class GroupedSearchTests(TestCase):
         self.assertEqual(groups['New Joiners'][0][0], '/joiners/?q=Zephyrix%20Rao')
         docs = dict((n, u) for u, n in groups['Documents & Resources'])
         self.assertEqual(docs['Zephyrix health cover'], '/benefits/')
-        self.assertEqual(docs['Zephyrix brochure'], '/collateral/')
+        self.assertEqual(docs['Zephyrix brochure'], '/documents/?category=brochure')
 
     def test_internal_destinations_really_show_the_item(self):
         groups, _ = self.results()

@@ -1,6 +1,6 @@
-{% load static vone_ui i18n %}<!doctype html>
+{% load static vone_ui i18n nav_menus %}<!doctype html>
 <html lang="{{ LANGUAGE_CODE|default:'en' }}" data-theme="light"><head>{% include "partials/_favicon.html" %}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e0262f">
-<script>(function(){try{var t=localStorage.getItem("vishakha_one_theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");if(localStorage.getItem("vone_side")==="mini"&&window.innerWidth>900)document.documentElement.setAttribute("data-side","mini")}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem("vishakha_one_theme"),P={d:"{{ theme_policy.d }}",t:"{{ theme_policy.t }}",v:{{ theme_policy.v }}};if(P.v>0&&localStorage.getItem("vone_theme_v")!==String(P.v)){t=P.t;localStorage.setItem("vishakha_one_theme",t);localStorage.setItem("vone_theme_v",String(P.v))}if(!t)t=P.d;document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");if(localStorage.getItem("vone_side")==="mini"&&window.innerWidth>900)document.documentElement.setAttribute("data-side","mini")}catch(e){}})();</script>
 <title>{{ heading|default:'Vishakha One' }} | Vishakha One</title>
 <link rel="stylesheet" href="{% vstatic 'css/vone_ui.css' %}"><link rel="stylesheet" href="{% vstatic 'css/vone_polish.css' %}">
 <link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Vishakha One"><link rel="apple-touch-icon" href="{% static 'pwa/icon-192.png' %}">
@@ -14,29 +14,9 @@
       <button type="button" class="vx-collapse" data-side-collapse aria-label="Collapse menu">{% icon 'chevron-left' 'sm' %}</button>
     </div>
     <nav class="vx-nav" aria-label="Sections">
-      <div class="vx-group">{% trans "Workspace" %}</div>
-      <a class="vx-link {% if section == 'home' %}on{% endif %}" href="{% url 'portal:home' %}"><span class="ico">{% icon 'home' %}</span><span class="lbl">{% trans "Home" %}</span></a>
-      <a class="vx-link {% if section == 'apps' %}on{% endif %}" href="{% url 'portal:section' 'apps' %}"><span class="ico">{% icon 'grid' %}</span><span class="lbl">{% trans "My Apps" %}</span></a>
-      <a class="vx-link {% if section == 'news' %}on{% endif %}" href="{% url 'portal:section' 'news' %}"><span class="ico">{% icon 'news' %}</span><span class="lbl">{% trans "News &amp; Announcements" %}</span></a>
-      <a class="vx-link {% if section == 'events' %}on{% endif %}" href="{% url 'portal:section' 'events' %}"><span class="ico">{% icon 'calendar' %}</span><span class="lbl">{% trans "Events &amp; Activities" %}</span></a>
-      <div class="vx-group">{% trans "Knowledge" %}</div>
-      <a class="vx-link {% if section == 'policies' %}on{% endif %}" href="{% url 'portal:section' 'policies' %}"><span class="ico">{% icon 'file' %}</span><span class="lbl">{% trans "Policies" %}</span></a>
-      <a class="vx-link {% if section == 'documents' %}on{% endif %}" href="{% url 'portal:section' 'documents' %}"><span class="ico">{% icon 'folder' %}</span><span class="lbl">{% trans "Documents" %}</span></a>
-      <a class="vx-link {% if section == 'videos' %}on{% endif %}" href="{% url 'portal:section' 'videos' %}"><span class="ico">{% icon 'play' %}</span><span class="lbl">{% trans "Video Library" %}</span></a>
-      <a class="vx-link {% if section == 'collateral' %}on{% endif %}" href="{% url 'portal:section' 'collateral' %}"><span class="ico">{% icon 'image' %}</span><span class="lbl">{% trans "Brochures &amp; Brand" %}</span></a>
-      <a class="vx-link {% if section == 'bookmarks' %}on{% endif %}" href="{% url 'portal:bookmarks' %}"><span class="ico">{% icon 'bookmark' %}</span><span class="lbl">{% trans "My Bookmarks" %}</span></a>
-      <div class="vx-group">{% trans "People" %}</div>
-      <a class="vx-link {% if section == 'careers' %}on{% endif %}" href="{% url 'portal:section' 'careers' %}"><span class="ico">{% icon 'briefcase' %}</span><span class="lbl">{% trans "Careers" %}</span></a>
-      <a class="vx-link {% if section == 'birthdays' %}on{% endif %}" href="{% url 'portal:birthdays' %}"><span class="ico">{% icon 'gift' %}</span><span class="lbl">{% trans "Birthdays" %}</span></a>
-      <a class="vx-link {% if section == 'recognition' %}on{% endif %}" href="{% url 'portal:recognition' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">{% trans "Rewards & Recognition" %}</span></a>
-      <a class="vx-link {% if section == 'joiners' %}on{% endif %}" href="{% url 'portal:section' 'joiners' %}"><span class="ico">{% icon 'users' %}</span><span class="lbl">{% trans "New Joiners" %}</span></a>
-      <a class="vx-link {% if section == 'engage' %}on{% endif %}" href="{% url 'portal:engage' %}"><span class="ico">{% icon 'sparkles' %}</span><span class="lbl">{% trans "Polls & Quizzes" %}</span></a>
-      <a class="vx-link {% if section == 'feedback' %}on{% endif %}" href="{% url 'portal:feedback' %}"><span class="ico">{% icon 'mail' %}</span><span class="lbl">{% trans "Feedback" %}</span></a>
-      <div class="vx-group">{% trans "Services" %}</div>
-      <a class="vx-link {% if section == 'canteen' %}on{% endif %}" href="{% url 'portal:canteen_menu' %}"><span class="ico">{% icon 'utensils' %}</span><span class="lbl">{% trans "Canteen Menu" %}</span></a>
-      <a class="vx-link {% if section == 'benefits' %}on{% endif %}" href="{% url 'portal:section' 'benefits' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">{% trans "Benefits &amp; Offers" %}</span></a>
-      <a class="vx-link {% if section == 'services' %}on{% endif %}" href="{% url 'portal:section' 'services' %}"><span class="ico">{% icon 'sliders' %}</span><span class="lbl">{% trans "Employee Services" %}</span></a>
-      <a class="vx-link {% if section == 'help' %}on{% endif %}" href="{% url 'portal:section' 'help' %}"><span class="ico">{% icon 'lifebuoy' %}</span><span class="lbl">{% trans "Help" %}</span></a>
+      {% employee_menu as emenu %}{% for g in emenu %}<div class="vx-group">{% trans g.name %}</div>
+      {% for it in g.items %}<a class="vx-link {% if it.active %}on{% endif %}" href="{{ it.url }}"{% if it.active %} aria-current="page"{% endif %}><span class="ico">{% icon it.icon %}</span><span class="lbl">{{ it.label }}</span></a>
+      {% endfor %}{% endfor %}
       {% if shell_can_manage %}<div class="vx-group">{% trans "Admin" %}</div>
       <a class="vx-link" href="{% url 'content_manager:dashboard' %}"><span class="ico">{% icon 'settings' %}</span><span class="lbl">{% trans "Content Manager" %}</span></a>{% endif %}
     </nav>
@@ -77,8 +57,10 @@
           <div class="head"><b>{{ user|dname }}</b><small>{% if shell_employee_id %}Employee ID: {{ shell_employee_id }}{% else %}{{ user.email }}{% endif %}</small></div>
           <a href="{% url 'portal:profile' %}">{% icon 'user' %}{% trans "My profile" %}</a>
           {% if shell_can_manage %}<a href="{% url 'content_manager:dashboard' %}">{% icon 'settings' %}{% trans "Content Manager" %}</a>{% endif %}
+          <a href="{% url 'portal:feedback' %}">{% icon 'mail' %}{% trans "Give feedback" %}</a>
           <a href="{% url 'portal:section' 'help' %}">{% icon 'lifebuoy' %}{% trans "Help &amp; support" %}</a>
           <button type="button" class="themerow" data-theme-toggle>{% icon 'moon' %}<span>{% trans "Dark mode" %}</span><i class="switch" aria-hidden="true"></i></button>
+          {% if festival %}<button type="button" class="themerow fxrow" data-fx-toggle role="switch" aria-checked="true">{% icon 'sparkles' %}<span>{% trans "Festive effects" %}</span><i class="switch" aria-hidden="true"></i></button>{% endif %}
           <form method="post" action="{% url 'accounts:switch_user' %}">{% csrf_token %}<button type="submit">{% icon 'switch' %}{% trans "Switch account" %}</button></form>
           <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button type="submit" class="danger">{% icon 'logout' %}{% trans "Sign out" %}</button></form>
         </div>
@@ -105,9 +87,10 @@
   <div class="ab soon"><span class="pill">{% icon 'sparkles' 'sm' %} {% trans "Coming soon" %}</span>
     <p><b>{% trans "Vishakha AI is coming soon." %}</b></p>
     <p>{% trans "It is not integrated yet, so it cannot answer questions or raise tickets right now. We will let you know here as soon as it is ready." %}</p>
-    <p>Until then, please use <a href="{% url 'portal:section' 'help' %}">{% trans "Help &amp; support" %}</a> or contact your HR / IT desk.</p></div>
+    <p>Until then, please use <a href="{% url 'portal:section' 'help' %}">{% trans "Help &amp; support" %}</a> or contact your HR / IT desk.</p>
+    <p><a class="btn sm" href="{% url 'portal:feedback' %}">{% icon 'mail' 'sm' %} {% trans "Give feedback" %}</a> <small style="color:var(--muted)">{% trans "Tell us what would make Vishakha One better." %}</small></p></div>
 </section>
 <script src="{% vstatic 'js/vone_ui.js' %}" defer></script>
-<script src="{% vstatic 'pwa/install.js' %}" defer></script>
+<script src="{% vstatic 'pwa/install.js' %}" defer></script><script src="{% vstatic 'js/vone_fx.js' %}"{% if festival %} data-effect="{{ festival.effect }}" data-name="{{ festival.name }}" data-greeting="{{ festival.greeting }}" data-count="{{ festival.count }}" data-position="{{ festival.position }}" data-density="{{ festival.intensity }}"{% endif %} defer></script>
 {% if user.is_authenticated %}<script src="{% vstatic 'pwa/push.js' %}" defer></script>{% endif %}
 </body></html>

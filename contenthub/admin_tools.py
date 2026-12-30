@@ -13,7 +13,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_POST, require_http_methods
 
 from portal import lockout
 from portal.models import LoginAttempt, PageView, SecuritySettings
@@ -369,7 +369,8 @@ class AwardForm(forms.ModelForm):
         from portal.models import Award as _A
         model = _A
         fields = ['person_name', 'designation', 'department', 'category', 'description', 'image', 'is_published']
-        widgets = {'description': forms.Textarea(attrs={'rows': 5, 'maxlength': 1200})}
+        widgets = {'description': forms.Textarea(attrs={'rows': 5, 'maxlength': 1200}),
+                   'image': forms.ClearableFileInput(attrs={'accept': 'image/png,image/jpeg,image/webp,image/gif,.webp'})}
 
     def clean_image(self):
         img = self.cleaned_data.get('image')
@@ -681,3 +682,146 @@ def notification_settings(request):
     ctx = manager_context(request)
     ctx.update({'rows': rows, 'page': 'notification_settings'})
     return render(request, 'content_manager/notification_settings.html', ctx)
+
+
+
+def can_edit_home(user):
+    """Super Admin and the Administration, HR and Reception teams may choose what the home page shows."""
+    if not user.is_authenticated or not user.is_active:
+        return False
+    if user.is_superuser:
+        return True
+    from .roles import DEPARTMENTS
+    return user.groups.filter(name__in=DEPARTMENTS).exists()
+
+
+@never_cache
+@login_required
+@require_http_methods(['GET', 'POST'])
+def home_sections(request):
+    """Choose which shelves appear on the employee home page."""
+    from . import homelayout
+    if not can_edit_home(request.user):
+        raise PermissionDenied('This page is for the Super Admin and the Administration, HR and Reception teams.')
+    if request.method == 'POST':
+        shown = set(request.POST.getlist('show'))
+        homelayout.save([k for k in homelayout.KEYS if k not in shown])
+        messages.success(request, 'Saved. The home page now shows the sections you ticked.')
+        return redirect('content_manager:home_sections')
+    hid = set(homelayout.hidden())
+    data = manager_context(request)
+    data.update(rows=[{'key': k, 'label': l, 'shown': k not in hid} for k, l in homelayout.SECTIONS], page='home_sections')
+    return render(request, 'content_manager/home_sections.html', data)
+
+
+@never_cache
+@login_required
+@admin_required
+@require_http_methods(['GET', 'POST'])
+def appearance(request):
+    """Super Admin: the colour theme for everyone. Anyone can still switch with the Dark mode button afterwards."""
+    from django.core.cache import cache
+    from .models import ThemePolicy
+    row = ThemePolicy.current() or ThemePolicy()
+    if request.method == 'POST':
+        theme = request.POST.get('theme')
+        if theme in ('light', 'dark'):
+            row.default_theme = theme
+            if request.POST.get('apply') == '1':
+                row.pushed_theme = theme
+                row.version = (row.version or 0) + 1
+                messages.success(request, 'Everyone will switch to %s mode the next time they open Vishakha One. They can still change it with the Dark mode button.' % theme)
+            else:
+                messages.success(request, 'Saved. New visitors and people who never chose a mode will see %s mode.' % theme)
+            row.save()
+            cache.delete('vone_theme_policy')
+        return redirect('content_manager:appearance')
+    data = manager_context(request)
+    data.update(policy=row, page='appearance')
+    return render(request, 'content_manager/appearance.html', data)
+
+
+@never_cache
+@login_required
+@admin_required
+@require_http_methods(['GET', 'POST'])
+def festivals(request):
+    """Super Admin: festival animations (snow, diyas, colours, kites...), their dates, and a master switch."""
+    from django.core.cache import cache
+    from .models import Festival, FestivalSettings
+    effects = dict(Festival.EFFECTS)
+    if request.method == 'POST':
+        act = request.POST.get('action')
+        if act == 'master':
+            row = FestivalSettings.objects.first() or FestivalSettings()
+            row.enabled = request.POST.get('enabled') == '1'
+            row.save()
+            messages.success(request, 'Festival animations are now %s for everyone.' % ('ON' if row.enabled else 'OFF'))
+        elif act == 'delete':
+            Festival.objects.filter(pk=request.POST.get('id')).delete()
+            messages.success(request, 'Festival removed.')
+        elif act == 'save':
+            try:
+                start = datetime.strptime(request.POST.get('start_date', ''), '%Y-%m-%d').date()
+                end = datetime.strptime(request.POST.get('end_date', ''), '%Y-%m-%d').date()
+            except ValueError:
+                messages.error(request, 'Please choose a start and an end date.')
+                return redirect('content_manager:festivals')
+            name = request.POST.get('name', '').strip()[:80]
+            effect = request.POST.get('effect')
+            if not name or effect not in effects:
+                messages.error(request, 'Please give the festival a name and choose an animation.')
+            elif end < start:
+                messages.error(request, 'The end date cannot be before the start date.')
+            else:
+                try:
+                    intensity = min(4, max(0, int(request.POST.get('intensity', 2))))
+                except ValueError:
+                    intensity = 2
+                obj = Festival.objects.filter(pk=request.POST.get('id') or 0).first() or Festival()
+                obj.name, obj.effect, obj.start_date, obj.end_date, obj.intensity = name, effect, start, end, intensity
+                obj.greeting = request.POST.get('greeting', '').strip()[:120]
+                try:
+                    obj.count = min(60, max(0, int(request.POST.get('count') or 0)))
+                except ValueError:
+                    obj.count = 0
+                pos = request.POST.get('position', 'auto')
+                obj.position = pos if pos in dict(Festival.POSITIONS) else 'auto'
+                obj.repeats_yearly = request.POST.get('repeats_yearly') == 'on'
+                obj.enabled = request.POST.get('enabled') == 'on'
+                obj.save()
+                messages.success(request, '%s saved.' % name)
+        cache.delete('vone_festivals')
+        return redirect('content_manager:festivals')
+    today = timezone.localdate()
+    rows = list(Festival.objects.all())
+    for f in rows:
+        f.live = f.runs_on(today)
+    data = manager_context(request)
+    data.update(rows=rows, positions=Festival.POSITIONS, effects=Festival.EFFECTS, intensities=Festival.INTENSITY, master=FestivalSettings.master_on(), page='festivals')
+    return render(request, 'content_manager/festivals.html', data)
+
+
+@never_cache
+@login_required
+@admin_required
+@require_http_methods(['GET', 'POST'])
+def menu_order(request):
+    """Super Admin: choose the order of the employee-portal menu and the Content Manager menu."""
+    from . import navmenu
+    if request.method == 'POST':
+        menu = request.POST.get('menu')
+        direction = request.POST.get('dir')
+        if menu in ('employee', 'cm'):
+            if direction == 'reset':
+                navmenu.reset_order(menu)
+                messages.success(request, 'The menu is back in its standard order.')
+            elif direction in ('up', 'down'):
+                navmenu.move(menu, request.POST.get('key', ''), direction)
+                messages.success(request, 'Menu order saved.')
+        return redirect('content_manager:menu_order')
+    data = manager_context(request)
+    data.update(employee_groups=[{'name': g, 'items': [{'key': i[0], 'label': i[1]} for i in items]} for g, items in navmenu.employee_grouped()],
+                cm_groups=[{'name': g, 'items': [{'key': i[0], 'label': i[2]} for i in items]} for g, items in navmenu.cm_ordered().items()],
+                page='menu_order')
+    return render(request, 'content_manager/menu_order.html', data)

@@ -1,0 +1,17 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">&larr; Overview</a>
+  <h1>Light / dark mode</h1><p>Choose the colour mode for everyone. People can always change it for themselves with the Dark mode button in their profile menu.</p></div></div>
+<section class="cm-card">
+  <form method="post" class="ap-form">{% csrf_token %}
+    <div class="ap-choice">
+      <label class="ap-opt"><input type="radio" name="theme" value="light" {% if policy.default_theme == 'light' %}checked{% endif %}><span><b>Light</b><small>Bright background</small></span></label>
+      <label class="ap-opt"><input type="radio" name="theme" value="dark" {% if policy.default_theme == 'dark' %}checked{% endif %}><span><b>Dark</b><small>Dark background</small></span></label>
+    </div>
+    <div class="ap-acts">
+      <button class="cm-btn cm-btn-primary" type="submit" name="apply" value="1">Switch everyone to this mode now</button>
+      <button class="cm-btn cm-btn-secondary" type="submit" name="apply" value="0">Only use it as the starting mode</button>
+    </div>
+  </form>
+  <p class="cm-muted"><b>Switch everyone now</b> changes every person once, the next time they open Vishakha One &mdash; even if they had chosen the other mode before. After that they can switch freely. <b>Starting mode</b> only applies to people who have never chosen a mode. {% if policy.version %}Last pushed to everyone: version {{ policy.version }} ({{ policy.pushed_theme }}).{% endif %}</p>
+</section>
+{% endblock %}

@@ -1,6 +1,6 @@
-{% load static vone_ui %}<!doctype html>
+{% load static vone_ui nav_menus %}<!doctype html>
 <html lang="en" data-theme="light"><head>{% include "partials/_favicon.html" %}<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#e0262f">
-<script>(function(){try{var t=localStorage.getItem("vishakha_one_theme");document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");if(localStorage.getItem("vone_side")==="mini"&&window.innerWidth>900)document.documentElement.setAttribute("data-side","mini")}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem("vishakha_one_theme"),P={d:"{{ theme_policy.d }}",t:"{{ theme_policy.t }}",v:{{ theme_policy.v }}};if(P.v>0&&localStorage.getItem("vone_theme_v")!==String(P.v)){t=P.t;localStorage.setItem("vishakha_one_theme",t);localStorage.setItem("vone_theme_v",String(P.v))}if(!t)t=P.d;document.documentElement.setAttribute("data-theme",t==="dark"?"dark":"light");if(localStorage.getItem("vone_side")==="mini"&&window.innerWidth>900)document.documentElement.setAttribute("data-side","mini")}catch(e){}})();</script>
 <title>Content Manager | Vishakha One</title>
 <link rel="stylesheet" href="{% vstatic 'css/vone_ui.css' %}"><link rel="stylesheet" href="{% vstatic 'css/vone_cm.css' %}"><link rel="stylesheet" href="{% vstatic 'css/vone_polish.css' %}">
 </head>
@@ -16,26 +16,28 @@
     <nav class="vx-nav" aria-label="Content Manager sections">{% with u=request.resolver_match.url_name %}
       <div class="vx-group">Workspace</div>
       <a class="vx-link {% if u == 'dashboard' or u == 'approval_queue' or u == 'approval_analytics' or u == 'approval_history' %}on{% endif %}" href="{% url 'content_manager:dashboard' %}"><span class="ico">{% icon 'home' %}</span><span class="lbl">Overview</span></a>
-      <div class="vx-group">Content</div>
-      {% for item in sections %}{% if item.can_view %}<a class="vx-link {% if slug == item.slug or request.resolver_match.kwargs.slug == item.slug or item.slug == 'events' and u == 'event_participants' or item.slug == 'activities' and u == 'activity_results' %}on{% endif %}" href="{% url 'content_manager:list' item.slug %}"><span class="ico" aria-hidden="true">{{ item.icon }}</span><span class="lbl">{{ item.title }}</span></a>{% endif %}{% endfor %}
-      {% if perms.contenthub.view_birthday %}<a class="vx-link {% if u == 'birthdays' or u == 'birthdays_sample' %}on{% endif %}" href="{% url 'content_manager:birthdays' %}"><span class="ico">{% icon 'gift' %}</span><span class="lbl">Birthdays</span></a>{% endif %}
-      {% if perms.portal.view_award %}<a class="vx-link {% if u == 'recognition_admin' or u == 'recognition_add' or u == 'recognition_edit' or u == 'recognition_likes' or u == 'recognition_toggle' or u == 'recognition_delete' %}on{% endif %}" href="{% url 'content_manager:recognition_admin' %}"><span class="ico">{% icon 'award' %}</span><span class="lbl">Rewards &amp; Recognition</span></a>{% endif %}
-      {% if cm_can_bulk_upload %}<a class="vx-link {% if u == 'bulk_upload' or u == 'bulk_upload_sample' %}on{% endif %}" href="{% url 'content_manager:bulk_upload' %}"><span class="ico">{% icon 'download' %}</span><span class="lbl">Bulk upload</span></a>{% endif %}
-      <a class="vx-link {% if u == 'archive_page' or u == 'archive_bulk' %}on{% endif %}" href="{% url 'content_manager:archive_page' %}"><span class="ico">{% icon 'folder' %}</span><span class="lbl">Archive</span></a>
-      <div class="vx-group">Services</div>
-      {% if perms.contenthub.manage_canteen_menu %}<a class="vx-link {% if u == 'canteen_menu' or u == 'canteen_sample' or u == 'canteen_upload' %}on{% endif %}" href="{% url 'content_manager:canteen_menu' %}"><span class="ico">{% icon 'utensils' %}</span><span class="lbl">Canteen Menu</span></a>{% endif %}
-      {% if perms.portal.change_companyapplication %}<a class="vx-link {% if u == 'applications' or u == 'app_logos' or u == 'helpful_links' %}on{% endif %}" href="{% url 'content_manager:applications' %}"><span class="ico">{% icon 'grid' %}</span><span class="lbl">Applications</span></a>{% endif %}
+      {% cm_menu as cm_groups %}{% for g in cm_groups %}<div class="vx-group">{{ g.name }}</div>
+      {% for it in g.items %}<a class="vx-link {% if it.active %}on{% endif %}" href="{{ it.url }}"><span class="ico">{% icon it.icon %}</span><span class="lbl">{{ it.label }}</span></a>
+      {% endfor %}{% endfor %}
       <div class="vx-group">Monitor</div>
       <a class="vx-link {% if u == 'announcement_overview' %}on{% endif %}" href="{% url 'content_manager:announcement_overview' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Announcement Status</span></a>
       {% if perms.portal.view_feedback %}<a class="vx-link {% if u == 'feedback' or u == 'feedback_image' or u == 'feedback_update' %}on{% endif %}" href="{% url 'content_manager:feedback' %}"><span class="ico">{% icon 'mail' %}</span><span class="lbl">Employee Feedback{% if feedback_new %} ({{ feedback_new }}){% endif %}</span></a>{% endif %}
       <a class="vx-link {% if u == 'notification_center' or u == 'notifications_read_all' %}on{% endif %}" href="{% url 'content_manager:notification_center' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Notifications{% if unread_count %} ({{ unread_count }}){% endif %}</span></a>
+      {% if cm_can_home and not cm_is_admin %}<div class="vx-group">Home page</div>
+      <a class="vx-link {% if u == 'home_sections' %}on{% endif %}" href="{% url 'content_manager:home_sections' %}"><span class="ico">{% icon 'home' %}</span><span class="lbl">Home page sections</span></a>{% endif %}
       {% if cm_is_admin %}<div class="vx-group">Administration</div>
+      <a class="vx-link {% if u == 'home_sections' %}on{% endif %}" href="{% url 'content_manager:home_sections' %}"><span class="ico">{% icon 'home' %}</span><span class="lbl">Home page sections</span></a>
+      <a class="vx-link {% if u == 'menu_order' %}on{% endif %}" href="{% url 'content_manager:menu_order' %}"><span class="ico">{% icon 'menu' %}</span><span class="lbl">Menu order</span></a>
+      <a class="vx-link {% if u == 'appearance' %}on{% endif %}" href="{% url 'content_manager:appearance' %}"><span class="ico">{% icon 'moon' %}</span><span class="lbl">Light / dark mode</span></a>
+      <a class="vx-link {% if u == 'festivals' %}on{% endif %}" href="{% url 'content_manager:festivals' %}"><span class="ico">{% icon 'sparkles' %}</span><span class="lbl">Festival effects</span></a>
       <a class="vx-link {% if u == 'notification_settings' %}on{% endif %}" href="{% url 'content_manager:notification_settings' %}"><span class="ico">{% icon 'sliders' %}</span><span class="lbl">Notification settings</span></a>
       <a class="vx-link {% if u == 'send_notification' %}on{% endif %}" href="{% url 'content_manager:send_notification' %}"><span class="ico">{% icon 'bell' %}</span><span class="lbl">Send Notification</span></a>
       <a class="vx-link {% if u == 'privacy_admin' %}on{% endif %}" href="{% url 'content_manager:privacy_admin' %}"><span class="ico">{% icon 'lock' %}</span><span class="lbl">Privacy &amp; Consent</span></a>
       <a class="vx-link {% if u == 'translations' or u == 'translations_run' %}on{% endif %}" href="{% url 'content_manager:translations' %}"><span class="ico">{% icon 'globe' %}</span><span class="lbl">Hindi translation</span></a>
       <a class="vx-link {% if u == 'online_now' %}on{% endif %}" href="{% url 'content_manager:online_now' %}"><span class="ico">{% icon 'users' %}</span><span class="lbl">Who is online</span></a>
       <a class="vx-link {% if u == 'team_access' or u == 'team_access_save' or u == 'signout_person' %}on{% endif %}" href="{% url 'content_manager:team_access' %}"><span class="ico">{% icon 'lock' %}</span><span class="lbl">Team access</span></a>
+      <a class="vx-link {% if u == 'content_insights' %}on{% endif %}" href="{% url 'content_manager:content_insights' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Content Insights</span></a>
+      <a class="vx-link {% if u == 'acknowledgements' or u == 'acknowledgement_detail' %}on{% endif %}" href="{% url 'content_manager:acknowledgements' %}"><span class="ico">{% icon 'check' %}</span><span class="lbl">Policy Acknowledgements</span></a>
       <a class="vx-link {% if u == 'usage_report' %}on{% endif %}" href="{% url 'content_manager:usage_report' %}"><span class="ico">{% icon 'chart' %}</span><span class="lbl">Usage Reports</span></a>
       <a class="vx-link {% if u == 'security' or u == 'security_unlock' or u == 'security_signout_all' %}on{% endif %}" href="{% url 'content_manager:security' %}"><span class="ico">{% icon 'settings' %}</span><span class="lbl">Sign-in Security</span></a>{% endif %}
       <div class="vx-group">Employee portal</div>
@@ -75,5 +77,5 @@
   </div>
 </div>
 {% endwith %}
-<script src="{% vstatic 'js/vone_ui.js' %}" defer></script><script src="{% vstatic 'js/content_manager.js' %}" defer></script><script src="{% vstatic 'pwa/push.js' %}" defer></script>
+<script src="{% vstatic 'js/vone_ui.js' %}" defer></script><script src="{% vstatic 'js/vone_fx.js' %}"{% if festival %} data-effect="{{ festival.effect }}" data-name="{{ festival.name }}" data-greeting="{{ festival.greeting }}" data-count="{{ festival.count }}" data-position="{{ festival.position }}" data-density="{{ festival.intensity }}"{% endif %} defer></script><script src="{% vstatic 'js/content_manager.js' %}" defer></script><script src="{% vstatic 'pwa/push.js' %}" defer></script>
 </body></html>

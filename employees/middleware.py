@@ -21,6 +21,7 @@ class EmployeePortalAccessMiddleware:
         "/accounts/activate/",
         "/accounts/password-reset/",
         "/content-manager/",
+        "/calendar-feed/",  # personal calendar link; the view checks its own secret token
         "/presence/",      # the page ping answers 401 itself when nobody is signed in
         "/admin/",
         "/static/",
@@ -31,6 +32,7 @@ class EmployeePortalAccessMiddleware:
         "/manifest.webmanifest",
         "/service-worker.js",
         "/pwa-check/",
+        "/offline/",
         "/healthz/",
         "/favicon.ico",
         "/robots.txt",

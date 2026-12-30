@@ -1,10 +1,10 @@
 {% load vone_ui %}<article class="mcard pcard">
-  <a class="pico c{{ item.title|hue }}" {% if item.access_url %}href="{% url 'portal:open_resource' item.pk %}" target="_blank" rel="noopener noreferrer"{% endif %} aria-label="{{ item|loc:'title' }}">
+  <a class="pico c{{ item.title|hue }}" {% if item.access_url %}href="{% url 'portal:open_resource' item.pk %}"{% if item.preview_kind %} data-doc="{{ item.file.url }}" data-doc-kind="{{ item.preview_kind }}" data-doc-title="{{ item|loc:'title' }}" data-doc-count="{% url 'portal:open_resource' item.pk %}" data-doc-dl="{% url 'portal:open_resource' item.pk %}?dl=1"{% endif %}{% endif %} aria-label="{{ item|loc:'title' }}">
     {% if item.thumbnail_url %}<img src="{{ item.thumbnail_url }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% else %}{% icon item.title|policy_icon %}{% endif %}
     <span class="tag">{{ item.get_kind_display }}</span>
   </a>
   <button type="button" class="bm" data-bookmark="{{ item.pk }}" aria-pressed="{% if item.pk in shell_bookmarks %}true{% else %}false{% endif %}" aria-label="Bookmark {{ item|loc:'title' }}" title="Bookmark">{% icon 'bookmark' %}</button>
   <div class="mbody"><h3>{{ item|loc:"title" }}</h3>
     <p class="pmeta">{{ item.published_at|date:"d M Y" }}{% if item.department %} &middot; {{ item.department }}{% endif %}</p>
-    {% if item.access_url %}<div class="pbtns"><a class="pbtn" href="{% url 'portal:open_resource' item.pk %}" target="_blank" rel="noopener noreferrer">{% if item.file %}View{% else %}Open{% endif %} {% icon 'external' 'sm' %}</a>{% if item.file %}<a class="pbtn" href="{% url 'portal:open_resource' item.pk %}?dl=1" download>Download {% icon 'download' 'sm' %}</a>{% endif %}</div>{% endif %}</div>
+    {% if item.access_url %}<div class="pbtns"><a class="pbtn" href="{% url 'portal:open_resource' item.pk %}"{% if item.preview_kind %} data-doc="{{ item.file.url }}" data-doc-kind="{{ item.preview_kind }}" data-doc-title="{{ item|loc:'title' }}" data-doc-count="{% url 'portal:open_resource' item.pk %}" data-doc-dl="{% url 'portal:open_resource' item.pk %}?dl=1"{% endif %}>{% if item.file %}View{% else %}Open{% endif %} {% icon 'external' 'sm' %}</a>{% if item.file %}<a class="pbtn" href="{% url 'portal:open_resource' item.pk %}?dl=1" download>Download {% icon 'download' 'sm' %}</a>{% endif %}</div>{% endif %}</div>
 </article>

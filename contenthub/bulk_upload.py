@@ -61,6 +61,8 @@ class Spec:
     lead: str = ''
     natural_key: tuple = ()        # form fields that identify "the same item"
     title_from: str = ''           # fill `title` from this column when the sheet has no title (New Joiners)
+    where: str = ''                # plain words: which portal page the items appear on
+    portal: str = ''               # that page's address on the employee portal
 
 
 def _choices(model, name):
@@ -78,7 +80,7 @@ def _specs():
             Col('category', 'Award category', note='For example Spot Reward or Kaizen Star.', example='Spot Reward', aliases=('award', 'awardname', 'reward')),
             Col('description', 'What they did', note='Optional.', example='Closed the month-end books two days early.', aliases=('description', 'reason', 'citation', 'details')),
             Col('image', 'Photo file name', kind='file', note='Optional. The name of the picture inside the ZIP, e.g. asha.jpg.', example='asha.jpg', aliases=('photo', 'image', 'picture')),
-        ], 'Adds recognition cards to the Rewards & Recognition wall.', ('person_name', 'category', 'description')),
+        ], 'Adds recognition cards to the Rewards & Recognition wall.', ('person_name', 'category', 'description'), where='Rewards & Recognition page', portal='/recognition/'),
 
         'joiners': Spec('joiners', 'New Joiners', 'joiners', [
             Col('employee_name', 'Name', True, example='Example: Rohan Mehta', aliases=('employeename', 'fullname')),
@@ -89,11 +91,11 @@ def _specs():
             Col('summary', 'Short introduction', note='Optional.', example='Joins the Mumbai sales team.', aliases=('introduction', 'about', 'bio')),
             Col('photo', 'Photo file name', kind='file', note='Optional. Picture inside the ZIP.', example='rohan.jpg', aliases=('image', 'picture')),
             Col('introduction_document', 'Introduction document file name', kind='file', note='Optional. PDF or picture inside the ZIP.', example='rohan_profile.pdf', aliases=('document', 'profile', 'introductiondoc')),
-        ], 'Welcomes new colleagues on the New Joiners page.', ('employee_name', 'joining_date'), title_from='employee_name'),
+        ], 'Welcomes new colleagues on the New Joiners page.', ('employee_name', 'joining_date'), title_from='employee_name', where='New Joiners page', portal='/joiners/'),
 
         'announcements': Spec('announcements', 'News & Announcements', 'announcements', [
             Col('title', 'Title', True, example='Example: Office closed on Diwali', aliases=('heading', 'headline')),
-            Col('category', 'Category', kind='choice', choices=_choices(Announcement, 'category'), note='News, Announcement, Leadership Message, Circular, Recognition or Gallery. Empty = Company News.', example='Announcement', aliases=('type',)),
+            Col('category', 'Category', kind='choice', choices=[c for c in _choices(Announcement, 'category') if c[0] != 'gallery'], note='News, Announcement, Leadership Message, Circular or Recognition. Empty = Company News. (Photos for Life at Vishakha are NOT uploaded here: use the "Life at Vishakha - Photos" upload.)', example='Announcement', aliases=('type',)),
             Col('summary', 'Short summary', example='The office will be closed on 12 November.'),
             Col('body', 'Full text', note='Optional.', aliases=('text', 'content', 'message')),
             Col('priority', 'Priority', kind='choice', choices=_choices(Announcement, 'priority'), note='Normal, Important or Urgent. Empty = Normal.'),
@@ -101,20 +103,29 @@ def _specs():
             Col('event_at', 'Event date and time', kind='datetime', note='Optional, e.g. 12-Nov-2026 10:30.'),
             Col('event_location', 'Event location'),
             Col('expires_at', 'Hide after', kind='datetime', note='Optional. It disappears automatically after this date and time.', aliases=('expiry', 'expires', 'expiresat')),
-            Col('image', 'Picture file name', kind='file', note='Optional. Picture inside the ZIP. Needed for Gallery.', aliases=('photo', 'picture')),
+            Col('image', 'Picture file name', kind='file', note='Optional. Picture inside the ZIP.', aliases=('photo', 'picture')),
             Col('attachment', 'Attachment file name', kind='file', note='Optional. PDF or Office file inside the ZIP.', aliases=('document', 'file')),
-        ], 'Company news, notices and circulars.', ('title', 'category')),
+        ], 'Company news, notices and circulars.', ('title', 'category'), where='News & Announcements page', portal='/news/'),
 
         'resources': Spec('resources', 'Policies & Documents', 'resources', [
             Col('title', 'Title', True, example='Example: Leave Policy 2026', aliases=('name', 'heading')),
-            Col('kind', 'Type', True, 'choice', choices=_choices(Resource, 'kind'), note='Policy, Document, Brochure, Policy Videos, Training Content ... (the full list is in the Instructions sheet).', example='Policy', aliases=('category',)),
+            Col('kind', 'Type', True, 'choice', choices=[c for c in _choices(Resource, 'kind') if c[0] not in Resource.LIFE_VIDEO_KINDS], note='Policy, Document, Brochure, Policy Videos, Training Content ... (the full list is in the Instructions sheet). Corporate films and event videos are NOT uploaded here: use the "Life at Vishakha - Videos" upload.', example='Policy', aliases=('category',)),
             Col('department', 'Department', example='HR'),
             Col('summary', 'Short description', example='Rules for taking leave.', aliases=('description',)),
             Col('file', 'File name', kind='file', note='The PDF / Office file / video inside the ZIP. Give this OR a link.', example='leave_policy.pdf', aliases=('document', 'attachment')),
             Col('external_url', 'Link', note='A web link (YouTube, OneDrive, SharePoint ...). Give this OR a file.', aliases=('url', 'weblink', 'externallink')),
             Col('cover_image', 'Cover picture file name', kind='file', note='Optional picture inside the ZIP.', aliases=('cover', 'thumbnail')),
             Col('expires_at', 'Available until', kind='datetime', note='Optional. Hidden automatically after this date and time.', aliases=('expiry', 'expires')),
-        ], 'Policies, forms, brochures, videos and other documents.', ('title', 'kind')),
+        ], 'Policies, forms, brochures, policy videos, training and other documents.', ('title', 'kind'), where='Documents page (depends on the Type)', portal='/documents/'),
+
+        'life_videos': Spec('life_videos', 'Life at Vishakha - Videos', 'resources', [
+            Col('title', 'Title', True, example='Example: Annual Day 2026 highlights', aliases=('name', 'heading')),
+            Col('kind', 'Type', True, 'choice', choices=[c for c in _choices(Resource, 'kind') if c[0] in Resource.LIFE_VIDEO_KINDS], note='Corporate Films or Event Videos.', example='Event Videos', aliases=('category',)),
+            Col('summary', 'Short description', example='Highlights of our Annual Day.', aliases=('description',)),
+            Col('file', 'File name', kind='file', note='The video file inside the ZIP. Give this OR a link.', example='annual_day.mp4', aliases=('document', 'attachment')),
+            Col('external_url', 'Link', note='A web link (YouTube, OneDrive, SharePoint ...). Give this OR a file. Plays inside Vishakha One.', aliases=('url', 'weblink', 'externallink')),
+            Col('cover_image', 'Cover picture file name', kind='file', note='Optional picture inside the ZIP.', aliases=('cover', 'thumbnail')),
+        ], 'Corporate films and event videos for the Life at Vishakha page.', ('title', 'kind'), where='Life at Vishakha page, under Videos', portal='/life/'),
 
         'jobs': Spec('jobs', 'Job Openings', 'jobs', [
             Col('title', 'Job title', True, example='Example: Accounts Executive', aliases=('position', 'role')),
@@ -124,7 +135,7 @@ def _specs():
             Col('apply_url', 'Apply link', note='Optional web link.', aliases=('applylink', 'url')),
             Col('deadline', 'Last date to apply', kind='date', note='Optional.', example='30-Jun-2026', aliases=('lastdate', 'closingdate')),
             Col('summary', 'Short description', aliases=('description',)),
-        ], 'Internal vacancies on the Careers page.', ('title', 'department')),
+        ], 'Internal vacancies on the Careers page.', ('title', 'department'), where='Careers page', portal='/careers/'),
 
         'events': Spec('events', 'Events', 'events', [
             Col('title', 'Event name', True, example='Example: Town Hall', aliases=('title', 'name', 'event')),
@@ -137,16 +148,32 @@ def _specs():
             Col('requires_rsvp', 'Ask employees to attend or decline', kind='bool', note='Yes only if you need to know who is coming. Empty = No.', example='No', aliases=('rsvp', 'attend', 'registration')),
             Col('remind_before_minutes', 'Reminder (minutes before)', kind='int', note='0 = no reminder; 15, 30, 60, 180 or 1440. Empty = 60.', aliases=('reminder',)),
             Col('image', 'Picture file name', kind='file', note='Optional picture inside the ZIP.', aliases=('photo', 'picture')),
-        ], 'Events, meetings and activities. Attend / Decline buttons appear only where you say Yes.', ('title', 'starts_at')),
+        ], 'Events, meetings and activities. Attend / Decline buttons appear only where you say Yes.', ('title', 'starts_at'), where='Events & Activities page', portal='/events/'),
 
         'thoughts': Spec('thoughts', 'Thought of the Day', 'thoughts', [
             Col('title', 'Thought', True, example='Example: Well begun is half done.', aliases=('quote', 'thought', 'message')),
             Col('author', 'Said by', example='Aristotle'),
             Col('show_on', 'Show on (date)', True, 'date', 'The day it appears on the home page.', '01-Apr-2026', aliases=('date', 'day', 'showon')),
             Col('summary', 'Meaning / note', note='Optional.', aliases=('note', 'meaning')),
-        ], 'One thought for each day on the employee home page.', ('title', 'show_on')),
+        ], 'One thought for each day on the employee home page.', ('title', 'show_on'), where='Home page, Thought of the Day', portal='/'),
     }
 
+
+PHOTOS_WHERE = 'Life at Vishakha page, under Photos'
+
+# Where each document "Type" appears on the employee portal (shown to the content manager)
+KIND_WHERE = [
+    ('Policy, Document', 'Documents page (policies and forms)'),
+    ('Brochure, Presentations, Approved Brand Material', 'Documents page, brochures and brand material'),
+    ('Policy Videos, Training Content', 'Documents page, videos shelf (also on the home page)'),
+    ('Vishakha Insider', 'Vishakha Insider on the home page'),
+    ('Bank Benefits', 'Bank benefits on the home page'),
+    ('Employee Benefit, Benefits Guidance & FAQs', 'Benefits & Offers page'),
+    ('Canteen Menu', 'Canteen Menu page'),
+    ('Holiday Calendar', 'Holiday Calendar page'),
+    ('CSR Homepage Banner', 'CSR banner on the home page'),
+    ('Corporate Films, Event Videos', 'Life at Vishakha page, Videos (use the Life at Vishakha - Videos upload)'),
+]
 
 _SPECS = None
 
@@ -458,6 +485,80 @@ def _form_class(spec):
     return AwardForm if spec.key == 'recognition' else SECTIONS[spec.slug]['form']
 
 
+def _save_new(user, spec, model, form, mode, now):
+    """Save one validated row as draft / pending / published, with the same audit and notification as the Add screen."""
+    from .manager_views import audit, notify_approvers
+    with transaction.atomic():
+        record = form.save(commit=False)
+        if spec.key == 'recognition':
+            record.created_by = user
+            record.is_published = (mode == 'publish')
+            record.save()
+        else:
+            record.is_published = False
+            record.reviewed_by = None
+            record.reviewed_at = None
+            if mode == 'publish':
+                record.approval_status, record.is_published = 'approved', True
+                record.published_at, record.reviewed_by, record.reviewed_at = now, user, now
+            elif mode == 'submit':
+                record.approval_status, record.submitted_by, record.submitted_at = 'pending', user, now
+            else:
+                record.approval_status = 'draft'
+            record.save()
+            form.save_m2m()
+            audit(user, spec.slug, record, {'draft': 'draft_saved', 'submit': 'submitted', 'publish': 'published'}[mode], 'Added by bulk upload')
+            if mode == 'submit':
+                notify_approvers(user, spec.slug, model, record, 'pending')
+
+
+MAX_PHOTOS = 60
+PHOTO_TYPES = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
+
+
+def run_photos(user, uploads, caption='', mode='draft', check_only=False):
+    """Add each picture as a Gallery post ("Life at Vishakha"). No Excel needed. The title is the caption, or the file name."""
+    spec = specs()['announcements']
+    model = _model(spec)
+    if not can_add(user, spec):
+        raise UploadProblem('You do not have permission to add this kind of content.')
+    if mode not in ('draft', 'submit', 'publish'):
+        mode = 'draft'
+    if mode == 'publish' and not can_publish(user, spec):
+        raise UploadProblem('Only an approver can publish straight away. Choose "Save as drafts" or "Send for approval".')
+    if mode == 'submit' and can_publish(user, spec):
+        mode = 'draft'
+    uploads = [u for u in uploads if u.name]
+    if not uploads:
+        raise UploadProblem('Please choose at least one picture.')
+    if len(uploads) > MAX_PHOTOS:
+        raise UploadProblem(f'You chose {len(uploads)} pictures. Please upload at most {MAX_PHOTOS} at a time.')
+    form_class = _form_class(spec)
+    report = Report(checked_only=check_only)
+    now = timezone.now()
+    caption = _clean(caption)[:150]
+    for n, up in enumerate(uploads, start=1):
+        stem = PurePosixPath(up.name.replace('\\', '/')).stem
+        nice = re.sub(r'[_\-]+', ' ', stem).strip() or f'Photo {n}'
+        title = (f'{caption} {n}' if caption and len(uploads) > 1 else caption) or nice[:150]
+        if not up.name.lower().endswith(PHOTO_TYPES):
+            report.skipped.append((n, up.name, 'This is not a picture (use JPG, PNG, WebP or GIF).'))
+            continue
+        data = {'title': title, 'category': 'gallery', 'summary': '', 'priority': 'normal'}
+        _fill_defaults(form_class, model, data)
+        form = form_class(data, {'image': SimpleUploadedFile(up.name, up.read())})
+        if not form.is_valid():
+            report.skipped.append((n, up.name, ' '.join(dict.fromkeys(f'{e}' for errs in form.errors.values() for e in errs))))
+            continue
+        if _already_exists(spec, model, form.cleaned_data):
+            report.duplicates.append((n, title))
+            continue
+        if not check_only:
+            _save_new(user, spec, model, form, mode, now)
+        report.created.append(title)
+    return report
+
+
 def run(user, spec, filename, sheet_bytes, zip_file=None, mode='draft', check_only=False):
     """Read the sheet and add (or, for check_only, just check) its rows. Returns a Report."""
     from .manager_views import SECTIONS, audit, is_policy_editor, notify_approvers
@@ -476,7 +577,7 @@ def run(user, spec, filename, sheet_bytes, zip_file=None, mode='draft', check_on
     files = Files(zip_file)
     form_class = _form_class(spec)
     report = Report(checked_only=check_only)
-    policy_only = spec.key == 'resources' and is_policy_editor(user)
+    policy_only = spec.slug == 'resources' and is_policy_editor(user)
     now = timezone.now()
 
     body = []
@@ -517,28 +618,7 @@ def run(user, spec, filename, sheet_bytes, zip_file=None, mode='draft', check_on
             if check_only:
                 report.created.append(label)
                 continue
-            with transaction.atomic():
-                record = form.save(commit=False)
-                if spec.key == 'recognition':
-                    record.created_by = user
-                    record.is_published = (mode == 'publish')
-                    record.save()
-                else:
-                    record.is_published = False
-                    record.reviewed_by = None
-                    record.reviewed_at = None
-                    if mode == 'publish':
-                        record.approval_status, record.is_published = 'approved', True
-                        record.published_at, record.reviewed_by, record.reviewed_at = now, user, now
-                    elif mode == 'submit':
-                        record.approval_status, record.submitted_by, record.submitted_at = 'pending', user, now
-                    else:
-                        record.approval_status = 'draft'
-                    record.save()
-                    form.save_m2m()
-                    audit(user, spec.slug, record, {'draft': 'draft_saved', 'submit': 'submitted', 'publish': 'published'}[mode], 'Added by bulk upload')
-                    if mode == 'submit':
-                        notify_approvers(user, spec.slug, model, record, 'pending')
+            _save_new(user, spec, model, form, mode, now)
             report.created.append(label)
         else:
             for field_name, errs in form.errors.items():

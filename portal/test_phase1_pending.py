@@ -60,7 +60,7 @@ class OpenTracking(TestCase):
         self.assertEqual(Client().get(reverse('portal:open_resource', args=[self.doc.pk])).status_code, 302)
 
     def test_cards_link_through_the_counter(self):
-        self.assertContains(self.c.get('/policies/'), f'/open/{self.doc.pk}/')
+        self.assertContains(self.c.get('/documents/?category=policy'), f'/open/{self.doc.pk}/')
 
     def test_report_names_the_document(self):
         adm = person('93200002', superuser=True); a = Client(); a.force_login(adm)

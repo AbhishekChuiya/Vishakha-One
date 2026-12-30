@@ -10,6 +10,7 @@ urlpatterns = [
 
     # PWA and readiness endpoints
     path("pwa-check/", pwa_views.readiness, name="pwa_readiness"),
+    path("offline/", pwa_views.offline, name="pwa_offline"),
     path(
         "manifest.webmanifest",
         pwa_views.manifest,

@@ -44,7 +44,7 @@ class PortalUiTests(TestCase):
     def setUp(self):
         self.client.force_login(self.user)
 
-    PAGES = ["/", "/apps/", "/news/", "/policies/", "/documents/", "/careers/", "/joiners/", "/services/", "/help/",
+    PAGES = ["/", "/apps/", "/news/", "/documents/", "/life/", "/careers/", "/joiners/", "/help/",
              "/profile/", "/notifications/", "/canteen-menu/", "/search/", "/search/?q=travl"]
 
     def test_every_employee_page_renders(self):
@@ -62,8 +62,8 @@ class PortalUiTests(TestCase):
         html = self.client.get("/").content.decode()
         # Dedicated, always-visible menu: the items that used to hide in the profile menu are in the sidebar.
         sidebar = html[html.index('class="vx-side"'):html.index('</aside>')]
-        for label in ("Home", "My Apps", "News &amp; Announcements", "Policies", "Documents", "Careers", "New Joiners",
-                      "Canteen Menu", "Employee Services", "Help"):
+        for label in ("Home", "My Apps", "News &amp; Announcements", "Life at Vishakha", "Documents", "Careers", "New Joiners",
+                      "Canteen Menu", "Help"):
             self.assertIn(label, sidebar)
         # One search box, plus the Quick find jump list and the helpful-links bar the business asked for.
         self.assertEqual(html.count('id="vx-q"'), 1)
@@ -128,9 +128,9 @@ class PortalUiTests(TestCase):
 
     def test_library_pages_show_cards_and_filters(self):
         self.assertContains(self.client.get("/news/"), "UI Test News")
-        self.assertContains(self.client.get("/policies/"), "UI Test Policy")
-        self.assertContains(self.client.get("/documents/?category=video"), "UI Test Video")
-        self.assertNotContains(self.client.get("/documents/?category=video"), "UI Test Policy")
+        self.assertContains(self.client.get("/documents/?category=policy"), "UI Test Policy")
+        self.assertContains(self.client.get("/documents/?category=videos"), "UI Test Video")
+        self.assertNotContains(self.client.get("/documents/?category=videos"), "UI Test Policy")
         self.assertContains(self.client.get("/careers/"), "UI Test Engineer")
         self.assertContains(self.client.get("/joiners/?q=quraishi"), "Zara Quraishi")
         self.assertNotContains(self.client.get("/joiners/?q=nobody-here"), "Zara Quraishi")

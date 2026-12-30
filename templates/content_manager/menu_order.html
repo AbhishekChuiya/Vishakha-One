@@ -1,0 +1,14 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
+  <h1>Menu order</h1><p>Choose what appears first in the left-hand menus. Use the arrows to move an item up or down. Changes show for everyone within a minute.</p></div></div>
+
+<section class="cm-card mo-card"><h2>Employee portal menu <small class="cm-muted">&mdash; the home page sections follow this order too</small></h2><p class="cm-muted">Items move inside their own heading.</p>
+  {% for g in employee_groups %}<div class="mo-grp">{{ g.name }}</div><ol class="mo-list">{% for it in g.items %}<li class="mo-row"><span class="mo-n">{{ forloop.counter }}</span><b>{{ it.label }}</b>
+    <form method="post">{% csrf_token %}<input type="hidden" name="menu" value="employee"><input type="hidden" name="key" value="{{ it.key }}"><button class="cm-btn cm-btn-secondary" name="dir" value="up" type="submit" {% if forloop.first %}disabled{% endif %} aria-label="Move {{ it.label }} up">&uarr; Up</button> <button class="cm-btn cm-btn-secondary" name="dir" value="down" type="submit" {% if forloop.last %}disabled{% endif %} aria-label="Move {{ it.label }} down">&darr; Down</button></form></li>{% endfor %}</ol>{% endfor %}
+  <form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="menu" value="employee"><button class="cm-btn cm-btn-secondary" name="dir" value="reset" type="submit" data-confirm="Put the employee menu back in its standard order?">Back to standard order</button></form></section>
+
+<section class="cm-card mo-card"><h2>Content Manager menu</h2><p class="cm-muted">Items move inside their own heading.</p>
+  {% for g in cm_groups %}<div class="mo-grp">{{ g.name }}</div><ol class="mo-list">{% for it in g.items %}<li class="mo-row"><span class="mo-n">{{ forloop.counter }}</span><b>{{ it.label }}</b>
+    <form method="post">{% csrf_token %}<input type="hidden" name="menu" value="cm"><input type="hidden" name="key" value="{{ it.key }}"><button class="cm-btn cm-btn-secondary" name="dir" value="up" type="submit" {% if forloop.first %}disabled{% endif %} aria-label="Move {{ it.label }} up">&uarr; Up</button> <button class="cm-btn cm-btn-secondary" name="dir" value="down" type="submit" {% if forloop.last %}disabled{% endif %} aria-label="Move {{ it.label }} down">&darr; Down</button></form></li>{% endfor %}</ol>{% endfor %}
+  <form method="post" style="margin-top:12px">{% csrf_token %}<input type="hidden" name="menu" value="cm"><button class="cm-btn cm-btn-secondary" name="dir" value="reset" type="submit" data-confirm="Put the Content Manager menu back in its standard order?">Back to standard order</button></form></section>
+{% endblock %}

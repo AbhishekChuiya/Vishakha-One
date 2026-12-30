@@ -4,6 +4,7 @@ from django.views.decorators.cache import never_cache
 from . import manager_views as views
 from . import announcement_overview
 from . import bulk
+from . import insights
 from . import bulk_upload_views
 from . import feedback_admin
 from . import canteen_views
@@ -39,6 +40,10 @@ urlpatterns = [
     path('archive/', archive_admin.archive, name='archive_page'),
     path('archive/bulk/', bulk.archive_bulk, name='archive_bulk'),
     path('reports/', admin_tools.usage_report, name='usage_report'),
+    path('acknowledgements/', insights.acknowledgements, name='acknowledgements'),
+    path('acknowledgements/<int:pk>/', insights.acknowledgement_detail, name='acknowledgement_detail'),
+    path('content-insights/', insights.content_insights, name='content_insights'),
+    path('content-insights/<str:ref>/', insights.content_insights_who, name='content_insights_who'),
     path('feedback/', feedback_admin.feedback_list, name='feedback'),
     path('feedback/<int:pk>/screenshot/', feedback_admin.feedback_image, name='feedback_image'),
     path('feedback/<int:pk>/update/', feedback_admin.feedback_update, name='feedback_update'),
@@ -67,6 +72,10 @@ urlpatterns = [
     path('activities/<int:pk>/results/', activity_results.results, name='activity_results'),
     path('events/<int:pk>/participants/', event_participants.participants, name='event_participants'),
     path('applications/', site_settings.applications, name='applications'),
+    path('menu-order/', admin_tools.menu_order, name='menu_order'),
+    path('festivals/', admin_tools.festivals, name='festivals'),
+    path('appearance/', admin_tools.appearance, name='appearance'),
+    path('home-sections/', admin_tools.home_sections, name='home_sections'),
     path('helpful-links/', site_settings.helpful_links, name='helpful_links'),
     path('announcement-overview/', announcement_overview.announcement_overview, name='announcement_overview'),
     path('notifications/', views.notification_center, name='notification_center'),

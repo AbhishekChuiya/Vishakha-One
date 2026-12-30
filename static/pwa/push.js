@@ -1,4 +1,4 @@
-/* Vishakha One - browser notifications. Asks politely, only after sign-in, and never repeats a refusal for a week. */
+/* Vishakha One - browser notifications. Asks politely, only after sign-in, and asks again after a day if you choose Not now. */
 (function () {
   "use strict";
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
@@ -64,10 +64,10 @@
 
   // ---- the polite prompt ----
   function showPrompt() {
-    var host = document.querySelector("main"); if (!host || document.querySelector(".push-prompt")) return;
+    if (!document.getElementById("vone-cards-css")) { var l = document.createElement("link"); l.id = "vone-cards-css"; l.rel = "stylesheet"; l.href = "/static/pwa/cards.css"; document.head.appendChild(l); } var host = document.getElementById("vone-cards"); if (!host) { host = document.createElement("div"); host.id = "vone-cards"; host.setAttribute("aria-live", "polite"); document.body.appendChild(host); } if (document.querySelector(".push-prompt")) return;
     var box = document.createElement("div"); box.className = "push-prompt"; box.setAttribute("role", "region"); box.setAttribute("aria-label", "Notifications");
     box.innerHTML = '<span class="pp-ico" aria-hidden="true">&#128276;</span><div class="pp-text"><b>Get notified on this device</b><span>Allow notifications to hear about approvals, company notices and updates, even when this tab is closed.</span></div><div class="pp-acts"><button type="button" class="pp-yes">Turn on</button><button type="button" class="pp-no">Not now</button></div>';
-    host.insertBefore(box, host.firstChild);
+    host.appendChild(box);
     box.querySelector(".pp-no").addEventListener("click", function () { try { localStorage.setItem(DISMISS, String(Date.now())); } catch (e) {} box.remove(); });
     box.querySelector(".pp-yes").addEventListener("click", function () {
       enable().then(function () { box.remove(); toast("Notifications are on."); refreshToggles(); })
@@ -128,7 +128,7 @@
       if (Notification.permission === "granted") { subscribe().catch(function () {}); return; }          // keep the server copy fresh
       if (Notification.permission !== "default") return;
       var last = 0; try { last = parseInt(localStorage.getItem(DISMISS) || "0", 10); } catch (e) {}
-      if (Date.now() - last > 7 * DAY) setTimeout(showPrompt, 2500);
+      if (Date.now() - last > DAY) setTimeout(showPrompt, 3000);
     });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();

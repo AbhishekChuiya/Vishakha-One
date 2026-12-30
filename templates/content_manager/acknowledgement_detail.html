@@ -1,0 +1,9 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:acknowledgements' %}">&larr; All acknowledgements</a>
+  <h1>{{ r.title }}</h1><p>Version {{ r.version|default:"(none)" }} &middot; {{ done }} read &middot; {{ pending_total }} not yet read.</p></div>
+  <a class="cm-btn cm-btn-secondary" href="?export=csv">Download list (CSV)</a></div>
+<div class="cm-table-wrap"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Email</th></tr></thead><tbody>
+{% for p in pending %}<tr><td data-label="Employee ID">{{ p.id }}</td><td data-label="Name">{{ p.name }}</td><td data-label="Email">{{ p.email }}</td></tr>
+{% empty %}<tr><td colspan="3" class="cm-empty">Everyone has read this version.</td></tr>{% endfor %}
+</tbody></table></div>{% if pending_total > 500 %}<p class="cm-muted">Showing the first 500. Download the CSV for the full list.</p>{% endif %}
+{% endblock %}

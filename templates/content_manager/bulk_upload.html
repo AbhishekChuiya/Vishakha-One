@@ -1,46 +1,70 @@
 {% extends 'content_manager/base.html' %}{% block content %}
 <div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">← Overview</a>
-  <h1>Bulk upload</h1><p>Add many items at once from an Excel or CSV file instead of typing them one by one. Birthdays and the canteen menu have their own upload pages.</p></div></div>
+  <h1>Bulk upload</h1><p>Add many items in one go. Pick what you are adding, upload, and review the result. {% if perms.contenthub.view_birthday %}<a href="{% url 'content_manager:birthdays' %}">Birthdays</a>{% else %}Birthdays{% endif %} and the {% if perms.contenthub.manage_canteen_menu %}<a href="{% url 'content_manager:canteen_menu' %}">canteen menu</a>{% else %}canteen menu{% endif %} have their own upload pages.</p></div></div>
 
-<nav class="bu-tabs" aria-label="What do you want to upload?">{% for o in options %}<a class="bu-tab{% if o.key == chosen.key %} on{% endif %}" href="?type={{ o.key }}"{% if o.key == chosen.key %} aria-current="page"{% endif %}>{{ o.label }}</a>{% endfor %}</nav>
+<div class="bu-pick" role="tablist" aria-label="What do you want to upload?">
+  {% if photos_ok %}<a class="bu-opt{% if is_photos %} on{% endif %}" href="?type=photos"><b>&#128247; Life at Vishakha - Photos</b><small>Pick pictures directly. No Excel needed.</small><em class="bu-where">Appears on: Life at Vishakha &rarr; Photos</em></a>{% endif %}
+  {% for o in options %}<a class="bu-opt{% if not is_photos and o.key == chosen.key %} on{% endif %}" href="?type={{ o.key }}"><b>{{ o.label }}</b><small>From an Excel / CSV sheet</small>{% if o.where %}<em class="bu-where">Appears on: {{ o.where }}</em>{% endif %}</a>{% endfor %}
+</div>
 
-<section class="cm-card bu-card" aria-labelledby="bu-h">
-  <h2 id="bu-h">{{ chosen.label }}</h2>
-  <p class="cm-muted">{{ chosen.lead }}</p>
-  <ol class="bu-steps">
-    <li><b>Download the sample file</b> and fill it in, one item per row. Up to {{ max_rows }} rows at a time.
-      <span class="bu-dl"><a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:bulk_upload_sample' chosen.key %}">&#11015; Sample (Excel)</a> <a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:bulk_upload_sample' chosen.key %}?format=csv">Sample (CSV)</a></span></li>
-    {% if has_files %}<li><b>Pictures or documents?</b> Put them all in one <b>.zip</b> file and write each file's name in the sheet (for example <code>asha.jpg</code>).</li>{% endif %}
-    <li><b>Upload</b> the sheet{% if has_files %} (and the ZIP){% endif %} below. Tip: tick &ldquo;Check only&rdquo; first to see problems without saving anything.</li>
-  </ol>
-  <details class="bu-cols"><summary>What goes in each column?</summary>
-    <div class="cm-table-wrap"><table><thead><tr><th>Column</th><th>Needed?</th><th>Notes</th></tr></thead><tbody>
-    {% for c in columns %}<tr><td data-label="Column"><strong>{{ c.header }}</strong></td><td data-label="Needed?">{% if c.required %}Yes{% else %}Optional{% endif %}</td><td data-label="Notes">{{ c.note|default:"Free text." }}{% if c.choices %} <small>Allowed: {% for v, label in c.choices %}{{ label }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}</td></tr>{% endfor %}
-    </tbody></table></div></details>
+<div class="bu-dest"><b>These items will appear on:</b> {{ where }}{% if portal %} &nbsp;<a href="{{ portal }}" target="_blank" rel="noopener">Open that page &#8599;</a>{% endif %}</div>
 
-  <form method="post" enctype="multipart/form-data" class="bu-form">{% csrf_token %}<input type="hidden" name="type" value="{{ chosen.key }}">
-    <label class="bu-field"><span>Sheet (.xlsx or .csv)</span><input type="file" name="file" accept=".xlsx,.csv" required></label>
-    {% if has_files %}<label class="bu-field"><span>ZIP of pictures / documents <small>(optional)</small></span><input type="file" name="files_zip" accept=".zip"></label>{% endif %}
-    <fieldset class="bu-mode"><legend>What should happen to the uploaded items?</legend>
+{% if problem %}<div class="cm-alert cm-alert-error" role="alert"><b>Could not upload.</b> {{ problem }}</div>{% endif %}
+
+<form method="post" enctype="multipart/form-data" class="bu-flow">{% csrf_token %}
+  <input type="hidden" name="type" value="{% if is_photos %}photos{% else %}{{ chosen.key }}{% endif %}">
+
+  {% if is_photos %}
+  <section class="cm-card bu-step"><span class="bu-n">1</span><div class="bu-body">
+    <h2>Choose your pictures</h2><p class="cm-muted">They appear under <b>Life at Vishakha</b> on the home page. JPG, PNG or WebP, up to 10 MB each, at most {{ max_photos }} at a time. Best size: <b>1600 &times; 1200 px</b> (landscape, 4:3).</p>
+    <label class="bu-drop" data-drop><input type="file" name="photos" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" multiple required>
+      <span class="bu-drop-t"><b>Click to choose pictures</b> or drag them here</span><span class="bu-drop-n" data-drop-names></span></label>
+    <label class="bu-field"><span>Caption for all pictures <small>(optional)</small></span><input type="text" name="caption" maxlength="140" placeholder="e.g. Annual Day 2026 (the file name is used when empty)"></label>
+  </div></section>
+  {% else %}
+  <section class="cm-card bu-step"><span class="bu-n">1</span><div class="bu-body">
+    <h2>Download the sample sheet</h2><p class="cm-muted">{{ chosen.lead }} Fill it in, one item per row, up to {{ max_rows }} rows.</p>
+    <div class="bu-dl"><a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:bulk_upload_sample' chosen.key %}">&#11015; Sample (Excel)</a> <a class="cm-btn cm-btn-secondary" href="{% url 'content_manager:bulk_upload_sample' chosen.key %}?format=csv">Sample (CSV)</a></div>
+    <details class="bu-cols"><summary>What goes in each column?</summary>
+      <div class="cm-table-wrap"><table><thead><tr><th>Column</th><th>Needed?</th><th>Notes</th></tr></thead><tbody>
+      {% for c in columns %}<tr><td data-label="Column"><strong>{{ c.header }}</strong></td><td data-label="Needed?">{% if c.required %}Yes{% else %}Optional{% endif %}</td><td data-label="Notes">{{ c.note|default:"Free text." }}{% if c.choices %} <small>Allowed: {% for v, label in c.choices %}{{ label }}{% if not forloop.last %}, {% endif %}{% endfor %}</small>{% endif %}</td></tr>{% endfor %}
+      </tbody></table></div></details>
+    {% if chosen.key == 'resources' %}<details class="bu-cols" open><summary>Which Type appears where?</summary>
+      <div class="cm-table-wrap"><table><thead><tr><th>Type</th><th>Appears on</th></tr></thead><tbody>
+      {% for k, w in kind_where %}<tr><td data-label="Type"><strong>{{ k }}</strong></td><td data-label="Appears on">{{ w }}</td></tr>{% endfor %}
+      </tbody></table></div></details>{% endif %}
+  </div></section>
+  <section class="cm-card bu-step"><span class="bu-n">2</span><div class="bu-body">
+    <h2>Upload the filled sheet</h2>
+    <label class="bu-drop" data-drop><input type="file" name="file" accept=".xlsx,.csv" required><span class="bu-drop-t"><b>Click to choose the sheet</b> (.xlsx or .csv) or drag it here</span><span class="bu-drop-n" data-drop-names></span></label>
+    {% if has_files %}<label class="bu-drop slim" data-drop><input type="file" name="files_zip" accept=".zip"><span class="bu-drop-t"><b>Pictures or documents?</b> Put them in one .zip and add it here <small>(optional)</small></span><span class="bu-drop-n" data-drop-names></span></label>
+    <p class="cm-muted">Write each file&rsquo;s name in the sheet (for example <code>asha.jpg</code>).</p>{% endif %}
+  </div></section>
+  {% endif %}
+
+  <section class="cm-card bu-step"><span class="bu-n">{% if is_photos %}2{% else %}3{% endif %}</span><div class="bu-body">
+    <h2>What should happen to them?</h2>
+    <div class="bu-modes">
       {% if chosen.key == 'recognition' %}
-        <label><input type="radio" name="mode" value="draft" {% if mode != 'publish' %}checked{% endif %}> <b>Keep hidden</b> &mdash; employees cannot see them until you show them</label>
-        {% if can_publish %}<label><input type="radio" name="mode" value="publish" {% if mode == 'publish' %}checked{% endif %}> <b>Show on the wall now</b></label>{% endif %}
+        <label class="bu-mode-opt"><input type="radio" name="mode" value="draft" {% if mode != 'publish' %}checked{% endif %}><span><b>Keep hidden</b><small>Employees cannot see them until you show them</small></span></label>
+        {% if can_publish %}<label class="bu-mode-opt"><input type="radio" name="mode" value="publish" {% if mode == 'publish' %}checked{% endif %}><span><b>Show on the wall now</b><small>Visible immediately</small></span></label>{% endif %}
       {% else %}
-        <label><input type="radio" name="mode" value="draft" {% if mode != 'submit' and mode != 'publish' %}checked{% endif %}> <b>Save as drafts</b> &mdash; review them in the list, then publish</label>
-        {% if not can_publish %}<label><input type="radio" name="mode" value="submit" {% if mode == 'submit' %}checked{% endif %}> <b>Send for approval</b> &mdash; approvers are notified</label>{% endif %}
-        {% if can_publish %}<label><input type="radio" name="mode" value="publish" {% if mode == 'publish' %}checked{% endif %}> <b>Publish now</b> &mdash; visible to employees immediately{% if chosen.key == 'announcements' %} (max 10 at once; each sends a pop-up){% endif %}</label>{% endif %}
-      {% endif %}</fieldset>
-    <label class="cm-check"><input type="checkbox" name="check_only"> Check only &mdash; do not save anything</label>
-    <button class="cm-btn cm-btn-primary" type="submit">&#11014; Upload</button>
-  </form>
-</section>
+        <label class="bu-mode-opt"><input type="radio" name="mode" value="draft" {% if mode != 'submit' and mode != 'publish' %}checked{% endif %}><span><b>Save as drafts</b><small>Review them in the list, then publish</small></span></label>
+        {% if not can_publish %}<label class="bu-mode-opt"><input type="radio" name="mode" value="submit" {% if mode == 'submit' %}checked{% endif %}><span><b>Send for approval</b><small>Approvers are notified</small></span></label>{% endif %}
+        {% if can_publish %}<label class="bu-mode-opt"><input type="radio" name="mode" value="publish" {% if mode == 'publish' %}checked{% endif %}><span><b>Publish now</b><small>Visible to employees immediately{% if chosen.key == 'announcements' and not is_photos %} (max 10 at once; each sends a pop-up){% endif %}</small></span></label>{% endif %}
+      {% endif %}</div>
+    <div class="bu-go"><button class="cm-btn cm-btn-primary" type="submit">&#11014; Upload</button>
+      <button class="cm-btn cm-btn-secondary" type="submit" name="check_only" value="1">Check first (saves nothing)</button></div>
+  </div></section>
+</form>
 
-{% if problem %}<div class="cm-alert cm-alert-error" role="alert"><b>Could not use the file.</b> {{ problem }}</div>{% endif %}
 {% if report %}<section class="cm-card bu-result" aria-live="polite">
   <h2>{% if report.checked_only %}Check result (nothing was saved){% else %}Upload result{% endif %}</h2>
   <p class="bu-sum"><span class="bu-ok">{{ n_created }} {% if report.checked_only %}ready to add{% else %}added{% endif %}</span>{% if n_duplicates %} &middot; <span>{{ n_duplicates }} already in the portal</span>{% endif %}{% if n_skipped %} &middot; <span class="bu-bad">{{ n_skipped }} need fixing</span>{% endif %}</p>
-  {% if n_skipped %}<div class="cm-table-wrap"><table><thead><tr><th>Row</th><th>Item</th><th>Problem</th></tr></thead><tbody>{% for n, label, why in report.skipped %}<tr><td data-label="Row">{{ n }}</td><td data-label="Item">{{ label }}</td><td data-label="Problem">{{ why }}</td></tr>{% endfor %}</tbody></table></div><p class="cm-muted">Fix those rows in your sheet and upload it again. Rows already added are skipped, so nothing is duplicated.</p>{% endif %}
-  {% if n_duplicates %}<details><summary>Already in the portal ({{ n_duplicates }})</summary><ul>{% for n, label in report.duplicates %}<li>Row {{ n }}: {{ label }}</li>{% endfor %}</ul></details>{% endif %}
-  {% if n_created and not report.checked_only %}<p><a class="cm-btn cm-btn-secondary" href="{% if chosen.key == 'recognition' %}{% url 'content_manager:recognition_admin' %}{% else %}{% url 'content_manager:list' chosen.slug %}{% endif %}">Open {{ chosen.label }}</a></p>{% endif %}
+  {% if n_skipped %}<div class="cm-table-wrap"><table><thead><tr><th>{% if is_photos %}#{% else %}Row{% endif %}</th><th>Item</th><th>Problem</th></tr></thead><tbody>{% for n, label, why in report.skipped %}<tr><td data-label="Row">{{ n }}</td><td data-label="Item">{{ label }}</td><td data-label="Problem">{{ why }}</td></tr>{% endfor %}</tbody></table></div><p class="cm-muted">Fix those and upload them again. Items already added are skipped automatically, so nothing is added twice.</p>{% endif %}
+  {% if n_duplicates %}<details><summary>Already in the portal ({{ n_duplicates }})</summary><ul>{% for n, label in report.duplicates %}<li>{{ label }}</li>{% endfor %}</ul></details>{% endif %}
+  {% if n_created and not report.checked_only %}<p><a class="cm-btn cm-btn-primary" href="{% if chosen.key == 'recognition' %}{% url 'content_manager:recognition_admin' %}{% elif is_photos %}{% url 'content_manager:list' 'announcements' %}?area=life{% else %}{% url 'content_manager:list' chosen.slug %}{{ review_query }}{% endif %}">Review {% if is_photos %}the photos{% else %}{{ chosen.label }}{% endif %} in the Content Manager</a>
+    {% if portal %}<a class="cm-btn cm-btn-secondary" href="{{ portal }}" target="_blank" rel="noopener">See it on the portal &#8599;</a>{% endif %}</p>
+  <p class="cm-muted">Where it appears: <b>{{ where }}</b>. {% if mode == 'publish' %}It is visible to employees now.{% elif mode == 'submit' %}It was sent for approval, so employees see it after it is approved.{% else %}It was saved as a draft, so employees will not see it until you publish it.{% endif %}</p>{% endif %}
 </section>{% endif %}
 {% endblock %}

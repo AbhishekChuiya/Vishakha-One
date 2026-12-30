@@ -61,6 +61,14 @@ def applications(request):
         app = CompanyApplication.objects.filter(pk=request.POST.get("app_id") or 0).first()
         if app is None:
             messages.error(request, "Application not found.")
+        elif action == "delete":
+            if not _can(request.user, "portal.delete_companyapplication"):
+                raise PermissionDenied("You do not have permission to delete applications.")
+            name = app.name
+            if app.logo:
+                app.logo.delete(save=False)
+            app.delete()
+            messages.success(request, f"Deleted {name}.")
         elif action == "remove_logo":
             if app.logo:
                 app.logo.delete(save=False)
@@ -84,7 +92,8 @@ def applications(request):
         apps = apps.filter(name__icontains=q)
     return render(request, "content_manager/applications.html", {
         **manager_context(request), "apps": apps, "query": q,
-        "can_add": _can(request.user, "portal.add_companyapplication")})
+        "can_add": _can(request.user, "portal.add_companyapplication"),
+        "can_delete": _can(request.user, "portal.delete_companyapplication")})
 
 
 @never_cache

@@ -1,0 +1,9 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:content_insights' %}?days={{ days }}">&larr; Content insights</a>
+  <h1>{{ obj.title }}</h1><p>{{ people|length }} {{ people|length|pluralize:"person,people" }} opened this in the last {{ days }} days.</p></div>
+  <a class="cm-btn cm-btn-secondary" href="?days={{ days }}&export=csv">Download list (CSV)</a></div>
+<div class="cm-table-wrap"><table><thead><tr><th>Employee ID</th><th>Name</th><th>Times opened</th><th>Last opened</th></tr></thead><tbody>
+{% for p in people %}<tr><td data-label="Employee ID">{{ p.id }}</td><td data-label="Name">{{ p.name }}</td><td data-label="Times">{{ p.n }}</td><td data-label="Last opened">{{ p.last|date:'d M Y, h:i A' }}</td></tr>
+{% empty %}<tr><td colspan="4" class="cm-empty">Nobody has opened this in this period.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

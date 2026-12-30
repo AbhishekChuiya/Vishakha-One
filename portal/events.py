@@ -35,3 +35,26 @@ def upcoming(days=60, limit=None, user=None, per_event=12):
             i['going'] = counts.get(k, 0)
             i['my_status'] = mine.get(k, '')
     return items
+
+
+def between(start, end, user=None):
+    """Every occurrence of every visible event from `start` to `end` (aware datetimes), oldest first. Past days are included."""
+    items = []
+    for ev in Event.objects.visible():
+        for s in ev.occurrences(start=start, end=end, limit=400):
+            items.append({'event': ev, 'start': s, 'date': s.date(), 'key': f'{ev.pk}:{s.date().isoformat()}', 'my_status': '', 'going': 0})
+    items.sort(key=lambda i: (i['start'], i['event'].pk))
+    if items:
+        ids = {i['event'].pk for i in items}
+        counts = {(r['event_id'], r['occurrence']): r['n'] for r in
+                  EventRSVP.objects.filter(event_id__in=ids, status='going').values('event_id', 'occurrence').annotate(n=Count('id'))}
+        mine = {}
+        if user is not None and user.is_authenticated:
+            mine = {(r.event_id, r.occurrence): r.status for r in EventRSVP.objects.filter(user=user, event_id__in=ids)}
+        today = timezone.localdate()
+        for i in items:
+            k = (i['event'].pk, i['date'])
+            i['going'] = counts.get(k, 0)
+            i['my_status'] = mine.get(k, '')
+            i['past'] = i['date'] < today
+    return items

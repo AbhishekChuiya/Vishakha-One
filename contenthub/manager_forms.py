@@ -9,6 +9,17 @@ MAX_VIDEO_UPLOAD = 100 * 1024 * 1024
 ALLOWED_EXTENSIONS = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.png', '.jpg', '.jpeg', '.webp'}
 
 
+class EmbedURLField(forms.URLField):
+    """A link box that also accepts pasted embed code: <iframe src="https://...">...</iframe> becomes just the address."""
+    def to_python(self, value):
+        import html, re
+        v = (value or '').strip()
+        if '<' in v:
+            m = re.search(r'src\s*=\s*["\']([^"\']+)["\']', v, re.I)
+            v = html.unescape(m.group(1)).strip() if m else v
+        return super().to_python(v)
+
+
 class FriendlyForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -63,6 +74,8 @@ class FriendlyForm(forms.ModelForm):
             self.fields['published_at'].help_text = 'Only needed if you click Schedule. Publish now uses the current time.'
         for key in ('image', 'photo', 'file', 'cover_image', 'attachment'):
             if key in self.fields:
+                if key in ('image', 'photo'):
+                    self.fields[key].widget.attrs['accept'] = 'image/png,image/jpeg,image/webp,image/gif,.webp'
                 self.fields[key].widget.attrs['data-upload-preview'] = '1'
                 self.fields[key].help_text = 'Maximum 10 MB. Images: JPG/PNG/WebP. Documents: PDF, Word, Excel or PowerPoint.'
         self._attachment_hint()
@@ -96,7 +109,7 @@ class FriendlyForm(forms.ModelForm):
 class AnnouncementForm(FriendlyForm):
     def clean(self):
         data = super().clean()
-        if data.get('category') == 'gallery' and not (data.get('image') or getattr(self.instance, 'image', None)):
+        if (data.get('category') or self.instance.category) == 'gallery' and not (data.get('image') or getattr(self.instance, 'image', None)):
             self.add_error('image', 'Please upload a photograph for a gallery entry.')
         expiry = data.get('expires_at')
         published = data.get('published_at')
@@ -106,13 +119,13 @@ class AnnouncementForm(FriendlyForm):
 
     class Meta:
         model = Announcement
-        fields = ('title', 'category', 'summary', 'body', 'image', 'attachment', 'event_at', 'event_location', 'priority', 'is_pinned', 'expires_at', 'title_hi', 'summary_hi', 'body_hi', 'is_published', 'published_at', 'display_order')
+        fields = ('title', 'category', 'album', 'summary', 'body', 'image', 'attachment', 'event_at', 'event_location', 'priority', 'is_pinned', 'expires_at', 'title_hi', 'summary_hi', 'body_hi', 'is_published', 'published_at', 'display_order')
 
 
 class ResourceForm(FriendlyForm):
     class Meta:
         model = Resource
-        fields = ('title', 'kind', 'department', 'summary', 'cover_image', 'file', 'external_url', 'expires_at', 'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
+        fields = ('title', 'kind', 'department', 'summary', 'version', 'version_note', 'requires_ack', 'cover_image', 'file', 'external_url', 'expires_at', 'title_hi', 'summary_hi', 'is_published', 'published_at', 'display_order')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -120,7 +133,8 @@ class ResourceForm(FriendlyForm):
             self.fields['file'].widget.attrs['accept'] = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.mp4,.webm'
             self.fields['file'].help_text = 'Upload PDF, Office document or image (max 10 MB); videos: MP4/WebM (max 100 MB).'
         if 'external_url' in self.fields:
-            self.fields['external_url'].help_text = 'For videos: paste the YouTube, OneDrive, SharePoint or other link. Employees click the thumbnail to open it in a new tab.'
+            self.fields['external_url'] = EmbedURLField(required=False, max_length=900, label=self.fields['external_url'].label,
+                help_text='For videos: paste the link, or the whole embed code (the <iframe ...> text from SharePoint / Stream / YouTube / Vimeo). It then plays right here in the portal, and the video stays on its own site, not on this server. A plain SharePoint share link opens in a new tab, so use "Embed" there.')
         if 'cover_image' in self.fields:
             self.fields['cover_image'].widget.attrs['accept'] = '.png,.jpg,.jpeg,.webp'
             self.fields['cover_image'].help_text = 'Thumbnail shown on the card: PNG, JPG, JPEG or WebP (max 10 MB). For YouTube links it is picked up automatically; for OneDrive, SharePoint and other links, upload one.'

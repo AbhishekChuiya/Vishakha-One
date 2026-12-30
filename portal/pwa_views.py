@@ -16,6 +16,12 @@ def manifest(request):
         "display": "standalone",
         "background_color": "#ffffff",
         "theme_color": "#10263f",
+        "shortcuts": [
+            {"name": "My Apps", "url": "/apps/", "icons": [{"src": static("pwa/icon-192.png"), "sizes": "192x192"}]},
+            {"name": "News", "url": "/news/", "icons": [{"src": static("pwa/icon-192.png"), "sizes": "192x192"}]},
+            {"name": "Canteen Menu", "url": "/canteen-menu/", "icons": [{"src": static("pwa/icon-192.png"), "sizes": "192x192"}]},
+            {"name": "Holiday Calendar", "url": "/holidays/", "icons": [{"src": static("pwa/icon-192.png"), "sizes": "192x192"}]},
+        ],
         "icons": [
             {"src": static("pwa/icon-192.png"), "sizes": "192x192", "type": "image/png", "purpose": "any"},
             {"src": static("pwa/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any"},
@@ -32,18 +38,30 @@ def manifest(request):
 def service_worker(request):
     # Intentionally no CacheStorage: avoids offline copies of employee information.
     icon = static("pwa/icon-192.png")
+    badge = static("pwa/badge-96.png")
     code = '''/* Vishakha One online-first service worker v18.0 (push enabled) */
-self.addEventListener('install', event => { self.skipWaiting(); });
-self.addEventListener('activate', event => { event.waitUntil(self.clients.claim()); });
+const OFFLINE = '/offline/', CACHE = 'vone-offline-v1';
+self.addEventListener('install', event => {
+  // Only the public "you are offline" page is stored: no employee information.
+  event.waitUntil(caches.open(CACHE).then(c => c.add(OFFLINE)).catch(() => {}).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
 self.addEventListener('fetch', event => {
-  // All requests go to the network. Never cache authenticated HTML, APIs, media, or documents.
+  // Everything goes to the network. Never cache authenticated HTML, APIs, media or documents.
+  // Only when a page cannot be reached at all do we show the stored offline page.
+  if (event.request.mode === 'navigate') {
+    event.respondWith(fetch(event.request).catch(() => caches.match(OFFLINE).then(r => r || Response.error())));
+  }
 });
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (e) { data = {body: event.data ? event.data.text() : ''}; }
   const title = data.title || 'Vishakha One';
   event.waitUntil(self.registration.showNotification(title, {
-    body: data.body || '', icon: '__ICON__', badge: '__ICON__', tag: data.tag || undefined, renotify: !!data.tag,
+    body: data.body || '', icon: '__ICON__', badge: '__BADGE__', tag: data.tag || undefined, renotify: !!data.tag,
+    vibrate: [200, 100, 200], silent: false, timestamp: Date.now(), requireInteraction: !!data.urgent,
     data: {url: data.url || '/'}
   }));
 });
@@ -74,11 +92,18 @@ self.addEventListener('notificationclick', event => {
     return self.clients.openWindow(target);
   }));
 });
-'''.replace('__ICON__', icon)
+'''.replace('__ICON__', icon).replace('__BADGE__', badge)
     response = HttpResponse(code, content_type="text/javascript; charset=utf-8")
     response["Service-Worker-Allowed"] = "/"
     response["Cache-Control"] = "no-store"
     return response
+
+
+@require_GET
+def offline(request):
+    """Public page shown by the app when the phone has no connection. Contains no employee information."""
+    from django.shortcuts import render
+    return render(request, "portal/offline.html")
 
 
 @require_GET

@@ -107,6 +107,8 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'portal.context_processors.shell',
+                'portal.context_processors.festival',
+                'portal.context_processors.theme_policy',
             ],
         },
     },
@@ -312,3 +314,6 @@ VONE_REQUIRE_CONSENT = os.getenv("VONE_REQUIRE_CONSENT", "0" if "test" in _sys.a
 
 # Folder for the translator's status/log files (Hindi translation page).
 VAR_DIR = Path(os.getenv('VONE_VAR_DIR') or BASE_DIR)
+
+# Our own pages may show our own PDFs / pictures in the in-page document viewer. Other sites still cannot frame us.
+X_FRAME_OPTIONS = 'SAMEORIGIN'

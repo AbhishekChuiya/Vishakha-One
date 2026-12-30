@@ -1,0 +1,10 @@
+/* install / notification cards */
+#vone-cards{position:fixed;right:16px;bottom:16px;z-index:90;display:flex;flex-direction:column;gap:10px;width:min(390px,calc(100vw - 24px));pointer-events:none}
+#vone-cards>*{pointer-events:auto}
+@media (max-width:900px){#vone-cards{left:12px;right:12px;width:auto;bottom:96px}}
+.vcard,#vone-cards .push-prompt{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0;padding:14px 16px;border-radius:18px;background:var(--card,#fff);color:var(--ink,#241a1b);border:1px solid var(--line,#e6e0e0);box-shadow:0 14px 34px -10px rgba(40,10,14,.35)}
+.vcard .vc-ico{border-radius:12px;flex:none}
+.vcard .vc-text{flex:1;min-width:150px;display:flex;flex-direction:column;gap:2px}.vcard .vc-text span{color:var(--ink-2,#5a4f50);font-size:.86rem}
+.vcard .vc-acts{display:flex;gap:8px}
+.vcard button{height:38px;padding:0 16px;border-radius:12px;border:1px solid var(--line,#ddd);background:var(--card,#fff);color:var(--ink,#241a1b);font:inherit;font-weight:700;cursor:pointer}
+.vcard .vc-yes{background:var(--brand,#c3161e);color:#fff;border-color:var(--brand,#c3161e)}

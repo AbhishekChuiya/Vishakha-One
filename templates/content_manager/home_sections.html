@@ -1,0 +1,11 @@
+{% extends 'content_manager/base.html' %}{% block content %}
+<div class="cm-intro"><div><a class="cm-back" href="{% url 'content_manager:dashboard' %}">&larr; Overview</a>
+  <h1>Home page sections</h1><p>Tick what employees should see on their home page. Untick a section to hide it for everyone. The content is not deleted; it can be shown again any time.</p></div></div>
+<section class="cm-card">
+  <form method="post" class="hs-form">{% csrf_token %}
+    <div class="hs-grid">{% for r in rows %}<label class="hs-row"><input type="checkbox" name="show" value="{{ r.key }}" {% if r.shown %}checked{% endif %}><span>{{ r.label }}</span></label>{% endfor %}</div>
+    <div class="ap-acts"><button class="cm-btn cm-btn-primary" type="submit">Save</button></div>
+  </form>
+  <p class="cm-muted">Changes show on the home page within a minute. The order of the sections follows the menu order.</p>
+</section>
+{% endblock %}

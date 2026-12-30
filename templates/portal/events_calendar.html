@@ -1,0 +1,44 @@
+{% extends 'base.html' %}{% load static vone_ui i18n %}{% block content %}
+{% include 'portal/_banner.html' with title='Events & Activities' icon='calendar' eyebrow='Connect with colleagues' lead='See every meeting, Weekly Connect and company event in a month view. Pick a day to see the details.' %}
+{% include 'portal/_events_tabs.html' with active='calendar' %}
+<section class="sec" style="margin-top:22px">
+  <div class="cal-head">
+    <a class="btn sm secondary" href="?m={{ prev }}" aria-label="{% trans 'Previous month' %}">&larr;</a>
+    <h2>{{ first|date:'F Y' }}</h2>
+    <a class="btn sm secondary" href="?m={{ next }}" aria-label="{% trans 'Next month' %}">&rarr;</a>
+    <a class="btn sm ghost" href="?m={{ this_month }}">{% trans "Today" %}</a>
+  </div>
+  <div class="cal-grid" role="grid" aria-label="{{ first|date:'F Y' }}">
+    {% for w in weekdays %}<div class="cal-wd" role="columnheader">{{ w }}</div>{% endfor %}
+    {% for week in weeks %}{% for c in week %}
+    <a class="cal-day{% if not c.in_month %} out{% endif %}{% if c.today %} today{% endif %}{% if c.chosen %} chosen{% endif %}{% if c.events %} has{% endif %}" href="?m={{ first|date:'Y-m' }}&d={{ c.date|date:'Y-m-d' }}" role="gridcell" aria-label="{{ c.date|date:'j F' }}{% if c.events %}, {{ c.events|length }} {% trans 'events' %}{% endif %}">
+      <b>{{ c.date.day }}</b>
+      {% for i in c.events|slice:":2" %}<span class="cal-ev">{{ i.start|date:'h:i A' }} {{ i.event|loc:"title" }}</span>{% endfor %}
+      {% if c.events|length > 2 %}<span class="cal-more">+{{ c.events|length|add:"-2" }} {% trans "more" %}</span>{% endif %}
+      {% if c.events %}<span class="cal-dots" aria-hidden="true">{% for i in c.events|slice:":3" %}<i></i>{% endfor %}</span>{% endif %}
+    </a>
+    {% endfor %}{% endfor %}
+  </div>
+</section>
+<section class="sec">
+  <div class="sec-head"><div class="sec-title"><h2>{{ chosen|date:'l, j F Y' }}</h2></div></div>
+  <div class="ev-list">
+    {% for i in day_items %}{% include 'portal/_event_card.html' with next=request.get_full_path %}
+    {% empty %}<div class="empty">{% icon 'calendar' %}<p>{% trans "Nothing is scheduled on this day." %}</p></div>{% endfor %}
+  </div>
+</section>
+<section class="sec cal-sync">
+  <h2>{% trans "Keep my own calendar updated automatically" %}</h2>
+  <p class="cm-muted">{% trans "Subscribe once and every company event appears in your calendar app and stays up to date by itself, including new and changed events. Events you decline are left out." %}</p>
+  <div class="cal-sync-btns"><a class="btn" href="{{ webcal_url }}">{% icon 'calendar' 'sm' %} {% trans "Subscribe (iPhone, iPad, Mac, Outlook)" %}</a>
+    <button class="btn secondary" type="button" data-copy="{{ feed_url }}">{% trans "Copy my calendar link" %}</button></div>
+  <details class="cal-how"><summary>{% trans "How do I add it on my device?" %}</summary>
+    <ul>
+      <li><b>iPhone / iPad / Mac:</b> {% trans "tap Subscribe, then confirm. It is added to the built-in Calendar app." %}</li>
+      <li><b>Android:</b> {% trans "copy the link, open calendar.google.com in a browser, choose Other calendars, then From URL, and paste it. It then shows in the Android Calendar app." %}</li>
+      <li><b>Outlook:</b> {% trans "Outlook on the web: Add calendar, then Subscribe from web, and paste the link. Outlook desktop: File, Account Settings, Internet Calendars, New, and paste the link." %}</li>
+    </ul>
+    <p class="cm-muted">{% trans "This link is private to you. Please do not share it. Your calendar app decides how often it refreshes (usually every few hours)." %}</p>
+  </details>
+</section>
+{% endblock %}

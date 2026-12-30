@@ -337,9 +337,10 @@ html[data-side="mini"] .vx-tip{justify-content:center;padding:6px}
 
 /* phones: only 4 apps until "More apps" */
 .apps-more-wrap{display:none;text-align:center;margin-top:12px}
+.apps-more-wrap{display:block}
+.apps.mlimit:not(.expanded) .tile:nth-child(n+9){display:none}
 @media (max-width:900px){
   .apps.mlimit:not(.expanded) .tile:nth-child(n+5){display:none}
-  .apps-more-wrap{display:block}
 }
 
 /* carousels */

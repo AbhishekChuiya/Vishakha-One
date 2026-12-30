@@ -19,7 +19,7 @@ def _csp():
     extra_img = os.getenv("VONE_CSP_EXTRA_IMG", "").strip()
     return "; ".join([
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline'",
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
         "style-src 'self' 'unsafe-inline'",
         f"img-src 'self' data: blob: https: {extra_img}".strip(),
         f"media-src 'self' blob: https: {extra_img}".strip(),

@@ -1,7 +1,9 @@
 from django.db.models import Q, Case, When, Value, IntegerField
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.urls import reverse
 from urllib.parse import quote
 from django.utils import timezone
@@ -13,11 +15,70 @@ from . import birthdays as birthday_helpers
 
 NAV = [
     ('home', 'Home', '⌂'), ('apps', 'My Apps', '▦'),
-    ('news', 'News & Announcements', '▤'), ('policies', 'Policies', '▧'),
-    ('events', 'Events & Activities', '▦'), ('documents', 'Documents', '▣'), ('videos', 'Video Library', '▶'), ('collateral', 'Brochures & Brand', '▤'), ('careers', 'Careers', '▥'),
-    ('joiners', 'New Joiners', '♧'), ('benefits', 'Benefits & Offers', '♥'), ('services', 'Employee Services', '⚙'),
+    ('news', 'News & Announcements', '▤'), ('events', 'Events & Activities', '▦'), ('life', 'Life at Vishakha', '▶'),
+    ('documents', 'Documents', '▣'), ('careers', 'Careers', '▥'),
+    ('joiners', 'New Joiners', '♧'), ('holidays', 'Holiday Calendar', '▦'), ('benefits', 'Benefits & Offers', '♥'),
     ('help', 'Help', '?'),
 ]
+
+# pages that were merged into others: old links and bookmarks keep working
+MOVED = {'policies': '?category=policy', 'collateral': '?category=brochure', 'videos': '?category=videos', 'services': ''}
+MOVED_TO = {'policies': 'documents', 'collateral': 'documents', 'videos': 'life', 'services': 'help'}
+
+DOC_GROUPS = [('insider', 'Vishakha Insider', ('insider',)),
+              ('policy', 'Policies', ('policy',)),
+              ('brochure', 'Brochures & Brand', ('brochure', 'presentation', 'brand_material')),
+              ('other', 'Forms & other documents', ('document',)),
+              ('videos', 'Policy & training videos', ('video', 'training'))]
+DOC_KINDS = tuple(k for _, _, ks in DOC_GROUPS for k in ks)
+
+
+CSR_DEFAULT = {'title': 'Giving Back Together', 'text': 'Creating meaningful impact through care, opportunity and community action.',
+               'url': 'https://vishakhafoundation.org/', 'button': 'Visit Foundation Website'}
+
+
+def csr_banner():
+    """The home page CSR banner. Content Manager (Documents > CSR Homepage Banner) can replace the picture, words and link."""
+    from django.templatetags.static import static
+    d = dict(CSR_DEFAULT, image=static('assets/csr-banner.webp'))
+    r = Resource.objects.visible().filter(kind='csr_cover').first()
+    if r:
+        d.update(title=r.title or d['title'], text=r.summary or d['text'], url=r.external_url or d['url'])
+        if r.cover_image:
+            d['image'] = r.cover_image.url
+    return d
+
+
+def mark_acked(user, items):
+    """Set item.acked on documents that need an acknowledgement: True when this person has read the current version."""
+    from contenthub.models import PolicyAck
+    items = list(items)
+    need = [i for i in items if getattr(i, 'requires_ack', False)]
+    if need and user.is_authenticated:
+        done = set(PolicyAck.objects.filter(user=user, resource__in=need).values_list('resource_id', 'version'))
+        for i in need:
+            i.acked = (i.pk, i.version) in done
+    return items
+
+
+def pending_acks(user):
+    from contenthub.models import PolicyAck
+    if not user.is_authenticated:
+        return []
+    need = list(Resource.objects.visible().filter(requires_ack=True))
+    return [i for i in mark_acked(user, need) if not i.acked]
+
+
+@login_required
+@require_POST
+def acknowledge(request, pk):
+    """"I have read this": remembered per person and per version of the document."""
+    from contenthub.models import PolicyAck
+    item = get_object_or_404(Resource.objects.visible().filter(requires_ack=True), pk=pk)
+    PolicyAck.objects.get_or_create(user=request.user, resource=item, version=item.version)
+    messages.success(request, f'Thank you. Your acknowledgement of "{item.title}" is recorded.')
+    nxt = request.POST.get('next', '')
+    return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else reverse('portal:section', args=['documents']))
 
 
 def by_priority(qs):
@@ -68,6 +129,9 @@ def home(request):
         {'date': day, 'menu': menus.get(day), 'is_today': day == now}
         for day in week_dates
     ]
+    from contenthub import homelayout
+    data['home_hidden'] = homelayout.hidden()
+    data['homepage_policy_videos'] = list(Resource.objects.visible().filter(kind__in=Resource.DOC_VIDEO_KINDS)[:12])
     notices = list(Announcement.objects.visible().filter(category__in=Announcement.NOTICE_CATEGORIES).order_by('-published_at', '-pk')[:30])
     if request.user.is_authenticated:
         read = dict(AnnouncementReceipt.objects.filter(
@@ -79,7 +143,7 @@ def home(request):
         dismissed = set(request.session.get('vone_dismissed_notices', []))
         notices = [notice for notice in notices if f'{notice.pk}:{notice.updated_at.isoformat()}' not in dismissed]
     data.update(
-        section='home', heading='Home',
+        section='home', heading='Home', pending_acks=pending_acks(request.user), csr=csr_banner(),
         announcements=by_priority(Announcement.objects.visible().exclude(category='gallery'))[:12],
         thought=_thought_for_today(),
         engage_open=_engage_open(request.user),
@@ -88,12 +152,12 @@ def home(request):
         awards_recent=_recent_awards(request.user),
         portal_notices=notices, ticker_seconds=max(18, 14 * len(notices[:8])), has_urgent=any(n.priority == 'urgent' for n in notices),
         featured_policies=Resource.objects.visible().filter(kind='policy').order_by('title')[:40],
-        gallery_photos=list(Announcement.objects.visible().filter(category='gallery').exclude(image='').order_by('-published_at')[:8]),
+        gallery_photos=list(Announcement.objects.visible().filter(category='gallery').exclude(image='').order_by('-published_at')[:60]),
         homepage_brochures=Resource.objects.visible().filter(kind='brochure')[:6],
         homepage_insiders=Resource.objects.visible().filter(kind='insider')[:20],
         homepage_bank_benefits=Resource.objects.visible().filter(kind='bank_benefit')[:20],
         homepage_canteen=Resource.objects.visible().filter(kind='canteen_menu').first(),
-        homepage_videos=Resource.objects.visible().filter(kind__in=Resource.VIDEO_KINDS)[:12],
+        homepage_videos=Resource.objects.visible().filter(kind__in=Resource.LIFE_VIDEO_KINDS)[:12],
         csr_cover=Resource.objects.visible().filter(kind='csr_cover').exclude(cover_image='').first(),
         new_joiners=NewJoiner.objects.visible()[:12],
         upcoming_events=event_helpers.upcoming(days=45, limit=3, user=request.user),
@@ -108,6 +172,8 @@ def home(request):
 def section(request, slug):
     if slug == 'home':
         return home(request)
+    if slug in MOVED_TO:
+        return redirect(reverse('portal:section', args=[MOVED_TO[slug]]) + MOVED[slug])
     labels = {s: label for s, label, _ in NAV}
     if slug not in labels:
         raise Http404('Unknown page')
@@ -124,42 +190,59 @@ def section(request, slug):
         if q:
             data['apps'] = data['apps'].filter(Q(name__icontains=q) | Q(category__icontains=q))
     elif slug == 'news':
-        data['items'] = by_priority(Announcement.objects.visible())
+        data['items'] = by_priority(Announcement.objects.visible().exclude(category__in=('gallery', 'recognition')))
         data['events'] = event_helpers.upcoming(days=45, limit=6, user=request.user)
-        if category in ('news', 'announcement', 'leadership', 'circular', 'recognition', 'gallery'):
+        if category in ('news', 'announcement', 'leadership', 'circular'):
             data['items'] = data['items'].filter(category=category)
         if q:
             data['items'] = data['items'].filter(Q(title__icontains=q) | Q(summary__icontains=q))
-    elif slug in ('policies', 'documents'):
-        data['items'] = Resource.objects.visible().filter(kind='policy' if slug == 'policies' else 'document')
-        if slug == 'documents':
-            data['items'] = Resource.objects.visible().filter(kind__in=['document', 'brochure', 'insider', 'bank_benefit', 'canteen_menu', 'video'])
-        if category in ('policy', 'document', 'brochure', 'insider', 'bank_benefit', 'canteen_menu', 'video'):
-            data['items'] = data['items'].filter(kind=category)
+    elif slug == 'documents':
+        items = Resource.objects.visible().filter(kind__in=DOC_KINDS).prefetch_related('versions')
         if q:
-            data['items'] = data['items'].filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(department__icontains=q))
+            items = items.filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(department__icontains=q) | Q(search_text__icontains=q))
+        chosen = next((ks for key, _, ks in DOC_GROUPS if key == category), None)
+        if chosen:
+            items = items.filter(kind__in=chosen)
+        else:
+            data['selected_category'] = 'all'
+        sections = []
+        if not chosen:          # "All" is a set of small, labelled shelves: one kind per shelf
+            for key, label, ks in DOC_GROUPS:
+                shelf = items.filter(kind__in=ks)
+                total = shelf.count()
+                if total:
+                    sections.append({'key': key, 'label': label, 'total': total, 'items': mark_acked(request.user, shelf[:6]), 'is_video': key == 'videos'})
+        else:
+            items = mark_acked(request.user, items)
+        data.update(items=items, doc_groups=[(k, l) for k, l, _ in DOC_GROUPS], doc_sections=sections)
+    elif slug == 'life':
+        which = category if category in ('photos', 'videos') else 'all'
+        photos = Announcement.objects.visible().filter(category='gallery').exclude(image='').order_by('-published_at')
+        videos = Resource.objects.visible().filter(kind__in=Resource.LIFE_VIDEO_KINDS)
+        album = request.GET.get('album', '').strip()
+        album = album if album in dict(Announcement.ALBUM_CHOICES) else ''
+        if album:
+            photos = photos.filter(album=album)
+        if q:
+            photos = photos.filter(Q(title__icontains=q) | Q(summary__icontains=q))
+            videos = videos.filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(department__icontains=q))
+        data.update(life_album=album, albums=Announcement.ALBUM_CHOICES, life_tab=which, photo_total=photos.count(), video_total=videos.count(),
+                    life_photos=list(photos[:200]) if which in ('all', 'photos') else [],
+                    life_videos=list(videos[:60]) if which in ('all', 'videos') else [])
+    elif slug == 'holidays':
+        cals = list(Resource.objects.visible().filter(kind='holiday_calendar').order_by('display_order', '-published_at'))
+        try:
+            pick = int(request.GET.get('id', ''))
+        except ValueError:
+            pick = 0
+        data.update(calendars=cals, calendar=next((c for c in cals if c.pk == pick), cals[0] if cals else None))
     elif slug == 'events':
         data['event_items'] = event_helpers.upcoming(days=75, user=request.user)
     elif slug == 'benefits':
         base = Resource.objects.visible()
         if q:
             base = base.filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(department__icontains=q))
-        data.update(benefit_items=base.filter(kind='benefit'), guide_items=base.filter(kind='benefit_guide'),
-                    bank_items=base.filter(kind='bank_benefit'))
-    elif slug == 'videos':
-        data['video_kinds'] = [(k, l) for k, l in Resource.KIND_CHOICES if k in Resource.VIDEO_KINDS]
-        data['items'] = Resource.objects.visible().filter(kind__in=Resource.VIDEO_KINDS)
-        if category in Resource.VIDEO_KINDS:
-            data['items'] = data['items'].filter(kind=category)
-        if q:
-            data['items'] = data['items'].filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(department__icontains=q))
-    elif slug == 'collateral':
-        data['collateral_kinds'] = [(k, l) for k, l in Resource.KIND_CHOICES if k in Resource.COLLATERAL_KINDS]
-        data['items'] = Resource.objects.visible().filter(kind__in=Resource.COLLATERAL_KINDS)
-        if category in Resource.COLLATERAL_KINDS:
-            data['items'] = data['items'].filter(kind=category)
-        if q:
-            data['items'] = data['items'].filter(Q(title__icontains=q) | Q(summary__icontains=q) | Q(department__icontains=q))
+        data.update(benefit_items=base.filter(kind='benefit'), bank_items=base.filter(kind='bank_benefit'))
     elif slug == 'careers':
         open_jobs = JobOpening.objects.visible().filter(Q(deadline__isnull=True) | Q(deadline__gte=timezone.localdate()))
         data['items'] = open_jobs
@@ -273,7 +356,7 @@ def _kind_page(kind, fallback):
     if kind in ('benefit', 'benefit_guide', 'bank_benefit'):
         return '/benefits/'
     if kind in Resource.COLLATERAL_KINDS:
-        return '/collateral/'
+        return '/documents/?category=brochure'
     return fallback
 
 
@@ -312,8 +395,13 @@ def search(request):
                 subset = [o for o in pool if o.kind != 'policy' and o.kind not in Resource.VIDEO_KINDS]
             found, sug = fuzzy.rank(query, subset, [('title', 1.0), ('summary', 0.5), ('department', 0.5)])
             suggestions.append(sug)
-            fallback = {'policies': '/policies/', 'documents': '/documents/', 'videos': '/videos/'}[kind]
-            groups.append((label, kind, [(o.title, o.summary, o.access_url or _kind_page(o.kind, fallback)) for o in found]))
+            inside = [o for o in subset if o not in found and query.lower() in (o.search_text or '').lower()][:8]   # words found inside the file itself
+            for o in inside:
+                at = o.search_text.lower().index(query.lower())
+                o.summary = '…' + o.search_text[max(0, at - 60):at + 120].strip() + '…'
+            found = list(found) + inside
+            fallback = {'policies': '/documents/?category=policy', 'documents': '/documents/', 'videos': '/life/?category=videos'}[kind]
+            groups.append((label, kind, [(o.title, o.summary, _hit_url(o, query, _kind_page(o.kind, fallback))) for o in found]))
     if scope in ('all', 'news'):
         news, sug = fuzzy.rank(query, Announcement.objects.visible()[:CAP], [('title', 1.0), ('summary', 0.5)])
         suggestions.append(sug)
@@ -373,8 +461,11 @@ def search_suggest(request):
     apps, _ = fuzzy.rank(query, CompanyApplication.objects.filter(is_active=True)[:500],
                          [('name', 1.0), ('description', 0.5), ('category', 0.5)], limit=4)
     add('Applications', [{'title': a.name, 'sub': a.category or a.description, 'url': a.url or '/apps/', 'icon': _ICONS['grid']} for a in apps])
-    docs, _ = fuzzy.rank(query, Resource.objects.visible()[:1000], [('title', 1.0), ('summary', 0.5), ('department', 0.5)], limit=3)
-    add('Policies & documents', [{'title': d.title, 'sub': d.get_kind_display(), 'url': d.access_url or _kind_page(d.kind, '/policies/' if d.kind == 'policy' else '/documents/'),
+    pool = list(Resource.objects.visible()[:1000])
+    docs, _ = fuzzy.rank(query, pool, [('title', 1.0), ('summary', 0.5), ('department', 0.5)], limit=3)
+    docs = list(docs) + [o for o in pool if o not in docs and query.lower() in (o.search_text or '').lower()][:3]     # words inside the file
+    add('Policies & documents', [{'title': d.title, 'sub': d.get_kind_display() + (' - found inside' if query.lower() in (d.search_text or '').lower() else ''),
+                                  'url': _hit_url(d, query, _kind_page(d.kind, '/policies/' if d.kind == 'policy' else '/documents/')),
                                   'icon': _ICONS['file']} for d in docs])
     news, _ = fuzzy.rank(query, Announcement.objects.visible()[:1000], [('title', 1.0), ('summary', 0.5)], limit=3)
     add('News', [{'title': n.title, 'sub': n.get_category_display(), 'url': reverse('portal:news_detail', args=[n.pk]), 'icon': _ICONS['news']} for n in news])
@@ -583,6 +674,22 @@ def _log_open(request, item):
                                 mobile='mobi' in request.META.get('HTTP_USER_AGENT', '').lower())
     except Exception:
         pass
+
+
+@login_required
+def pdf_view(request, pk):
+    """Open a PDF in our own viewer, jumped to the first place a searched word appears and with every match highlighted."""
+    item = get_object_or_404(Resource.objects.visible(), pk=pk)
+    if item.preview_kind != 'pdf':
+        raise Http404()
+    _log_open(request, item)
+    return render(request, 'portal/pdf_viewer.html', {'item': item, 'q': request.GET.get('q', '').strip()[:120]})
+
+
+def _hit_url(o, query, fallback):
+    if getattr(o, 'preview_kind', '') == 'pdf':
+        return reverse('portal:pdf_view', args=[o.pk]) + '?q=' + quote(query)
+    return o.access_url or fallback
 
 
 def open_resource(request, pk):

@@ -87,13 +87,15 @@ class LibraryTests(TestCase):
         for kind in ("video", "training", "corporate_film", "event_video"):
             pub(Resource, title=f"Clip {kind}", kind=kind, external_url="https://e.com/v")
         pub(Resource, title="A brochure", kind="brochure", external_url="https://e.com/b")
-        page = self.c.get("/videos/").content.decode()
-        for kind in ("video", "training", "corporate_film", "event_video"):
+        page = self.c.get("/life/?category=videos").content.decode()        # company films and event videos
+        for kind in ("corporate_film", "event_video"):
             self.assertIn(f"Clip {kind}", page)
-        self.assertNotIn("A brochure", page)
-        self.assertIn("Training Content", page); self.assertIn("Corporate Films", page); self.assertIn("Event Videos", page)
-        only = self.c.get("/videos/?category=training").content.decode()
-        self.assertIn("Clip training", only); self.assertNotIn("Clip event_video", only)
+        for kind in ("video", "training"):
+            self.assertNotIn(f"Clip {kind}", page)
+        docs = self.c.get("/documents/?category=videos").content.decode()    # policy and training videos live with the documents
+        for kind in ("video", "training"):
+            self.assertIn(f"Clip {kind}", docs)
+        self.assertNotIn("Clip corporate_film", docs); self.assertNotIn("A brochure", page)
 
     def test_collateral_shows_brochures_presentations_brand_with_download(self):
         r = Resource(title="Brand guide", kind="brand_material", is_published=True, approval_status="approved", published_at=timezone.now() - timedelta(hours=1))
@@ -101,7 +103,7 @@ class LibraryTests(TestCase):
         pub(Resource, title="Deck", kind="presentation", external_url="https://e.com/deck")
         pub(Resource, title="Folder", kind="brochure", external_url="https://e.com/f")
         pub(Resource, title="Policy doc", kind="policy", external_url="https://e.com/p")
-        page = self.c.get("/collateral/").content.decode()
+        page = self.c.get("/documents/?category=brochure").content.decode()
         for t in ("Brand guide", "Deck", "Folder"):
             self.assertIn(t, page)
         self.assertNotIn("Policy doc", page)
@@ -116,7 +118,7 @@ class LibraryTests(TestCase):
         self.assertIn("Leave policy", self.c.get("/bookmarks/").content.decode())
         other = Client(); other.force_login(self.other)
         self.assertNotIn("Leave policy", other.get("/bookmarks/").content.decode())     # private to each employee
-        self.assertIn('aria-pressed="true"', self.c.get("/policies/").content.decode())
+        self.assertIn('aria-pressed="true"', self.c.get("/documents/?category=policy").content.decode())
         self.assertFalse(self.c.post(url).json()["bookmarked"])
         self.assertEqual(ResourceBookmark.objects.count(), 0)
 

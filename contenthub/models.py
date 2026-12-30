@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.utils import timezone
 from django.db.models import Q
@@ -53,6 +54,8 @@ class Announcement(ContentBase):
     PUSH_CATEGORIES = ('news', 'announcement', 'leadership', 'circular')   # these notify employees when published
     NOTICE_CATEGORIES = ('announcement', 'leadership', 'circular')           # shown as company notices / in the bell
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='news')
+    ALBUM_CHOICES = [('celebrations', 'Celebrations'), ('events', 'Events & activities'), ('team', 'Team outings'), ('csr', 'CSR & community'), ('awards', 'Awards & milestones'), ('office', 'Office life')]
+    album = models.CharField('Album', max_length=20, choices=ALBUM_CHOICES, blank=True, help_text='Life at Vishakha only: the album this photo belongs to.')
     image = models.ImageField(upload_to='content/announcements/', blank=True)
     attachment = models.FileField(upload_to='content/announcement_files/', blank=True, help_text='Optional document to attach, for example the circular itself (PDF or Office file, up to 10 MB).')
     body = models.TextField(blank=True)
@@ -70,19 +73,55 @@ class Resource(ContentBase):
     class Meta(ContentBase.Meta):
         permissions = [('approve_resource', 'Can approve Resource content'), ('manage_policy_only', 'Can manage policy resources only')]
 
-    KIND_CHOICES = [('policy', 'Policy'), ('document', 'Document'), ('brochure', 'Brochure'), ('insider', 'Vishakha Insider'), ('bank_benefit', 'Bank Benefits'), ('canteen_menu', 'Canteen Menu'), ('video', 'Policy Videos'), ('training', 'Training Content'), ('corporate_film', 'Corporate Films'), ('event_video', 'Event Videos'), ('presentation', 'Presentations'), ('brand_material', 'Approved Brand Material'), ('benefit', 'Employee Benefit'), ('benefit_guide', 'Benefits Guidance & FAQs'), ('csr_cover', 'CSR Homepage Banner')]
+    KIND_CHOICES = [('policy', 'Policy'), ('document', 'Document'), ('brochure', 'Brochure'), ('insider', 'Vishakha Insider'), ('bank_benefit', 'Bank Benefits'), ('canteen_menu', 'Canteen Menu'), ('video', 'Policy Videos'), ('training', 'Training Content'), ('corporate_film', 'Corporate Films'), ('event_video', 'Event Videos'), ('presentation', 'Presentations'), ('brand_material', 'Approved Brand Material'), ('benefit', 'Employee Benefit'), ('benefit_guide', 'Benefits Guidance & FAQs'), ('csr_cover', 'CSR Homepage Banner'), ('holiday_calendar', 'Holiday Calendar')]
+    version = models.CharField('Version', max_length=20, blank=True, help_text='For example 1.0 or 2026-12. Change it when you upload a revised document.')
+    version_note = models.CharField('What changed', max_length=240, blank=True, help_text='One line shown with the document, for example "Notice period changed to 60 days".')
+    requires_ack = models.BooleanField('Employees must acknowledge', default=False, help_text='Employees see an "I have read this" button and you can see who has not read it.')
+    search_text = models.TextField(blank=True, editable=False)
     VIDEO_KINDS = ('video', 'training', 'corporate_film', 'event_video')
+    LIFE_VIDEO_KINDS = ('corporate_film', 'event_video')      # shown under Life at Vishakha
+    DOC_VIDEO_KINDS = ('video', 'training')                   # policy and training videos live with the Documents
     COLLATERAL_KINDS = ('brochure', 'presentation', 'brand_material')
     kind = models.CharField(max_length=20, choices=KIND_CHOICES, default='policy')
     department = models.CharField(max_length=100, blank=True)
     file = models.FileField(upload_to='content/resources/', blank=True)
-    external_url = models.URLField(blank=True)
+    external_url = models.URLField(blank=True, max_length=900)
     cover_image = models.ImageField(upload_to='content/resource_covers/', blank=True)
     expires_at = models.DateTimeField(null=True, blank=True, help_text='Optional. The document is hidden from employees automatically after this date and time.')
 
     @property
     def is_expired(self):
         return bool(self.expires_at and self.expires_at <= timezone.now())
+
+    def save(self, *args, **kwargs):
+        # index the text of the uploaded document so search can look inside it (never blocks saving)
+        try:
+            before = type(self).objects.filter(pk=self.pk).values('file', 'version', 'version_note').first() if self.pk else None
+            old = before['file'] if before else None
+            if not self.file:
+                self.search_text = ''
+            elif not self.search_text or old != self.file.name:
+                from .textindex import extract_text
+                self.search_text = extract_text(self.file)
+        except Exception:
+            before = None
+        super().save(*args, **kwargs)
+        # a new file replaced an old one: keep the old file as an older version people can still open
+        try:
+            if before and before['file'] and before['file'] != (self.file.name if self.file else ''):
+                ResourceVersion.objects.create(resource=self, version=before['version'], note=before['version_note'], file=before['file'])
+        except Exception:
+            pass
+
+    @property
+    def preview_kind(self):
+        """'pdf' or 'image' when the browser can show the uploaded file inside the page, else ''."""
+        name = (self.file.name if self.file else '').lower()
+        if name.endswith('.pdf'):
+            return 'pdf'
+        if name.endswith(('.jpg', '.jpeg', '.png', '.gif', '.webp')):
+            return 'image'
+        return ''
 
     @property
     def access_url(self):
@@ -130,6 +169,39 @@ class Resource(ContentBase):
             if needle in host:
                 return name
         return 'Link'
+
+    @property
+    def play_src(self):
+        """(mode, url) when a video link can be played right here without leaving the portal, else ('', '').
+        The video itself stays at YouTube / Vimeo / Google Drive / your own storage; only the player is shown here."""
+        import re
+        from urllib.parse import parse_qs, urlparse
+        if self.file or not self.external_url or not self.is_video:
+            return ('', '')
+        url = self.external_url.strip()
+        if not url.lower().startswith('https://'):
+            return ('', '')
+        try:
+            u = urlparse(url)
+        except ValueError:
+            return ('', '')
+        host = (u.hostname or '').lower().removeprefix('www.').removeprefix('m.')
+        if self.youtube_id:
+            return ('iframe', f'https://www.youtube-nocookie.com/embed/{self.youtube_id}?rel=0&modestbranding=1&playsinline=1&autoplay=1')
+        if host in ('vimeo.com', 'player.vimeo.com'):
+            m = re.search(r'/(?:video/)?(\d{6,12})(?:/([0-9a-f]{6,16}))?', u.path)
+            if m:
+                h = m.group(2) or (parse_qs(u.query).get('h') or [''])[0]
+                return ('iframe', f'https://player.vimeo.com/video/{m.group(1)}?autoplay=1' + (f'&h={h}' if h else ''))
+        if host == 'drive.google.com':
+            m = re.search(r'/file/d/([A-Za-z0-9_-]{10,})', u.path)
+            if m:
+                return ('iframe', f'https://drive.google.com/file/d/{m.group(1)}/preview')
+        if re.search(r'\.(mp4|webm|m4v|mov)$', u.path.lower()):
+            return ('video', url)
+        if ('embed' in u.path.lower() or 'action=embedview' in u.query.lower()) and any(k in host for k in ('sharepoint.', 'onedrive.', 'microsoft.', 'office.com')):
+            return ('iframe', url)
+        return ('', '')
 
     @property
     def thumbnail_url(self):
@@ -495,6 +567,22 @@ class NotificationRule(models.Model):
         return self.key
 
 
+class HomeLayout(models.Model):
+    """One row: the home-page sections staff chose to hide for everyone (keys from contenthub.homelayout.SECTIONS)."""
+    hidden = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class MenuOrder(models.Model):
+    """The order an administrator chose for a menu ('employee' = portal left menu, 'cm' = Content Manager left menu)."""
+    menu = models.CharField(max_length=20, unique=True)
+    keys = models.JSONField(default=list)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.menu
+
+
 class PushedContent(models.Model):
     """Remembers which published items were already announced to employees, so each is pushed only once."""
     kind = models.CharField(max_length=30)
@@ -503,3 +591,96 @@ class PushedContent(models.Model):
 
     class Meta:
         unique_together = ('kind', 'object_id')
+
+
+class PolicyAck(models.Model):
+    """One employee has read one version of a document."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='policy_acks')
+    resource = models.ForeignKey(Resource, on_delete=models.CASCADE, related_name='acks')
+    version = models.CharField(max_length=20, blank=True)
+    acknowledged_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('user', 'resource', 'version')]
+        ordering = ['-acknowledged_at']
+
+
+class ResourceVersion(models.Model):
+    """An earlier file of a document. Kept when a revised file is uploaded so that nothing is lost."""
+    resource = models.ForeignKey(Resource, on_delete=models.CASCADE, related_name='versions')
+    version = models.CharField(max_length=20, blank=True)
+    note = models.CharField(max_length=240, blank=True)
+    file = models.FileField(upload_to='content/resource_versions/')
+    replaced_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-replaced_at', '-pk']
+
+
+class Festival(models.Model):
+    """A festival or season with a light animation over the portal (snow, diyas, colours, kites...). Managed by the Super Admin."""
+    EFFECTS = [('snow', 'Snow that settles on cards (Christmas, winter)'),
+               ('fireworks', 'Fireworks of every size and colour (New Year)'),
+               ('diwali', 'Diwali: golden glow, diyas and fireworks'),
+               ('golden', 'Golden glow and sparks only (quiet Diwali, Dhanteras, Guru Nanak Jayanti)'),
+               ('holi', 'Holi: colour splashes on click, soft random splashes'),
+               ('kites', 'Kites of all kinds across the sky (Makar Sankranti, Uttarayan)'),
+               ('tricolour', 'Tricolour bunting, glows and petals (Republic / Independence Day)'),
+               ('marigold', 'Marigold petals (Ganesh Chaturthi, Durga Puja, Onam, Baisakhi)'),
+               ('rakhi', 'Floating rakhis with soft lights (Raksha Bandhan)'),
+               ('bokeh', 'Soft rose and gold lights only'),
+               ('navratri', 'Nine-colour soft lights (Navratri, Dussehra)'),
+               ('crescent', 'Crescent moon and stars (Eid)'),
+               ('confetti', 'Gold and silver confetti (celebrations, anniversaries)')]
+    POSITIONS = [('auto', 'Automatic'), ('both', 'Both sides'), ('left', 'Left'), ('right', 'Right'), ('centre', 'Centre'),
+                 ('everywhere', 'All across'), ('top', 'High up'), ('low', 'Low down')]
+    INTENSITY = [(0, 'Very light'), (1, 'Light'), (2, 'Normal'), (3, 'Lots'), (4, 'Very high')]
+    name = models.CharField(max_length=80)
+    effect = models.CharField(max_length=20, choices=EFFECTS)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    repeats_yearly = models.BooleanField(default=False, help_text='Use the same dates every year (for fixed-date festivals).')
+    count = models.PositiveSmallIntegerField(default=0, help_text='How many diyas, kites, petals, rakhis... 0 = automatic.')
+    position = models.CharField(max_length=12, choices=POSITIONS, default='auto')
+    greeting = models.CharField(max_length=120, blank=True, help_text='Shown once per visit at the top. Leave empty for "Happy <name>!".')
+    intensity = models.PositiveSmallIntegerField(choices=INTENSITY, default=2)
+    enabled = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['start_date', 'name']
+
+    def __str__(self):
+        return self.name
+
+    def runs_on(self, day):
+        if not self.enabled:
+            return False
+        if not self.repeats_yearly:
+            return self.start_date <= day <= self.end_date
+        a, b, c = (self.start_date.month, self.start_date.day), (self.end_date.month, self.end_date.day), (day.month, day.day)
+        return a <= c <= b if a <= b else (c >= a or c <= b)        # a range that crosses New Year
+
+
+class FestivalSettings(models.Model):
+    """One row: the Super Admin's master switch for all festival animations."""
+    enabled = models.BooleanField(default=True)
+
+    @classmethod
+    def master_on(cls):
+        row = cls.objects.first()
+        return True if row is None else row.enabled
+
+
+class ThemePolicy(models.Model):
+    """One row: the colour theme the Super Admin wants for everyone. 'Apply to everyone' raises the version once;
+    each browser then switches to that theme one time and the person can still change it afterwards."""
+    THEMES = [('light', 'Light'), ('dark', 'Dark')]
+    default_theme = models.CharField(max_length=5, choices=THEMES, default='light')
+    pushed_theme = models.CharField(max_length=5, choices=THEMES, default='light')
+    version = models.PositiveIntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def current(cls):
+        return cls.objects.first()

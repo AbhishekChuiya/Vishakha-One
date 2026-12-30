@@ -20,6 +20,12 @@
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]; }); }
 
+  // ---- date and time boxes open their calendar / clock on a click anywhere in the box ----
+  document.addEventListener("click", function (e) {
+    var t = e.target; if (!t || t.tagName !== "INPUT" || !/^(date|datetime-local|time|month)$/.test(t.type) || t.readOnly || t.disabled) return;
+    try { if (t.showPicker) t.showPicker(); } catch (err) {}
+  });
+
   // ---- theme (same storage key the portal always used) ----
   function syncTheme() {
     var dark = root.getAttribute("data-theme") === "dark";
@@ -289,8 +295,10 @@
   var moreBtn = $("[data-apps-more]");
   function setApps(open) {
     var g = $("#app-grid"); if (!g) return; g.classList.toggle("expanded", open);
-    if (moreBtn) { moreBtn.setAttribute("aria-expanded", open ? "true" : "false"); moreBtn.textContent = open ? "Fewer apps" : "More apps (" + Math.max($$(".tile", g).length - 4, 0) + ")"; }
+    var lim = window.matchMedia("(max-width:900px)").matches ? 4 : 8, n = $$(".tile", g).length;
+    if (moreBtn) { moreBtn.hidden = n <= lim; moreBtn.setAttribute("aria-expanded", open ? "true" : "false"); moreBtn.textContent = open ? "Show fewer" : "Load more apps (" + Math.max(n - lim, 0) + ")"; }
   }
+  setApps(false); window.addEventListener("resize", function () { var g = $("#app-grid"); if (g) setApps(g.classList.contains("expanded")); });
   if (moreBtn) moreBtn.addEventListener("click", function () { var g = $("#app-grid"); setApps(!g.classList.contains("expanded")); });
   if (af) af.addEventListener("input", function () { if ((af.value || "").trim()) setApps(true); });
   // ---- carousels (Insider, Bank benefits, Videos) ----
@@ -324,13 +332,94 @@
     });
   });
 
-  // ---- photo lightbox ----
-  $$("[data-full]").forEach(function (g) {
-    g.addEventListener("click", function () {
-      var box = document.createElement("div"); box.className = "lightbox"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "Photo");
-      box.innerHTML = '<button type="button" aria-label="Close">&times;</button><img alt="" src="' + esc(g.getAttribute("data-full")) + '">';
-      box.addEventListener("click", function () { box.remove(); }); document.body.appendChild(box);
+  // ---- photo lightbox: full-size, next / previous, counter, keyboard and swipe ----
+  (function () {
+    var box = null, items = [], idx = 0, startX = null;
+    function collect(from) {
+      var group = from.closest("[data-gallery-group]") || document;
+      var nodes = [].slice.call(group.querySelectorAll("[data-full]"));
+      return nodes.map(function (n) { return { src: n.getAttribute("data-full"), cap: n.getAttribute("data-caption") || n.getAttribute("aria-label") || "", node: n }; });
+    }
+    function show(i) {
+      if (!items.length) return;
+      idx = (i + items.length) % items.length;
+      var it = items[idx], img = box.querySelector("img");
+      box.classList.add("loading"); img.onload = function () { box.classList.remove("loading"); };
+      img.src = it.src; img.alt = it.cap.replace(/^View photo:\s*/, "");
+      var capTxt = it.cap.replace(/^View photo:\s*/, "").replace(/^Preview picture$|^Click to preview$|^Click to enlarge$/, ""); if (/^\d+$/.test(capTxt)) capTxt = ""; box.querySelector(".lb-cap").textContent = capTxt;
+      box.querySelector(".lb-count").textContent = items.length > 1 ? (idx + 1) + " / " + items.length : "";
+      box.classList.toggle("single", items.length < 2);
+      var dl = box.querySelector(".lb-dl"); dl.href = it.src;
+    }
+    function close() { if (!box) return; document.removeEventListener("keydown", onKey); box.remove(); box = null; document.documentElement.classList.remove("lb-open"); }
+    function onKey(e) {
+      if (e.key === "Escape") close();
+      else if (e.key === "ArrowRight") show(idx + 1);
+      else if (e.key === "ArrowLeft") show(idx - 1);
+    }
+    document.addEventListener("click", function (e) {
+      var g = e.target.closest("[data-full]"); if (!g) return;
+      e.preventDefault();
+      items = collect(g); idx = Math.max(0, items.findIndex(function (x) { return x.node === g; }));
+      box = document.createElement("div"); box.className = "lightbox"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", "Photo viewer");
+      box.innerHTML = '<button type="button" class="lb-x" aria-label="Close">&times;</button>' +
+        '<button type="button" class="lb-nav lb-prev" aria-label="Previous photo">&#8249;</button>' +
+        '<figure><img alt=""><figcaption><span class="lb-cap"></span><span class="lb-count"></span><a class="lb-dl" href="#" target="_blank" rel="noopener">Open in new tab</a></figcaption></figure>' +
+        '<button type="button" class="lb-nav lb-next" aria-label="Next photo">&#8250;</button>';
+      box.addEventListener("click", function (ev) {
+        if (ev.target.closest(".lb-prev")) { show(idx - 1); return; }
+        if (ev.target.closest(".lb-next")) { show(idx + 1); return; }
+        if (ev.target.closest(".lb-dl") || ev.target.tagName === "IMG") return;
+        close();
+      });
+      box.addEventListener("touchstart", function (ev) { startX = ev.touches[0].clientX; }, { passive: true });
+      box.addEventListener("touchend", function (ev) { if (startX === null) return; var dx = ev.changedTouches[0].clientX - startX; startX = null; if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1)); }, { passive: true });
+      document.body.appendChild(box); document.documentElement.classList.add("lb-open");
+      document.addEventListener("keydown", onKey);
+      show(idx);
     });
+  })();
+
+
+  // ---- in-page document viewer (PDF / picture) for policies and documents ----
+  (function () {
+    var box = null;
+    function close() { if (box) { document.removeEventListener("keydown", onKey); box.remove(); box = null; document.documentElement.classList.remove("lb-open"); } }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
+      var a = e.target.closest("[data-doc]"); if (!a) return;
+      e.preventDefault();
+      var url = a.getAttribute("data-doc"), kind = a.getAttribute("data-doc-kind"), title = a.getAttribute("data-doc-title") || "Document";
+      var count = a.getAttribute("data-doc-count"), dl = a.getAttribute("data-doc-dl");
+      if (count) { try { fetch(count, {method: "POST", credentials: "same-origin", headers: {"X-CSRFToken": csrf()}}); } catch (x) {} }
+      box = document.createElement("div"); box.className = "docview"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", title);
+      box.innerHTML = '<div class="dv-bar"><b class="dv-title"></b><span class="dv-actions"><a class="dv-btn" target="_blank" rel="noopener">Open in new tab</a>' + (dl ? '<a class="dv-btn" download>Download</a>' : "") + '<button type="button" class="dv-btn dv-x" aria-label="Close">&times;</button></span></div><div class="dv-body"></div>';
+      box.querySelector(".dv-title").textContent = title;
+      box.querySelector("a.dv-btn").href = url;
+      var d = box.querySelector("a[download]"); if (d) d.href = dl;
+      var body = box.querySelector(".dv-body");
+      if (kind === "image") { var im = document.createElement("img"); im.src = url; im.alt = title; body.appendChild(im); }
+      else { var f = document.createElement("iframe"); f.src = url; f.title = title; body.appendChild(f); }
+      box.addEventListener("click", function (ev) { if (ev.target === box || ev.target.closest(".dv-x")) close(); });
+      document.body.appendChild(box); document.documentElement.classList.add("lb-open"); document.addEventListener("keydown", onKey);
+    });
+  })();
+
+
+  // ---- file drop zones: show the chosen file names ----
+  $$("[data-drop]").forEach(function (z) {
+    var input = z.querySelector("input[type=file]"), out = z.querySelector("[data-drop-names]"); if (!input) return;
+    function show() {
+      var n = input.files ? input.files.length : 0, names = [];
+      for (var i = 0; i < Math.min(n, 4); i++) names.push(input.files[i].name);
+      if (out) out.textContent = n ? (n + " selected: " + names.join(", ") + (n > 4 ? " …" : "")) : "";
+      z.classList.toggle("has", n > 0);
+    }
+    input.addEventListener("change", show);
+    ["dragenter", "dragover"].forEach(function (ev) { z.addEventListener(ev, function (e) { e.preventDefault(); z.classList.add("over"); }); });
+    ["dragleave", "drop"].forEach(function (ev) { z.addEventListener(ev, function () { z.classList.remove("over"); }); });
+    z.addEventListener("drop", function (e) { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files.length) { input.files = e.dataTransfer.files; show(); } });
   });
 
   // ---- assistant preview panel ----
@@ -362,9 +451,9 @@
   // ---- grid / list layout toggle (remembered per page type) ----
   $$(".viewtoggle").forEach(function (group) {
     var btns = $$("button[data-view]", group); if (!btns.length) return;
-    var target = $(btns[0].getAttribute("data-view-target")), key = "vone_view_" + (btns[0].getAttribute("data-view-key") || "x");
+    var targets = $$(btns[0].getAttribute("data-view-target")), key = "vone_view_" + (btns[0].getAttribute("data-view-key") || "x");
     function apply(mode) {
-      if (target) target.classList.toggle("list", mode === "list");
+      targets.forEach(function (t) { t.classList.toggle("list", mode === "list"); });
       group.setAttribute("data-mode", mode);
       btns.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-view") === mode ? "true" : "false"); });
     }
@@ -550,3 +639,43 @@
     }).catch(function () {});
   }, true);
 })();
+
+// ---- play linked videos (YouTube, Vimeo, Google Drive, direct mp4 ...) right here; the video itself stays on its own site ----
+;(function () {
+  var box = null;
+  function close() { if (!box) return; box.remove(); box = null; document.documentElement.classList.remove("vplay-open"); }
+  function open(a) {
+    close();
+    var mode = a.getAttribute("data-play-mode"), src = a.getAttribute("data-play-src"), title = a.getAttribute("data-play-title") || "Video";
+    box = document.createElement("div"); box.className = "vplay"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", title);
+    var inner = document.createElement("div"); inner.className = "vplay-box";
+    var bar = document.createElement("div"); bar.className = "vplay-bar"; var h = document.createElement("b"); h.textContent = title;
+    var x = document.createElement("button"); x.type = "button"; x.className = "vplay-x"; x.setAttribute("aria-label", "Close video"); x.innerHTML = "&times;";
+    bar.appendChild(h);
+    if (mode === "iframe") { var ext = document.createElement("a"); ext.href = src.replace(/([?&])autoplay=1&?/, "$1"); ext.target = "_blank"; ext.rel = "noopener"; ext.className = "vplay-ext"; ext.textContent = "Not playing? Open in new tab"; bar.appendChild(ext); }
+    bar.appendChild(x);
+    var m;
+    if (mode === "video") { m = document.createElement("video"); m.controls = true; m.autoplay = true; m.playsInline = true; m.src = src; }
+    else { m = document.createElement("iframe"); m.src = src; m.allow = "autoplay; fullscreen; picture-in-picture; encrypted-media"; m.setAttribute("allowfullscreen", ""); m.referrerPolicy = "strict-origin-when-cross-origin"; m.title = title; }
+    var stage = document.createElement("div"); stage.className = "vplay-stage"; stage.appendChild(m);
+    inner.appendChild(bar); inner.appendChild(stage); box.appendChild(inner); document.body.appendChild(box); document.documentElement.classList.add("vplay-open");
+    box.addEventListener("click", function (e) { if (e.target === box) close(); }); x.addEventListener("click", close); x.focus();
+    var id = a.getAttribute("data-play-id");
+    if (id) fetch("/csrf/", {credentials: "same-origin"}).then(function (r) { return r.json(); }).then(function (d) {
+      return fetch("/open/" + id + "/", {method: "POST", credentials: "same-origin", headers: {"X-CSRFToken": d.token || d.csrfToken || ""}});
+    }).catch(function () {});
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("[data-play-src]"); if (!a) return;
+    e.preventDefault(); open(a);
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+
+/* Copy buttons: <button data-copy="text"> */
+document.addEventListener("click", function (e) {
+  var b = e.target.closest && e.target.closest("[data-copy]"); if (!b) return;
+  var t = b.getAttribute("data-copy"), done = function () { var o = b.textContent; b.textContent = "Copied \u2713"; setTimeout(function () { b.textContent = o; }, 1800); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(done, function () { window.prompt("Copy this link", t); });
+  else window.prompt("Copy this link", t);
+});
